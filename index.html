@@ -1328,7 +1328,7 @@ function toggleStar(e){
 function favSopra(tutte,grid){
   const vuoto=!mine.leagues.length&&!Object.keys(mine.teams).length&&!Object.keys(mine.games).length;
   const una=tutte.filter(m=>mine.games[m.id]),sq=tutte.filter(m=>!mine.games[m.id]),altre=Object.values(mine.games).filter(v=>v.slice(0,10)>=today()&&v.slice(0,10)!==current()).sort();
-  return`<div class="wrap rest sopra"><div class="barraSel"><button data-rotella>${ROTELLA}Scegli preferiti</button>${syncBtn()}</div>${vuoto?'<div class="msg"><p>Tocca la rotella e scegli le tue squadre e i tuoi campionati: li ritrovi qui. Per una partita sola, aprila e tocca la stella in alto.</p></div>':flAvviso()+(una.length||altre.length?`<section><h2>Le mie partite</h2>${una.length?grid(una):''}${altre.map(v=>`<button class="altroGiorno" data-go="${v.slice(0,10)}">${esc(short(v.slice(0,10))+' · '+v.slice(11))}</button>`).join('')}</section>`:'')+(sq.length?`<section><h2>Le mie squadre</h2>${grid(sq)}</section>`:'')}</div>`;
+  return`<div class="wrap rest sopra"><div class="barraSel"><button data-rotella>${ROTELLA}Scegli preferiti</button>${syncBtn()}</div>${vuoto?'<div class="msg"><p>Tocca la rotella e scegli le tue squadre e i tuoi campionati: li ritrovi qui. Per una partita sola, aprila e tocca la stella in alto.</p></div>':flAvviso()+(una.length||altre.length?`<section><h2>Le mie partite</h2>${una.length?grid(una):''}${altre.map(v=>`<button class="altroGiorno" data-go="${v.slice(0,10)}">${esc(short(v.slice(0,10))+' · '+v.slice(11))}</button>`).join('')}</section>`:'')+(sq.length?`<section><h2>Le mie squadre</h2>${[...Map.groupBy(sq,m=>m.comp)].map(([c,ms])=>`<h3>${logo(c)}${esc([...new Set([land(c),NAMES[c]])].join(' › '))}</h3>${grid(ms)}`).join('')}</section>`:'')}</div>`;
 }
 function favHTML(rest,grid){
   let h='';for(const s of[...mine.leagues].sort(byPri)){const ms=rest.filter(m=>m.comp===s&&!mia(m));if(ms.length)h+=`<section><h2>${logo(s)}${esc(NAMES[s])}<small>${esc(land(s))}</small>${star(s)}</h2>${grid(ms)}</section>`}
@@ -2345,7 +2345,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
-const VERS=1798501844;
+const VERS=1798502176;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.
