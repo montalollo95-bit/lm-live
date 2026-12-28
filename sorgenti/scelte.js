@@ -143,7 +143,7 @@ async function findMatch(p){
     let v=(a+b)/2-i*.02;if(/\.w\.|\.w$|wwc|women/.test(m.comp)!==women)v-=.12;if(p.time&&hm(m.date)===p.time)v+=.06;
     if(v>.72&&(!best||v>best.v))best={v,m};
   }});
-  return best?.m||null;
+  return best?.m||flTrova(p);
 }
 
 // ---- Esito della giocata, confrontato col risultato vero ----
@@ -196,7 +196,7 @@ function slipHTML(s){
   const rs=s.picks.map(p=>outcome(p,liveOf(p))),n=x=>rs.filter(r=>r===x).length,won=n('si')+n('nulla'),odd=s.picks.reduce((a,p,i)=>a*(rs[i]==='nulla'?1:p.odd||1),1);
   const st=!s.picks.length?['','Vuota']:n('no')?['no','Persa']:won===s.picks.length?['si','Vinta']:['corso',`${n('si')} su ${s.picks.length} prese`];
   return`<section class="schedina ${st[0]}"><h2><button class="fold" data-piega="${s.id}" aria-expanded="${!s.shut}"><span class="nome">${esc(s.name)}</span><small>${s.picks.length===1?'1 partita':s.picks.length+' partite'}${odd>1?` · quota ${odd.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})}`:''}</small><b class="st ${st[0]}">${st[1]}</b><span class="chev"></span></button></h2>${s.shut?'':`
-    <div class="grid">${s.picks.map((p,i)=>{const m=liveOf(p);return`<div class="giocata ${rs[i]}">${m?matchHTML(m)+(m.state==='pre'?`<p class="quando">${esc(m.date.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'}))} · ${esc(NAMES[m.comp]||'')}</p>`:''):`<p class="persa">${esc(p.home||'?')} - ${esc(p.away||'?')}</p>`}
+    <div class="grid">${s.picks.map((p,i)=>{const m=liveOf(p);return`<div class="giocata ${rs[i]}">${m?matchHTML(m)+(m.state==='pre'?`<p class="quando">${esc(m.date.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'}))} · ${esc(NAMES[m.comp]||'')}</p>`:''):`<p class="persa">${esc(p.home||'?')} - ${esc(p.away||'?')}</p>${fl.key?'':'<div class="barraSel"><button data-sincro>Cerca su FlashScore</button></div>'}`}
       <button class="bet" data-pick="${p.uid}" data-slip="${s.id}" aria-label="Modifica la giocata"><span><b>${esc(p.text||'Giocata da scrivere')}</b>${p.market?` ${esc(p.market)}`:''}</span>${p.odd?`<i>${p.odd.toFixed(2)}</i>`:''}<b class="st ${rs[i]}">${SAY[rs[i]]}</b></button>${goalLine(p,m)}</div>`}).join('')}</div>
     <div class="barraSel"><button data-carica="${s.id}">+ Screen</button><button data-nuova="${s.id}">+ Partita</button><button data-nome="${s.id}">Rinomina</button><button data-elimina="${s.id}">${sure===s.id?'Sicuro? Elimina':'Elimina'}</button></div>`}</section>`;
 }
@@ -248,9 +248,10 @@ async function searchEdit(){
   const btn=m=>`<button type="button" data-m="${esc(m.id)}" aria-pressed="${m.id===cur.id}"><small${m.state==='in'?' class="on"':''}>${esc(played(m)&&m.state==='in'?when(m):hm(m.date))}</small>${crest(m.home)}<span>${esc(m.home.name)}</span><b>${played(m)?m.home.score+' - '+m.away.score:'-'}</b><span>${esc(m.away.name)}</span>${crest(m.away)}</button>`;
   if(!box.childElementCount)box.innerHTML='<p>Carico le partite…</p>';
   try{
-    const ms=await dayMatches(f.k.value||today());if(n!==seek)return;
+    const f0=f.k.value||today(),ms=await dayMatches(f0);if(n!==seek)return;
     const score=m=>Math.max(sameTeam(q,m.home),sameTeam(q,m.away),plain([m.home.name,m.away.name,m.home.full,m.away.full,NAMES[m.comp]].join(' ')).includes(plain(q))?.9:0);
     ed.list=q?ms.map(m=>[score(m),m]).filter(x=>x[0]>.65).sort((a,b)=>b[0]-a[0]).map(x=>x[1]):ms;
+    if(q){const f=await flCerca(q,f0,ed.list);if(n!==seek)return;ed.list=[...ed.list,...f]}
     const groups=[...Map.groupBy(ed.list,m=>m.comp)].sort(([a],[b])=>byPri(a,b));
     box.innerHTML=groups.map(([s,l])=>`<h3>${logo(s,true)}${esc(NAMES[s])}<small>${esc(land(s))}</small></h3>${l.sort((a,b)=>a.date-b.date).map(btn).join('')}`).join('')||`<p>${q?'Nessuna partita con questo nome in quel giorno.':'Nessuna partita in questo giorno.'}</p>`;
     const on=box.querySelector('[aria-pressed=true]');box.scrollTop=on?on.offsetTop-box.offsetTop-40:0;

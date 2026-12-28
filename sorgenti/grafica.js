@@ -203,5 +203,14 @@ r("(old.segno===segnoDi(m)||m.old)?55000:5000)","(old.segno===segnoDi(m)||m.old)
 r("clock:e.status.displayClock,home:side('home')","clock:e.status.displayClock,per:e.status.period,home:side('home')");
 r("function compare(ms){",fs.readFileSync(D+'veloce.js','utf8')+"function compare(ms){");
 r("if(r.status==='fulfilled'){data.set(ask[i],r.value);","if(r.status==='fulfilled'){r.value.forEach(daTabellone);data.set(ask[i],r.value);");
+// FlashScore per le partite in schedina che ESPN non ha.
+r("\nreadMine();\n","\n"+fs.readFileSync(D+'flash.js','utf8')+"readMine();\n");
+r("return!p?'Altre competizioni':","return!p?TERRA[s]||'Altre competizioni':");
+r("const ids=new Set(picks().map(p=>p.id));return(await fetchLeague('all',slug.split('@')[1])).filter(m=>ids.has(m.id))}","const d=slug.split('@')[1],mie=picks().filter(p=>p.k===d&&p.id),ids=new Set(picks().map(p=>p.id)),fs=[...new Set(mie.map(p=>p.id).filter(isFl))],[a,b]=await Promise.all([mie.some(p=>!isFl(p.id))||!fs.length?fetchLeague('all',d):[],fs.length?flPartite(fs):[]]);return[...a.filter(m=>ids.has(m.id)),...b]}");
+r("async function loadLineup(m){\n","async function loadLineup(m){\n  if(isFl(m.id))return; // di queste partite c'è solo il risultato\n");
+r("function noEvents(m){\n","function noEvents(m){\n  if(isFl(m.id)&&m.state!=='pre')return'Per questa partita c\\'è solo il risultato, da FlashScore.';\n");
+r("</div></div>${tabsHTML()}","</div></div>${isFl(m.id)?'':tabsHTML()}");
+r("if(p.m)p.m.date=new Date(p.m.date)}","if(p.m){p.m.date=new Date(p.m.date);flNome(p.m)}}");
+r("  if(news.length)toast(news.join(' · '));\n  schedule();","  if(news.length)toast(news.join(' · '));\n  schedule();flRitrova();");
 fs.writeFileSync('index.html',s);
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');
