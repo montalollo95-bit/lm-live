@@ -10,7 +10,7 @@ function statsHTML(m){
   if(m.state==='pre')return none('Le statistiche arrivano a partita iniziata.');
   if(!l||(l.busy&&!l.teams))return none('Carico le statistiche…');
   if(!l.teams)return none('Statistiche non arrivate. Riprovo da solo tra poco.');
-  if(!l.stats)return none('ESPN non fornisce le statistiche di questa partita.');
+  if(!l.stats)return none(m.state==='in'?'Statistiche non ancora arrivate da ESPN. Controllo da solo ogni 10 secondi.':'ESPN non fornisce le statistiche di questa partita.');
   const {home:h,away:a}=l.stats;
   const rows=STATS.filter(([k,,hide])=>h?.[k]!=null&&a?.[k]!=null&&!(hide&&!h[k]&&!a[k])).map(([k,n,,u=''])=>{
     const x=h[k],y=a[k],t=x+y,f=v=>(u?Math.round(v):v)+u;

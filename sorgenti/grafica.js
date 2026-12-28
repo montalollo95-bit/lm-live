@@ -197,5 +197,7 @@ r("const TABS={partita:'Partita',","const TABS={partita:'Partita',forma:'Formazi
 r("${tab==='stat'?statsHTML(m):","${tab==='forma'?lineupHTML(m):tab==='stat'?statsHTML(m):");
 r("<p class=\"none\">${noEvents(m)}</p>`)+lineupHTML(m)}","<p class=\"none\">${noEvents(m)}</p>`)}");
 s=s.replaceAll('`<h3>Formazioni</h3>','`');
+// Partita in diretta aperta: statistiche, cronologia e formazioni si rileggono ogni 10 secondi
+r("(old.segno===segnoDi(m)||m.old)?55000:5000)","(old.segno===segnoDi(m)||m.old)?(m.state==='in'?9000:55000):5000)");
 fs.writeFileSync('index.html',s);
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');
