@@ -610,6 +610,13 @@ body:not(.tasti) :focus-visible:not(input,textarea,select){outline:none!importan
 /* Versione in fondo alla pagina, con il tasto per prendere quella nuova */
 .vers{display:flex;align-items:center;gap:10px;margin-top:10px;font-weight:600}
 .vers button{background:#0b2aa0;color:#fff;border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:700;text-shadow:none;cursor:pointer}
+/* Striscia dei giorni: scorre con il dito, senza barra visibile */
+#strip{position:relative;display:flex;min-width:0;overflow:auto hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#strip::-webkit-scrollbar{display:none}
+#strip .date{display:grid;flex:0 0 calc((100% - 24px)/7);scroll-snap-align:start;white-space:nowrap;user-select:none;-webkit-user-select:none}
+#strip.tira{scroll-snap-type:none;cursor:grabbing}#strip.tira .date{pointer-events:none}
+@media(max-width:560px){#strip{scroll-padding-inline:3px}#strip .date{flex-basis:calc((100% - 16px)/5)}}
+.cal{touch-action:pan-y}
 </style>
 </head>
 <body>
@@ -1620,6 +1627,16 @@ calBox.addEventListener('keydown',e=>{
   const n={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key],k=e.target.closest('.giorni [data-k]')?.dataset.k;if(!n||!k)return;
   e.preventDefault();const x=plus(k,n),d=parse(x);cal.y=d.getFullYear();cal.m=d.getMonth();drawCal(x);
 });
+// Con il dito, di lato, si cambia mese.
+{
+  let da=null;
+  calBox.addEventListener('touchstart',e=>{da=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
+  calBox.addEventListener('touchend',e=>{
+    if(!da)return;const x=e.changedTouches[0].clientX-da[0],y=e.changedTouches[0].clientY-da[1];da=null;
+    if(Math.abs(x)<45||Math.abs(x)<Math.abs(y)*1.5)return;
+    e.preventDefault();const d=new Date(cal.y,cal.m+(x<0?1:-1),1);cal.y=d.getFullYear();cal.m=d.getMonth();drawCal();
+  });
+}
 function matchHTML(m){
   const g=goals.get(m.id),fresh=g?.until>Date.now();
   const row=(t,w)=>`<div class="team${t.win?' win':''}${fresh&&g[w]?' scorer':''}">${crest(t)}<span>${esc(t.name)}</span>${fresh&&g[w]?'<b class="gol">GOAL</b>':''}</div>
@@ -1627,16 +1644,33 @@ function matchHTML(m){
   return`<article class="match${m.state==='in'?' live':''}${fresh?' rete':''}${m.id===open?' sel':''}" data-id="${esc(m.id)}" role="button" tabindex="0" aria-haspopup="dialog"><div class="when${/^\d/.test(when(m))?' big':''}">${esc(when(m)).replace(/\+.*/,'<small>$&</small>')}</div>${row(m.home,'home')}${row(m.away,'away')}</article>`;
 }
 
-// Striscia dei sette giorni: si ridisegna solo quando cambia il giorno scelto.
-let stripKey='';
-function strip(k){
-  const t=today();if(stripKey===k+t)return;stripKey=k+t;
-  const had=$('strip').contains(document.activeElement);
-  $('strip').innerHTML=[-3,-2,-1,0,1,2,3].map(n=>{const d=parse(k);d.setDate(d.getDate()+n);const x=key(d);
-    return`<button class="date" data-go="${x}" aria-label="${long(x)}"${n?'':' aria-current="date"'}>${x===t?'Oggi':d.toLocaleDateString('it-IT',{weekday:'short'})}<b>${d.getDate()}</b></button>`}).join('');
-  if(had)$('strip').querySelector('[aria-current]').focus({preventScroll:true});
+// Striscia dei giorni: scorre con il dito (o trascinando con il mouse), si sceglie toccando.
+let stripKey='',stripGiorno='';
+const LATO=150; // giorni disegnati prima e dopo quello scelto
+function centra(dolce){
+  const s=$('strip'),b=s.querySelector('[aria-current]');if(!b||!s.clientWidth)return;
+  const x=b.offsetLeft-(s.clientWidth-b.offsetWidth)/2;
+  s.scrollTo({left:x,behavior:dolce&&!matchMedia('(prefers-reduced-motion:reduce)').matches?'smooth':'instant'});
 }
-
+function strip(k){
+  const s=$('strip'),t=today();if(stripKey===k+t)return;
+  const had=s.contains(document.activeElement),all=[...s.children],i=all.findIndex(b=>b.dataset.go===k),stesso=stripGiorno===t&&i>20&&i<all.length-21;
+  stripKey=k+t;stripGiorno=t;
+  if(stesso)for(const b of all){const q=b===all[i];b.tabIndex=q?0:-1;q?b.setAttribute('aria-current','date'):b.removeAttribute('aria-current')}
+  else s.innerHTML=Array.from({length:LATO*2+1},(_,j)=>{const d=parse(k);d.setDate(d.getDate()+j-LATO);const x=key(d);
+    return`<button class="date"${x===k?'':' tabindex="-1"'} data-go="${x}" aria-label="${long(x)}"${x===k?' aria-current="date"':''}>${x===t?'Oggi':d.toLocaleDateString('it-IT',{weekday:'short'})}<b>${d.getDate()}${d.getDate()===1?' '+d.toLocaleDateString('it-IT',{month:'short'}):''}</b></button>`}).join('');
+  if(had)s.querySelector('[aria-current]').focus({preventScroll:true});
+  centra(stesso);
+}
+{
+  const s=$('strip');let w=0,da=null,mosso=false;
+  new ResizeObserver(()=>{if(s.clientWidth!==w){w=s.clientWidth;centra()}}).observe(s);
+  s.addEventListener('pointerdown',e=>{mosso=false;if(e.pointerType==='mouse'&&e.button===0)da={x:e.clientX,l:s.scrollLeft}});
+  addEventListener('pointermove',e=>{if(!da)return;const d=e.clientX-da.x;if(Math.abs(d)>5&&!mosso){mosso=true;s.classList.add('tira')}if(mosso)s.scrollLeft=da.l-d});
+  for(const t of['pointerup','pointercancel'])addEventListener(t,()=>{da=null;s.classList.remove('tira')});
+  s.addEventListener('click',e=>{if(mosso){e.stopPropagation();e.preventDefault();mosso=false}},true);
+  s.addEventListener('dragstart',e=>e.preventDefault());
+}
 function nearDays(){
   const c=[...new Set(slugs().flatMap(s=>calendars.get(s)||[]))].sort();
   return[c.filter(d=>d<current()).at(-1),c.find(d=>d>current())];
@@ -1723,7 +1757,7 @@ function schedule(){
   due=now+(document.hidden?IDLE:every);
 }
 
-function go(k){day=k===today()?null:k;load(true)}
+function go(k){day=k===today()?null:k;load(true);centra(true)}
 function shift(n){const d=parse(current());d.setDate(d.getDate()+n);go(key(d))}
 $('strip').onclick=e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)};
 $('prev').onclick=()=>shift(-1);
@@ -1786,7 +1820,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
-const VERS=1798486055;
+const VERS=1798487102;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.
