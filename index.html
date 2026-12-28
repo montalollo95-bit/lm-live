@@ -607,6 +607,9 @@ body:not(.tasti) :focus-visible:not(input,textarea,select){outline:none!importan
 .match.rete>:nth-child(5) .ball{right:auto;left:100%}
 .match.rete .gol{margin:0 24px 0 auto}.match.rete>:nth-child(4) .gol{margin:0 auto 0 24px}
 @media(max-width:560px){.match.rete .score,.match.rete .score.scorer{font-size:14px}.match.rete .gol{margin-right:15px}.match.rete>:nth-child(4) .gol{margin-left:15px}}
+/* Versione in fondo alla pagina, con il tasto per prendere quella nuova */
+.vers{display:flex;align-items:center;gap:10px;margin-top:10px;font-weight:600}
+.vers button{background:#0b2aa0;color:#fff;border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:700;text-shadow:none;cursor:pointer}
 </style>
 </head>
 <body>
@@ -1783,16 +1786,18 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
-const VERS=1798485512;
+const VERS=1798485776;
 {
   let nuova=0,tocco=Date.now(),foto=0,visto=0;
   const libera=()=>!document.hidden&&day===null&&Date.now()>foto&&$('menu').hidden&&!document.querySelector('dialog[open],:popover-open')&&!document.activeElement?.matches('input,textarea,select');
-  const prendi=()=>{if(nuova<=VERS||!libera())return;try{if(+sessionStorage.getItem('presa')>=nuova)return;sessionStorage.setItem('presa',nuova)}catch{return}location.reload()};
+  const prendi=()=>{if(nuova<=VERS||!libera())return;try{const[v,q]=(sessionStorage.getItem('presa')||'0 0').split(' ');if(+v>=nuova&&Date.now()-(+q||0)<120000)return;sessionStorage.setItem('presa',nuova+' '+Date.now())}catch{return}location.reload()}; // se è tornata la pagina vecchia riprova, ma non più di una volta ogni 2 minuti
   const cerca=async subito=>{
     if(document.hidden||location.protocol==='file:')return;
     if(Date.now()-visto>30000||subito&&Date.now()-visto>5000){visto=Date.now();try{const r=await fetch(location.pathname,{cache:'no-cache'});if(r.ok)nuova=Math.max(nuova,+(await r.text()).match(/const VERS=(\d+)/)?.[1]||0)}catch{}}
     if(subito||Date.now()-tocco>20000)prendi();
   };
+  document.querySelector('footer').insertAdjacentHTML('beforeend',`<div class="vers">Versione ${new Date(VERS*1000).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}<button id="aggiorna">Aggiorna</button></div>`);
+  $('aggiorna').onclick=async()=>{$('aggiorna').textContent='Aggiorno…';try{await fetch(location.pathname,{cache:'reload'})}catch{}location.reload()};
   for(const t of['pointerdown','keydown','scroll'])addEventListener(t,()=>{tocco=Date.now()},{capture:true,passive:true});
   document.addEventListener('click',e=>{if(e.target.closest?.('[data-carica],input[type=file]'))foto=Date.now()+300000},true);
   document.addEventListener('visibilitychange',()=>cerca(true));addEventListener('pageshow',e=>{if(e.persisted)cerca(true)});
