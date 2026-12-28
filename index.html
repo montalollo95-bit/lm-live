@@ -524,6 +524,16 @@ p.half{align-items:center;justify-content:center;margin:0;padding:24px 10px;font
   body:not(.side) .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   body:not(.side) .grid>:last-child:nth-child(odd){grid-column:1/-1}
 }
+/* Linea dei goal (over e under) e finestra Sincronizza */
+.linea{position:relative;height:4px;margin:5px 24px 13px 14px;border-radius:2px;background:#d3deff;color:#d8193c}.linea.bene{color:#0b7c37}
+.linea i{display:block;height:100%;border-radius:2px;background:currentColor;transition:width .6s}
+.linea b{position:absolute;top:50%;min-width:22px;padding:1px 6px;border-radius:5px;background:currentColor;font-size:11.5px;font-weight:800;line-height:1.35;text-align:center;transform:translate(-50%,-50%);transition:left .6s}
+.linea b{background:#d8193c;color:#fff}.linea.bene b{background:#0b7c37}
+.finestra .passi{list-style:decimal;margin:10px 0;padding-left:20px}.finestra .passi li{display:list-item;min-height:0;padding:3px 0;border:0;font-size:13px;font-weight:550}
+.finestra a{color:var(--blue);font-weight:700}.finestra hr{margin:16px 0 10px;border:0;border-top:1px solid var(--line)}.finestra p.male{color:#d8193c;font-weight:650}
+.comandi{justify-content:space-between;margin:12px 0 0}.comandi .all{margin:0}
+.finestra select{margin-top:10px}
+.due{display:grid;grid-template-columns:1fr 1fr}.due small{display:block;overflow:hidden;padding:0 14px;color:var(--soft);font-size:11px;white-space:nowrap;text-overflow:ellipsis}.due .linea{margin-top:9px}
 </style>
 </head>
 <body>
@@ -550,6 +560,7 @@ p.half{align-items:center;justify-content:center;margin:0;padding:24px 10px;font
 <footer class="wrap">Dati dal feed pubblico di ESPN, non ufficiale. Possono arrivare con qualche secondo di ritardo rispetto al campo. Orari nel fuso del tuo dispositivo.</footer>
 <dialog id="ordina" class="finestra" aria-label="Ordina i campionati"></dialog>
 <dialog id="modifica" class="finestra" aria-label="Giocata"></dialog>
+<dialog id="sincro" class="finestra" aria-label="Sincronizza"></dialog>
 <input type="file" id="screen" accept="image/*" multiple hidden>
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -617,7 +628,7 @@ const MENU={
   'Club':['fifa.cwc|Mondiale per club','fifa.intercontinental_cup|Coppa Intercontinentale','fifa.w.champions_cup|Champions Cup femminile','global.u20.intercontinental_cup|Intercontinentale Under 20','club.friendly|Amichevoli tra club','esp.joan_gamper|Trofeo Joan Gamper','friendly.emirates_cup|Emirates Cup']}
 };
 // Campionati mostrati insieme nella voce "Principali".
-const MAIN=['ita.1','ita.2','ita.coppa_italia','uefa.champions','uefa.europa','uefa.europa.conf','eng.1','esp.1','ger.1','fra.1','por.1','ned.1'];
+const MAIN=['ita.1','eng.1','esp.1','ger.1','fra.1','uefa.champions','uefa.europa','uefa.europa.conf','por.1','ned.1','ita.2','ita.coppa_italia'];
 const NAMES={all:'Tutto il mondo'},PLACE={}; // PLACE: codice -> [continente, Paese]
 // Spareggi e tornei fuori dal menù: servono solo a dare un titolo alle loro partite in "Tutto il mondo".
 const EXTRA={
@@ -633,7 +644,9 @@ const RANK={}; // ordine di importanza: la posizione nel menù, poi gli spareggi
 for(const set of [MENU,EXTRA])for(const [c,lands] of Object.entries(set))for(const [p,ls] of Object.entries(lands))for(const l of ls){const [k,n]=l.split('|');NAMES[k]=n;PLACE[k]=[c,p];RANK[k]=Object.keys(RANK).length}
 // Titolo del gruppo: il Paese, oppure il continente per le sue coppe, oppure "Mondo".
 const land=s=>{const p=PLACE[s];return!p?'Altre competizioni':p[0]==='Mondiali e amichevoli'?'Mondo':p[1]==='Coppe e nazionali'?p[0]:p[1]};
-const byLand=(a,b)=>(!PLACE[a]-!PLACE[b])||land(a).localeCompare(land(b),'it')||(RANK[a]??1e4)-(RANK[b]??1e4)||a.localeCompare(b,'it');
+const LANDS='Italia,Inghilterra,Spagna,Germania,Francia,Europa,Portogallo,Paesi Bassi,Belgio,Turchia,Scozia,Austria,Grecia,Danimarca,Norvegia,Svezia,Russia,Mondo,Sud America,Brasile,Argentina,Nord e Centro America,Stati Uniti,Messico,Asia,Arabia Saudita,Giappone,Australia,Africa,Uruguay,Colombia,Cile,Ecuador,Paraguay,Perù,Bolivia,Venezuela,Cina,India,Sudafrica,Costa Rica,Honduras,Guatemala,El Salvador,Canada,Oceania'.split(',');
+const landAt=s=>{const i=LANDS.indexOf(land(s));return i<0?LANDS.length:i};
+const byLand=(a,b)=>(!PLACE[a]-!PLACE[b])||landAt(a)-landAt(b)||land(a).localeCompare(land(b),'it')||(RANK[a]??1e4)-(RANK[b]??1e4)||a.localeCompare(b,'it');
 // Numero del logo di ogni campionato su ESPN.
 const LOGO=Object.fromEntries('arg.copa_de_la_superliga:2407 fifa.conmebol.olympicsq:19727 fifa.cwc:1932 fifa.friendly.w:70 fifa.w.olympics:84 fifa.wwc:60 fifa.world.u17:2288 fifa.world.u20:2285 fifa.friendly:53 fifa.olympics:71 fifa.world:4 ven.1:1947 ecu.1:1944 uru.1:1592 par.1:1892 col.copa:2332 per.1:1813 col.1:1543 chi.1:86 chi.copa_chi:2331 bra.camp.gaucho:2272 bra.camp.mineiro:2360 bra.camp.carioca:2265 bra.1:85 bra.copa_do_brazil:528 bra.2:2299 bol.1:1949 arg.supercopa:2343 arg.1:1 arg.copa:2320 arg.2:2294 fifa.worldq.conmebol:65 arg.3:2308 conmebol.america:83 conmebol.recopa:2335 aus.w.1:2402 bra.camp.paulista:2322 conmebol.sudamericana:1208 aus.1:1308 fifa.worldq.ofc:66 usa.open:69 usa.nwsl:2323 usa.nwsl.cup:2445 usa.usl.l1:2452 conmebol.libertadores:58 usa.usl.1:2292 usa.1:19 mex.1:22 mex.2:2306 slv.1:2244 gua.1:2248 crc.1:2245 fifa.worldq.concacaf:64 concacaf.nations.league:2406 concacaf.gold:59 concacaf.leagues.cup:2410 concacaf.champions:2298 concacaf.womens.championship:18969 hon.1:2247 esp.copa_del_rey:80 esp.1:15 esp.2:107 tur.1:18 rus.1:106 swe.1:16 por.1:14 ned.w.1:2453 ned.cup:2196 esp.super_cup:431 ned.2:105 ned.1:11 ita.2:99 ita.1:12 eng.w.1:2314 sco.1:45 eng.trophy:42 eng.league_cup:41 eng.4:26 eng.fa:40 eng.3:25 eng.2:24 gre.1:98 ger.2:97 ger.1:10 ger.dfb_pokal:2061 ita.coppa_italia:2192 fra.1:9 fra.coupe_de_france:182 aut.1:5 eng.1:23 bel.1:6 uefa.wchampions:2408 uefa.weuro:2381 uefa.euro.u19:2297 uefa.euro_u21:2284 fifa.worldq.uefa:67 uefa.euroq:56 uefa.nations:2395 uefa.euro:74 fra.2:96 uefa.super_cup:1272 uefa.europa.conf:20296 uefa.europa:2310 uefa.champions:2 ind.1:2334 jpn.1:2199 chn.1:2350 ksa.1:2488 aff.championship:2261 afc.asian.cup:2243 fifa.worldq.afc:62 afc.cupq:2246 afc.cup:2243 afc.champions:2200 fifa.worldq.caf:63 caf.champions:2391 caf.nations:76'.split(' ').map(x=>x.split(':')));
 const LIVE=10000,FAST=20000,SLOW=30000,IDLE=120000,GOAL_MS=60000;
@@ -1031,14 +1044,19 @@ function toggleMore(b){
   const n=c.querySelector('[data-piu="'+w+'"]');if(less&&n)c.scrollTop+=n.getBoundingClientRect().top-y;
 }
 // ---- Preferiti, ordine dei campionati e schedine: tutto resta memorizzato in questo browser ----
-let mine={leagues:[],teams:{},slips:[]},view='tutte';
-function readMine(){try{const o=JSON.parse(localStorage.getItem('mio')||'{}');mine={leagues:o.leagues||[],teams:o.teams||{},slips:o.slips||[]};for(const s of mine.slips)for(const p of s.picks)if(p.m)p.m.date=new Date(p.m.date)}catch{}}
-function save(){try{localStorage.setItem('mio',JSON.stringify(mine))}catch{toast('Memoria del browser piena o bloccata: non riesco a salvare.')}}
-readMine();
+let mine={leagues:[],order:[],teams:{},slips:[]},view='tutte';
+function readMine(){try{const o=JSON.parse(localStorage.getItem('mio')||'{}');mine={leagues:o.leagues||[],order:o.order||[],teams:o.teams||{},slips:o.slips||[],mt:o.mt||{}};for(const s of mine.slips)for(const p of s.picks)if(p.m)p.m.date=new Date(p.m.date)}catch{}last=flat(mine)}
+function save(){const ch=stamp();write();if(ch)soonPush()}
+function write(){try{localStorage.setItem('mio',JSON.stringify(mine))}catch{toast('Memoria del browser piena o bloccata: non riesco a salvare.')}}
 try{const v=localStorage.getItem('vista');if(['fav','sel'].includes(v))view=v}catch{}
 addEventListener('storage',e=>{if(e.key==='mio'){readMine();load(true)}});
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const pri=s=>{const i=mine.leagues.indexOf(s);return i<0?1e6:i};
+// Un solo ordine per tutta l'app. Di partenza: campionati principali europei, poi gli altri a scalare.
+const mainAt=s=>{const i=MAIN.indexOf(s);return i<0?1e4:i};
+const pri=s=>{const i=mine.order.indexOf(s);return i<0?1e6:i};
+const byPri=(a,b)=>pri(a)-pri(b)||mainAt(a)-mainAt(b)||byLand(a,b);
+// Tutti i campionati conosciuti, anche quelli che oggi non giocano: così uno spostamento vale ogni giorno.
+const fullOrder=()=>[...new Set([...Object.keys(PLACE),...MAIN,...mine.order,...mine.leagues,...[...data.values()].flat().map(m=>m.comp)])].filter(s=>NAMES[s]).sort(byPri);
 const isFav=m=>mine.leagues.includes(m.comp)||!!mine.teams[m.home.id]||!!mine.teams[m.away.id];
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9Z"/></svg>';
 const star=s=>`<button class="star" data-star="${esc(s)}" aria-pressed="${mine.leagues.includes(s)}" aria-label="Preferito: ${esc(NAMES[s])}">${STAR}</button>`;
@@ -1052,21 +1070,41 @@ function toggleStar(e){
 }
 function favHTML(rest,grid){
   const team=m=>mine.teams[m.home.id]||mine.teams[m.away.id],a=rest.filter(team),b=rest.filter(m=>!team(m));
-  let h=`<div class="barraSel"><button data-ordina>Ordina i campionati</button></div>`;
+  let h=`<div class="barraSel"><button data-ordina>Ordina i campionati</button>${syncBtn()}</div>`;
   if(!mine.leagues.length&&!Object.keys(mine.teams).length)return h+'<div class="msg"><p>Tocca la stella accanto a un campionato, oppure accanto a una squadra dentro la partita: li ritrovi qui.</p></div>';
   if(a.length)h+=`<section><h2>Le mie squadre</h2>${grid(a)}</section>`;
-  for(const s of mine.leagues){const ms=b.filter(m=>m.comp===s);if(ms.length)h+=`<section><h2>${logo(s)}${esc(NAMES[s])}<small>${esc(land(s))}</small>${star(s)}</h2>${grid(ms)}</section>`}
+  for(const s of[...mine.leagues].sort(byPri)){const ms=b.filter(m=>m.comp===s);if(ms.length)h+=`<section><h2>${logo(s)}${esc(NAMES[s])}<small>${esc(land(s))}</small>${star(s)}</h2>${grid(ms)}</section>`}
   return h;
 }
-// Finestra per ordinare: frecce, trascinamento e aggiunta dal menù.
-function drawOrder(){
-  $('ordina').innerHTML=`<div class="testa"><h2>Ordina i campionati</h2><button data-chiudi aria-label="Chiudi">×</button></div>
-    <p>L'ordine vale in Preferiti, Campionati principali e Tutto il mondo.</p>
-    <ol>${mine.leagues.map((s,i)=>`<li data-s="${esc(s)}"><span class="presa" aria-hidden="true">⠿</span>${logo(s)}<span class="n">${esc(NAMES[s]||s)}<small>${esc(land(s))}</small></span><button data-su="${i}" aria-label="Sposta su ${esc(NAMES[s])}"${i?'':' disabled'}>↑</button><button data-giu="${i}" aria-label="Sposta giù ${esc(NAMES[s])}"${i<mine.leagues.length-1?'':' disabled'}>↓</button><button data-via="${i}" aria-label="Togli ${esc(NAMES[s])}">×</button></li>`).join('')||'<li class="vuoto">Nessun campionato scelto.</li>'}</ol>
-    <select aria-label="Aggiungi un campionato"><option value="">Aggiungi un campionato…</option>${Object.values(MENU).flatMap(x=>Object.entries(x)).map(([p,ls])=>`<optgroup label="${esc(p)}">${ls.map(l=>l.split('|')).filter(([k])=>!mine.leagues.includes(k)).map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('')}</optgroup>`).join('')}</select>`;
+// Finestra per ordinare: frecce, "in cima", trascinamento e aggiunta dal menù.
+const inFav=()=>view==='fav';
+function orderList(){
+  if(inFav())return[...mine.leagues].sort(byPri);
+  if(league==='main')return[...MAIN].sort(byPri);
+  const l=[...new Set([...extra,...[...data.values()].flat().map(m=>m.comp)])],lands=new Map(fullOrder().map(s=>[land(s),0]));
+  for(const s of l.sort(byPri))lands.get(land(s))?lands.get(land(s)).push(s):lands.set(land(s),[s]);
+  return[...lands.values()].filter(Boolean).flat(); // i campionati dello stesso Paese stanno insieme, come nella pagina
 }
-function setOrder(l){mine.leagues=l;save();drawOrder();render()}
-
+const extra=new Set(); // aggiunti dal menù della finestra anche se oggi non giocano
+let shown=[];
+function drawOrder(){
+  const l=shown=orderList(),y=$('ordina').scrollTop,last=l.length-1;
+  $('ordina').innerHTML=`<div class="testa"><h2>Ordina i campionati</h2><button data-chiudi aria-label="Chiudi">×</button></div>
+    <p>Trascina dai puntini o usa le frecce. L'ordine vale in Partite e in Preferiti.</p>
+    <select aria-label="Aggiungi un campionato"><option value="">Aggiungi un campionato…</option>${Object.values(MENU).flatMap(x=>Object.entries(x)).map(([p,ls])=>[p,ls.map(l=>l.split('|')).filter(([k])=>!l.includes(k))]).filter(([,ls])=>ls.length).map(([p,ls])=>`<optgroup label="${esc(p)}">${ls.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('')}</optgroup>`).join('')}</select>
+    <ol>${l.map((s,i)=>`<li data-s="${esc(s)}"><span class="presa" aria-hidden="true">⠿</span>${logo(s)}<span class="n">${esc(NAMES[s]||s)}<small>${esc(land(s))}</small></span><button data-cima="${i}" title="In cima" aria-label="Metti in cima ${esc(NAMES[s])}"${i?'':' disabled'}>⤒</button><button data-su="${i}" aria-label="Sposta su ${esc(NAMES[s])}"${i?'':' disabled'}>↑</button><button data-giu="${i}" aria-label="Sposta giù ${esc(NAMES[s])}"${i<last?'':' disabled'}>↓</button>${inFav()?`<button data-via="${i}" aria-label="Togli ${esc(NAMES[s])}">×</button>`:''}</li>`).join('')||'<li class="vuoto">Nessun campionato scelto.</li>'}</ol>
+    ${mine.order.length?'<div class="barraSel"><button data-azzera>Torna all\'ordine iniziale</button></div>':''}`;
+  $('ordina').scrollTop=y;
+}
+function setOrder(l){mine.order=l;save();drawOrder();render()}
+// Sposta s accanto a near (prima, oppure dopo). In "Tutto il mondo", tra Paesi diversi si sposta il Paese intero.
+function moveNear(s,near,before){
+  const f=fullOrder(),put=(l,x,n,b)=>{l=l.filter(y=>!x.includes(y));l.splice(l.indexOf(n)+(b?0:1),0,...x);return l};
+  if(inFav()||league==='main')return put(f,[s],near,before);
+  const A=f.filter(x=>land(x)===land(s)),B=f.filter(x=>land(x)===land(near));
+  if(land(s)===land(near)){const q=put(A,[s],near,before);return f.map(x=>land(x)===land(s)?q.shift():x)}
+  return before?put(f,[A[0]],B[0],true):put(f,A.filter(x=>f.indexOf(x)<f.indexOf(B[0])),B[0],false);
+}
 // ---- Lettura degli screen: avviene tutta sul dispositivo, l'immagine non viene inviata a nessuno ----
 let ocr=null,reading='';
 const TESS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
@@ -1201,10 +1239,10 @@ function slipHTML(s){
   const st=!s.picks.length?['','Vuota']:n('no')?['no','Persa']:won===s.picks.length?['si','Vinta']:['corso',`${n('si')} su ${s.picks.length} prese`];
   return`<section class="schedina ${st[0]}"><h2><button class="fold" data-piega="${s.id}" aria-expanded="${!s.shut}"><span class="nome">${esc(s.name)}</span><small>${s.picks.length===1?'1 partita':s.picks.length+' partite'}${odd>1?` · quota ${odd.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})}`:''}</small><b class="st ${st[0]}">${st[1]}</b><span class="chev"></span></button></h2>${s.shut?'':`
     <div class="grid">${s.picks.map((p,i)=>{const m=liveOf(p);return`<div class="giocata ${rs[i]}">${m?matchHTML(m)+(m.state==='pre'?`<p class="quando">${esc(m.date.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'}))} · ${esc(NAMES[m.comp]||'')}</p>`:''):`<p class="persa">${esc(p.home||'?')} - ${esc(p.away||'?')}</p>`}
-      <button class="bet" data-pick="${p.uid}" data-slip="${s.id}" aria-label="Modifica la giocata"><span><b>${esc(p.text||'Giocata da scrivere')}</b>${p.market?` ${esc(p.market)}`:''}</span>${p.odd?`<i>${p.odd.toFixed(2)}</i>`:''}<b class="st ${rs[i]}">${SAY[rs[i]]}</b></button></div>`}).join('')}</div>
+      <button class="bet" data-pick="${p.uid}" data-slip="${s.id}" aria-label="Modifica la giocata"><span><b>${esc(p.text||'Giocata da scrivere')}</b>${p.market?` ${esc(p.market)}`:''}</span>${p.odd?`<i>${p.odd.toFixed(2)}</i>`:''}<b class="st ${rs[i]}">${SAY[rs[i]]}</b></button>${goalLine(p,m)}</div>`}).join('')}</div>
     <div class="barraSel"><button data-carica="${s.id}">+ Screen</button><button data-nuova="${s.id}">+ Partita</button><button data-nome="${s.id}">Rinomina</button><button data-elimina="${s.id}">${sure===s.id?'Sicuro? Elimina':'Elimina'}</button></div>`}</section>`;
 }
-const slipsHTML=()=>`<div class="wrap rest"><div class="barraSel"><button class="forte" data-carica="">Carica screen</button><button data-vuota>Schedina a mano</button><button data-passa>Passa a un altro dispositivo</button></div>${reading?`<p class="warn">${esc(reading)}</p>`:''}${failed.length?'<p class="warn">Aggiornamento non riuscito. Riprovo da solo tra poco.</p>':''}${mine.slips.map(slipHTML).join('')||(reading?'':'<div class="msg"><p>Carica lo screen di una schedina: riconosco le partite e la giocata, e qui segui i risultati. Sul computer puoi anche incollarlo con Ctrl+V.</p></div>')}</div>`;
+const slipsHTML=()=>`<div class="wrap rest"><div class="barraSel"><button class="forte" data-carica="">Carica screen</button><button data-vuota>Schedina a mano</button>${syncBtn()}</div>${reading?`<p class="warn">${esc(reading)}</p>`:''}${failed.length?'<p class="warn">Aggiornamento non riuscito. Riprovo da solo tra poco.</p>':''}${mine.slips.map(slipHTML).join('')||(reading?'':'<div class="msg"><p>Carica lo screen di una schedina: riconosco le partite e la giocata, e qui segui i risultati. Sul computer puoi anche incollarlo con Ctrl+V.</p></div>')}</div>`;
 const newSlip=ps=>({id:uid(),name:'Schedina '+(1+Math.max(0,...mine.slips.map(s=>+s.name.match(/^Schedina (\d+)$/)?.[1]||0))),picks:ps});
 const sign=ps=>ps.map(p=>[p.id||plain(p.home+p.away),plain(p.text),plain(p.market)].join()).sort().join('|');
 async function takeImages(files,into){
@@ -1269,7 +1307,7 @@ function wireMine(){
     lastTile=e.target.closest('.match')||lastTile;toggleStar(e);
     const b=e.target.closest('button');if(!b)return;const d=b.dataset;
     if('elimina'in d){if(sure===d.elimina){mine.slips=mine.slips.filter(s=>s.id!==d.elimina);sure='';save();load(true)}else{sure=d.elimina;render();setTimeout(()=>{if(sure===d.elimina){sure='';render()}},4000)}}
-    else if('passa'in d)sendMine();else if('ordina'in d){drawOrder();$('ordina').showModal()}
+    else if('ordina'in d){drawOrder();$('ordina').showModal()}
     else if('carica'in d){$('screen').dataset.into=d.carica;$('screen').value='';$('screen').click()}
     else if('vuota'in d){const s=newSlip([]);mine.slips.unshift(s);save();render();openEdit(s.id)}
     else if('nuova'in d)openEdit(d.nuova);
@@ -1283,12 +1321,12 @@ function wireMine(){
   addEventListener('dragover',e=>{if(view==='sel')e.preventDefault()});addEventListener('drop',e=>{if(view==='sel'){e.preventDefault();takeImages(e.dataTransfer.files)}});
   const o=$('ordina'),m=$('modifica');
   for(const x of[o,m])x.addEventListener('click',e=>{if(e.target===x||e.target.closest('[data-chiudi]'))x.close()});
-  o.addEventListener('click',e=>{const d=e.target.closest('button')?.dataset||{},l=[...mine.leagues],mv=(i,j)=>{l.splice(j,0,...l.splice(i,1));setOrder(l);o.querySelectorAll('ol li')[j]?.querySelector(j<i?'[data-su]:enabled,[data-giu]':'[data-giu]:enabled,[data-su]')?.focus()};if(d.su)mv(+d.su,d.su-1);else if(d.giu)mv(+d.giu,+d.giu+1);else if(d.via){l.splice(d.via,1);setOrder(l)}});
-  o.addEventListener('change',e=>{if(e.target.matches('select')&&e.target.value)setOrder([...mine.leagues,e.target.value])});
+  o.addEventListener('click',e=>{const d=e.target.closest('button')?.dataset||{},l=[...shown],mv=(i,j)=>{const s=l[i];setOrder(moveNear(s,l[j],j<i));const li=[...o.querySelectorAll('ol li')].find(x=>x.dataset.s===s);li?.scrollIntoView({block:'nearest'});li?.querySelector(j<i?'[data-su]:enabled,[data-giu]':'[data-giu]:enabled,[data-su]')?.focus()};if(d.su)mv(+d.su,d.su-1);else if(d.giu)mv(+d.giu,+d.giu+1);else if(d.cima){const s=l[d.cima];mv(+d.cima,0);if(!inFav()&&league!=='main'){const f=shown.find(x=>land(x)===land(s));if(f!==s)setOrder(moveNear(s,f,true))}}else if(d.via){mine.leagues=mine.leagues.filter(s=>s!==l[d.via]);save();drawOrder();render()}else if('azzera'in d){mine.order=[];save();drawOrder();render()}});
+  o.addEventListener('change',e=>{const v=e.target.matches('select')&&e.target.value;if(!v)return;if(inFav()){mine.leagues=[...mine.leagues,v];save();drawOrder();render()}else{const near=orderList()[0];extra.add(v);setOrder(near&&near!==v?moveNear(v,near,true):fullOrder());o.querySelector('ol').scrollIntoView({block:'nearest'})}});
   o.addEventListener('pointerdown',e=>{
     const h=e.target.closest('.presa'),li=h?.closest('li');if(!li)return;e.preventDefault();h.setPointerCapture(e.pointerId);li.classList.add('mossa');
-    const mv=e=>{const t=[...li.parentNode.children].find(x=>x!==li&&e.clientY>x.getBoundingClientRect().top&&e.clientY<x.getBoundingClientRect().bottom);if(t)t.getBoundingClientRect().top<li.getBoundingClientRect().top?t.before(li):t.after(li)};
-    const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);setOrder([...o.querySelectorAll('ol li[data-s]')].map(x=>x.dataset.s))};
+    const mv=e=>{const b=o.getBoundingClientRect();if(e.clientY>b.bottom-50)o.scrollTop+=14;else if(e.clientY<b.top+50)o.scrollTop-=14;const t=[...li.parentNode.children].find(x=>x!==li&&e.clientY>x.getBoundingClientRect().top&&e.clientY<x.getBoundingClientRect().bottom);if(t)t.getBoundingClientRect().top<li.getBoundingClientRect().top?t.before(li):t.after(li)};
+    const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);const now=[...o.querySelectorAll('ol li[data-s]')].map(x=>x.dataset.s),s=li.dataset.s;const i=shown.indexOf(s),j=now.indexOf(s);if(i===j)drawOrder();else setOrder(moveNear(s,shown[j],j<i))};
     h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up);
   });
   m.addEventListener('input',e=>{if(e.target.matches('[name=q],[name=k]')){clearTimeout(m.t);m.t=setTimeout(searchEdit,250)}});
@@ -1321,27 +1359,135 @@ function statsHTML(m){
 // ---- Passare preferiti e schedine a un altro dispositivo: i dati stanno dentro il link, dopo il #, e non vanno a nessun server ----
 const zip=async(d,s)=>new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(s)).arrayBuffer());
 async function sendMine(){
-  if(!mine.slips.length&&!mine.leagues.length&&!Object.keys(mine.teams).length)return toast('Non c\'è ancora niente da passare.');
-  const o={l:mine.leagues,t:mine.teams,s:mine.slips.map(s=>({...s,picks:s.picks.map(({m,...p})=>p)}))};
+  if(!mine.slips.length&&!mine.leagues.length&&!mine.order.length&&!Object.keys(mine.teams).length)return toast('Non c\'è ancora niente da passare.');
+  const o={l:mine.leagues,o:mine.order,t:mine.teams,s:mine.slips.map(s=>({...s,picks:s.picks.map(({m,...p})=>p)}))};
   const b=await zip(JSON.stringify(o),new CompressionStream('deflate-raw'));
   const url=location.href.split('#')[0]+'#mio='+btoa(Array.from(b,c=>String.fromCharCode(c)).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   if(matchMedia('(pointer:coarse)').matches&&navigator.share)try{return await navigator.share({title:'LM LIVE',url})}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(url);toast('Link copiato. Mandalo a te stesso e aprilo sull\'altro dispositivo.')}catch{prompt('Copia questo link e aprilo sull\'altro dispositivo',url)}
+}
+// Dati che arrivano da fuori (link o GitHub): si tiene solo quello che ha la forma giusta.
+function cleanMine(o){
+  const txt=(x,n=80)=>String(x??'').slice(0,n),code=x=>txt(x,40).replace(/[^\w-]/g,'');
+  const slips=(o.s||[]).slice(0,300).map(s=>({id:code(s.id)||uid(),name:txt(s.name,40)||'Schedina',shut:!!s.shut,picks:(s.picks||[]).slice(0,60).map(p=>({uid:code(p.uid)||uid(),text:txt(p.text),market:txt(p.market),odd:Number(p.odd)||null,home:txt(p.home),away:txt(p.away),k:/^\d{4}-\d\d-\d\d$/.test(p.k)?p.k:'',id:code(p.id),m:null,manual:['si','no','nulla'].includes(p.manual)?p.manual:undefined}))}));
+  const leagues=(o.l||[]).filter(s=>Object.hasOwn(NAMES,s)),teams=Object.fromEntries(Object.entries(o.t||{}).slice(0,500).map(([k,v])=>[code(k),txt(v)]));
+  const mt=Object.fromEntries(Object.entries(o.mt||{}).filter(([k,v])=>/^(l|o|[ts]:[\w-]+)$/.test(k)&&Number.isFinite(v)).slice(0,5000));
+  const order=(Array.isArray(o.o)?o.o:[]).filter(s=>Object.hasOwn(NAMES,s));
+  return{slips,leagues,order,teams,mt};
 }
 async function takeMine(){
   const h=location.hash.match(/^#mio=([\w-]+)$/);if(!h)return;
   history.replaceState(null,'',location.pathname+location.search);
   try{
     const o=JSON.parse(new TextDecoder().decode(await zip(Uint8Array.from(atob(h[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)),new DecompressionStream('deflate-raw'))));
-    const txt=(x,n=80)=>String(x??'').slice(0,n),code=x=>txt(x,40).replace(/[^\w-]/g,'');
-    const slips=(o.s||[]).slice(0,300).map(s=>({id:code(s.id)||uid(),name:txt(s.name,40)||'Schedina',shut:!!s.shut,picks:(s.picks||[]).slice(0,60).map(p=>({uid:code(p.uid)||uid(),text:txt(p.text),market:txt(p.market),odd:Number(p.odd)||null,home:txt(p.home),away:txt(p.away),k:/^\d{4}-\d\d-\d\d$/.test(p.k)?p.k:'',id:code(p.id),m:null,manual:['si','no','nulla'].includes(p.manual)?p.manual:undefined}))}));
-    const leagues=(o.l||[]).filter(s=>Object.hasOwn(NAMES,s)),teams=Object.fromEntries(Object.entries(o.t||{}).slice(0,500).map(([k,v])=>[code(k),txt(v)]));
+    const {slips,leagues,order,teams}=cleanMine(o);
     if(!confirm(`Aggiungo a questo dispositivo ${slips.length===1?'1 schedina':slips.length+' schedine'}, ${leagues.length===1?"1 campionato":leagues.length+" campionati"} e ${Object.keys(teams).length===1?"1 squadra preferita":Object.keys(teams).length+" squadre preferite"}?`))return;
     const ids=new Set(slips.map(s=>s.id));
-    mine={leagues:[...leagues,...mine.leagues.filter(x=>!leagues.includes(x))],teams:{...mine.teams,...teams},slips:[...slips,...mine.slips.filter(s=>!ids.has(s.id))]};
+    mine={mt:mine.mt,order:[...order,...mine.order.filter(x=>!order.includes(x))],leagues:[...leagues,...mine.leagues.filter(x=>!leagues.includes(x))],teams:{...mine.teams,...teams},slips:[...slips,...mine.slips.filter(s=>!ids.has(s.id))]};
     save();setView(slips.length?'sel':'fav');toast('Fatto: preferiti e schedine aggiunti.');
   }catch(e){console.warn(e);toast('Questo link è incompleto o rovinato. Copialo di nuovo dall\'altro dispositivo.')}
 }
+// ---- Sincronizzazione tra dispositivi: un file non elencato (gist) nel GitHub dell'utente. La chiave resta solo in questo browser ----
+const GH='https://api.github.com',FILE='lm-live.json';
+let sy={key:'',gist:'',ok:0,err:'',busy:false,again:false},last=null,pushT;
+try{sy.key=localStorage.getItem('chiave')||'';sy.gist=localStorage.getItem('gist')||''}catch{}
+const bare=s=>({id:s.id,name:s.name,picks:s.picks.map(p=>({uid:p.uid,text:p.text,market:p.market,odd:p.odd,home:p.home,away:p.away,k:p.k,id:p.id,manual:p.manual||''}))});
+// Ogni cosa ha la sua voce e l'ora dell'ultima modifica: vince la più recente, e anche le cancellazioni passano.
+const flat=o=>new Map([['l',JSON.stringify(o.leagues)],['o',JSON.stringify(o.order)],...Object.entries(o.teams).map(([k,n])=>['t:'+k,n]),...o.slips.map(s=>['s:'+s.id,JSON.stringify(bare(s))])]);
+const has=(f,k)=>k==='l'||k==='o'?f.get(k)!=='[]':f.has(k);
+function stamp(){
+  const f=flat(mine);let ch=false;mine.mt??={};
+  for(const k of new Set([...f.keys(),...last.keys()]))if(f.get(k)!==last.get(k)){mine.mt[k]=Math.max(Date.now(),(mine.mt[k]||0)+1);ch=true}
+  last=f;return ch;
+}
+function mergeMine(far,first){
+  const R=flat(far),L=flat(mine),a=far.mt||{},b=mine.mt||{};let got=false,push=false;
+  for(const k of new Set([...R.keys(),...L.keys(),...Object.keys(a),...Object.keys(b)])){
+    const r=a[k]||(has(R,k)?1:0),l=b[k]||(has(L,k)?1:0);
+    if((k==='l'||k==='o')&&first&&has(R,k)&&has(L,k)&&R.get(k)!==L.get(k)){const w=k==='l'?'leagues':'order';mine[w]=[...new Set([...far[w],...mine[w]])];b[k]=Date.now();got=push=true;continue}
+    if(l>r){push=true;continue}
+    if(R.get(k)===L.get(k)){if(r)b[k]=r;continue}
+    got=true;b[k]=r;
+    if(k==='l')mine.leagues=far.leagues;else if(k==='o')mine.order=far.order;
+    else if(k[0]==='t'){const t=k.slice(2);if(R.has(k))mine.teams[t]=far.teams[t];else delete mine.teams[t]}
+    else{
+      const id=k.slice(2),old=mine.slips.find(s=>s.id===id),s=far.slips.find(s=>s.id===id);mine.slips=mine.slips.filter(s=>s.id!==id);
+      if(s){for(const p of s.picks){const q=old?.picks.find(x=>x.uid===p.uid&&x.id===p.id);if(q)p.m=q.m}s.shut=!!old?.shut;mine.slips.push(s)}
+    }
+  }
+  mine.slips.sort((x,y)=>x.id<y.id?1:-1);mine.mt=b;last=flat(mine);
+  return{got,push};
+}
+class GhError extends Error{}
+async function gh(path,method='GET',body){
+  const r=await fetch(GH+path,{method,cache:'no-store',headers:{Authorization:'Bearer '+sy.key,Accept:'application/vnd.github+json',...(body?{'Content-Type':'application/json'}:{})},body:body&&JSON.stringify(body),signal:AbortSignal.timeout(15000)});
+  if(r.ok)return r.json();
+  const e=new GhError('GitHub '+r.status);e.code=r.status===403&&r.headers.get('x-ratelimit-remaining')==='0'?429:r.status;throw e;
+}
+const cloud=()=>JSON.stringify({v:1,l:mine.leagues,o:mine.order,t:mine.teams,s:mine.slips.map(bare),mt:mine.mt||{}});
+const setGist=id=>{sy.gist=id;try{id?localStorage.setItem('gist',id):localStorage.removeItem('gist')}catch{}};
+async function syncNow(){
+  if(!sy.key)return;if(sy.busy){sy.again=true;return}
+  sy.busy=true;clearTimeout(pushT);const key=sy.key;
+  try{
+    let g=null,first=!sy.gist;
+    if(sy.gist)try{g=await gh('/gists/'+sy.gist)}catch(e){if(e.code!==404)throw e;setGist('')}
+    if(!g){
+      const mineOf=[];for(let p=1;p<4;p++){const l=await gh(`/gists?per_page=100&page=${p}`);mineOf.push(...l.filter(x=>x.files?.[FILE]));if(l.length<100)break}
+      const id=mineOf.sort((a,b)=>a.created_at<b.created_at?-1:1)[0]?.id;
+      if(id)g=await gh('/gists/'+id);
+      else{g=await gh('/gists','POST',{description:'LM LIVE: preferiti e schedine',public:false,files:{[FILE]:{content:cloud()}}});first=false}
+      if(sy.key!==key)return;setGist(g.id);
+    }
+    const f=g.files?.[FILE];let far={l:[],t:{},s:[]};
+    if(f){const txt=f.truncated?await(await fetch(f.raw_url,{cache:'no-store'})).text():f.content;try{far=JSON.parse(txt)}catch{}}
+    if(sy.key!==key)return; // scollegato nel frattempo
+    const {got,push}=mergeMine(cleanMine(far),first);
+    if(got){write();if($('ordina').open)drawOrder();if(view==='sel')load(true);else render()}
+    if(push||!f)await gh('/gists/'+g.id,'PATCH',{files:{[FILE]:{content:cloud()}}});
+    sy.ok=Date.now();sy.err='';
+  }catch(e){
+    console.warn('sincronizzazione',e.message);
+    sy.err=e.code===401?'La chiave non è valida o è scaduta: creane una nuova.':[403,404,422].includes(e.code)?'Questa chiave non ha il permesso "gist": creane una nuova con il collegamento qui sotto.':'GitHub non risponde. Riprovo da solo tra poco.';
+    sy.stop=[401,403,404,422].includes(e.code);
+  }finally{sy.busy=false;showSync();if(sy.again){sy.again=false;syncNow()}}
+}
+const soonPush=()=>{if(sy.key&&!sy.stop){clearTimeout(pushT);pushT=setTimeout(syncNow,1500)}};
+const syncBtn=()=>`<button data-sincro>${!sy.key?'Sincronizza':sy.err?'Sincronizzazione ferma':'Sincronizzato'}</button>`;
+const syncState=()=>sy.err||(sy.ok?`Attiva. Ultimo controllo alle ${new Date(sy.ok).toLocaleTimeString('it-IT')}.`:'Mi collego…');
+function showSync(){for(const b of document.querySelectorAll('[data-sincro]'))b.outerHTML=syncBtn();const s=$('statoSy');if(s){s.textContent=syncState();s.classList.toggle('male',!!sy.err)}}
+function drawSync(){
+  const make='<a href="https://github.com/settings/tokens/new?scopes=gist&description=LM%20LIVE" target="_blank" rel="noopener">Crea la chiave su GitHub</a>';
+  $('sincro').innerHTML=`<div class="testa"><h2>Sincronizza</h2><button type="button" data-chiudi aria-label="Chiudi">×</button></div>
+    ${sy.key?`<p id="statoSy" role="status"${sy.err?' class="male"':''}>${esc(syncState())}</p><p>Preferiti, ordine e schedine sono uguali su tutti i dispositivi collegati. Per collegarne un altro, apri LM LIVE lì e ripeti questi passi.</p>${sy.stop?`<p>${make}</p>`:''}<div class="barraSel"><button type="button" class="forte" data-ora>Sincronizza ora</button><button type="button" data-scollega>Scollega questo dispositivo</button></div>`
+    :`<ol class="passi"><li>${make}: il permesso "gist" è già spuntato.</li><li>Scegli la scadenza e premi "Generate token".</li><li>Copia la chiave e incollala qui.</li></ol>
+      <form><label>Chiave<input type="password" name="chiave" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ghp_…" required></label><div class="barraSel"><button class="forte">Collega</button></div></form>
+      <p>La chiave resta solo in questo browser. Può leggere e scrivere solo i tuoi gist.</p>`}
+    <hr><p>Senza chiave puoi passare tutto una volta sola con un link.</p><div class="barraSel"><button type="button" data-passa>Passa con un link</button></div>`;
+}
+function wireSync(){
+  const d=$('sincro');
+  document.addEventListener('click',e=>{if(e.target.closest('[data-sincro]')){drawSync();d.showModal();if(sy.key)syncNow()}});
+  d.addEventListener('submit',e=>{e.preventDefault();const k=e.target.chiave.value.trim();if(!k)return;sy={...sy,key:k,err:'',ok:0,stop:false};setGist('');try{localStorage.setItem('chiave',k)}catch{}drawSync();syncNow()});
+  d.addEventListener('click',e=>{
+    if(e.target===d||e.target.closest('[data-chiudi]'))return d.close();
+    if(e.target.closest('[data-passa]')){d.close();sendMine()}
+    if(e.target.closest('[data-ora]')){sy.stop=false;sy.err='';sy.ok=0;showSync();syncNow()}
+    if(e.target.closest('[data-scollega]')){sy={...sy,key:'',ok:0,err:'',stop:false};setGist('');clearTimeout(pushT);try{localStorage.removeItem('chiave')}catch{}drawSync();showSync()}
+  });
+  document.addEventListener('visibilitychange',()=>{if(!sy.key||sy.stop)return;syncNow()});
+  addEventListener('online',()=>{if(!sy.stop)syncNow()});
+  setInterval(()=>{if(sy.key&&!sy.stop&&!document.hidden&&Date.now()-sy.ok>55000)syncNow()},60000);
+  syncNow();
+}
+// ---- Linee dei goal: una per over e under, una per squadra per goal e no goal ----
+function goalLine(p,m){
+  if(!m||!played(m))return'';const b=betOf(p),g=goals90(m);if(!g||!['ou','gg'].includes(b?.t))return'';
+  const line=(n,end,good,txt)=>`<div class="linea ${good?'bene':'male'}" role="img" aria-label="${esc(txt)}"><i style="width:${Math.min(1,n/end)*100}%"></i><b style="left:${Math.min(1,n/end)*100}%">${n}</b></div>`;
+  if(b.t==='ou'){const n=g[0]+g[1];return line(n,Math.floor(b.n)+1,b.over?n>b.n:n<=b.n,`${n} goal, soglia ${b.n}`)}
+  return`<div class="due">${[m.home,m.away].map((t,i)=>`<div><small>${esc(t.name)}</small>${line(g[i],1,b.yes?g[i]>0:!g[i],`${t.name}: ${g[i]} goal`)}</div>`).join('')}</div>`;
+}
+readMine();
 function matchHTML(m){
   const g=goals.get(m.id),fresh=g?.until>Date.now();
   const row=(t,w)=>`<div class="team${t.win?' win':''}${fresh&&g[w]?' scorer':''}">${crest(t)}<span>${esc(t.name)}</span></div>
@@ -1379,13 +1525,14 @@ function render(){
   const now=all.filter(m=>m.state==='in'),rest=only?[]:all.filter(m=>m.state!=='in');
   total=all.length;live=now.length;
   // Divide le partite per competizione: Paesi in ordine alfabetico, poi per importanza ("Campionati principali" tiene il suo ordine).
-  const split=ms=>[...Map.groupBy(ms,m=>m.comp)].sort(([a],[b])=>pri(a)-pri(b)||(view==='tutte'&&league==='main')?pri(a)-pri(b)||MAIN.indexOf(a)-MAIN.indexOf(b):byLand(a,b));
+  const where=new Map();fullOrder().forEach((s,i)=>{if(!where.has(land(s)))where.set(land(s),i)}); // il Paese resta al suo posto anche se il campionato principale oggi non gioca
+  const split=ms=>[...Map.groupBy(ms,m=>m.comp)].sort(([a],[b])=>(view==='tutte'&&league!=='main'?where.get(land(a))-where.get(land(b)):0)||byPri(a,b));
   const grid=ms=>`<div class="grid">${ms.map(matchHTML).join('')}</div>`;
   if(live)html+=`<section id="live"><div class="wrap"><h2><span>Live</span> <small>${live===1?'1 partita':live+' partite'}</small></h2>${split(now).map(([s,ms])=>`<h3>${logo(s)}${esc(land(s))} › ${esc(NAMES[s])}</h3>${grid(ms)}`).join('')}</div></section>`;
-  html+='<div class="wrap rest">'+warn;
+  html+='<div class="wrap rest">'+warn;const ordBtn='<button data-ordina>Ordina i campionati</button>';if(view==='tutte'&&(league==='main'||league==='all')&&data.size)html+=`<div class="barraSel comandi">${ordBtn}${league==='all'?'<!--paesi-->':''}</div>`;
   if(view==='fav')html+=favHTML(rest,grid);else if(league==='all'){
     const lands=[...Map.groupBy(split(rest),([s])=>land(s))],shut=lands.every(([p])=>closed.has(p));
-    if(lands.length>1)html+=`<button class="all" data-all="${shut?'open':'shut'}">${shut?'Apri tutti i Paesi':'Chiudi tutti i Paesi'}</button>`;
+    if(lands.length>1)html=html.replace('<!--paesi-->',`<button class="all" data-all="${shut?'open':'shut'}">${shut?'Apri tutti i Paesi':'Chiudi tutti i Paesi'}</button>`);
     for(const [p,cs] of lands){const off=closed.has(p);html+=`<section${off?' class="shutdown"':''}><h2><button class="fold" data-fold="${esc(p)}" aria-expanded="${!off}">${esc(p)}<small>${cs.reduce((n,[,ms])=>n+ms.length,0)}</small><span class="chev"></span></button></h2>${off?'':cs.map(([s,ms])=>`<h3>${logo(s)}${esc(NAMES[s])}${star(s)}</h3>${grid(ms)}`).join('')}</section>`}
   }else for(const [s,ms] of split(rest))html+=`<section><h2>${logo(s)}${esc(NAMES[s])}<small>${esc(land(s))}</small>${star(s)}</h2>${grid(ms)}</section>`;
   if(!data.size&&!failed.length)html='<div class="wrap"><div class="msg"><p>Carico le partite…</p></div>';
@@ -1506,7 +1653,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 // Appena si torna sulla pagina, o torna la rete, i dati sono subito freschi.
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
-wireMine();load(true);takeMine();addEventListener('hashchange',takeMine);
+wireMine();load(true);takeMine();wireSync();addEventListener('hashchange',takeMine);
 }
 </script>
 </body>
