@@ -199,5 +199,9 @@ r("<p class=\"none\">${noEvents(m)}</p>`)+lineupHTML(m)}","<p class=\"none\">${n
 s=s.replaceAll('`<h3>Formazioni</h3>','`');
 // Partita in diretta aperta: statistiche, cronologia e formazioni si rileggono ogni 10 secondi
 r("(old.segno===segnoDi(m)||m.old)?55000:5000)","(old.segno===segnoDi(m)||m.old)?(m.state==='in'?9000:55000):5000)");
+// Ingresso ESPN più rapido per le partite in corso.
+r("clock:e.status.displayClock,home:side('home')","clock:e.status.displayClock,per:e.status.period,home:side('home')");
+r("function compare(ms){",fs.readFileSync(D+'veloce.js','utf8')+"function compare(ms){");
+r("if(r.status==='fulfilled'){data.set(ask[i],r.value);","if(r.status==='fulfilled'){r.value.forEach(daTabellone);data.set(ask[i],r.value);");
 fs.writeFileSync('index.html',s);
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');
