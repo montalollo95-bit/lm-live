@@ -29,4 +29,4 @@ La pagina cambia solo quando le modifiche arrivano su `main`. Dopo il push contr
 - Loghi mancanti: cercarli e salvarli in `stemmi/`, sfondo trasparente.
 
 ## Da fare
-- Mancano 4 loghi: Coppa del Golfo, SAFF, Challenge Cup scozzese, Copa Bolivia.
+- Niente in sospeso. I loghi di Coppa del Golfo, SAFF, Challenge Cup scozzese e Copa Bolivia mancano, ma all'utente non interessano: non cercarli e non riproporli.
