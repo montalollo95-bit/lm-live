@@ -639,6 +639,9 @@ body:not(.tasti) :focus-visible:not(input,textarea,select){outline:none!importan
 @media(max-width:560px){.tabs button{padding:0 2px;font-size:11.5px;font-stretch:80%;letter-spacing:-.01em}}
 /* Minuto della sostituzione sul campo: rosso senza sfondo, con un alone chiaro sfumato (scelto dall'utente) */
 .pl .out{padding:0;border-radius:0;background:none;color:#d90429;font-size:11px;font-weight:900;text-shadow:0 0 1px #fff,0 0 2px #fff,0 0 3px #fff}
+/* Aggiungi una partita: risultato rosso se si sta giocando */
+#modifica .trovate button b.on{color:var(--live);font-weight:800}
+#modifica .trovate [aria-pressed=true] b.on{color:#fff}
 </style>
 </head>
 <body>
@@ -1449,7 +1452,7 @@ const dayName=k=>(k===today()?'Oggi, ':'')+long(k).replace(/^./,c=>k===today()?c
 // Senza testo mostra tutte le partite del giorno, divise per campionato; scrivendo restano solo quelle che corrispondono.
 async function searchEdit(){
   const f=$('modifica').querySelector('form'),box=f.querySelector('.trovate'),n=++seek,q=f.q.value.trim(),cur=ed.p;
-  const btn=m=>`<button type="button" data-m="${esc(m.id)}" aria-pressed="${m.id===cur.id}"><small${m.state==='in'?' class="on"':''}>${esc(played(m)&&m.state==='in'?when(m):hm(m.date))}</small>${crest(m.home)}<span>${esc(m.home.name)}</span><b>${played(m)?m.home.score+' - '+m.away.score:'-'}</b><span>${esc(m.away.name)}</span>${crest(m.away)}</button>`;
+  const btn=m=>`<button type="button" data-m="${esc(m.id)}" aria-pressed="${m.id===cur.id}"><small${m.state==='in'?' class="on"':''}>${esc(played(m)&&m.state==='in'?when(m):hm(m.date))}</small>${crest(m.home)}<span>${esc(m.home.name)}</span><b${m.state==='in'?' class="on"':''}>${played(m)?m.home.score+' - '+m.away.score:'-'}</b><span>${esc(m.away.name)}</span>${crest(m.away)}</button>`;
   if(!box.childElementCount)box.innerHTML='<p>Carico le partite…</p>';
   try{
     const f0=f.k.value||today(),ms=await dayMatches(f0);if(n!==seek)return;
@@ -2009,7 +2012,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
-const VERS=1798496325;
+const VERS=1798496812;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.

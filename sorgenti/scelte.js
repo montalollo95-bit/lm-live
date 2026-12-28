@@ -245,7 +245,7 @@ const dayName=k=>(k===today()?'Oggi, ':'')+long(k).replace(/^./,c=>k===today()?c
 // Senza testo mostra tutte le partite del giorno, divise per campionato; scrivendo restano solo quelle che corrispondono.
 async function searchEdit(){
   const f=$('modifica').querySelector('form'),box=f.querySelector('.trovate'),n=++seek,q=f.q.value.trim(),cur=ed.p;
-  const btn=m=>`<button type="button" data-m="${esc(m.id)}" aria-pressed="${m.id===cur.id}"><small${m.state==='in'?' class="on"':''}>${esc(played(m)&&m.state==='in'?when(m):hm(m.date))}</small>${crest(m.home)}<span>${esc(m.home.name)}</span><b>${played(m)?m.home.score+' - '+m.away.score:'-'}</b><span>${esc(m.away.name)}</span>${crest(m.away)}</button>`;
+  const btn=m=>`<button type="button" data-m="${esc(m.id)}" aria-pressed="${m.id===cur.id}"><small${m.state==='in'?' class="on"':''}>${esc(played(m)&&m.state==='in'?when(m):hm(m.date))}</small>${crest(m.home)}<span>${esc(m.home.name)}</span><b${m.state==='in'?' class="on"':''}>${played(m)?m.home.score+' - '+m.away.score:'-'}</b><span>${esc(m.away.name)}</span>${crest(m.away)}</button>`;
   if(!box.childElementCount)box.innerHTML='<p>Carico le partite…</p>';
   try{
     const f0=f.k.value||today(),ms=await dayMatches(f0);if(n!==seek)return;

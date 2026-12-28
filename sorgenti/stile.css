@@ -622,3 +622,6 @@ body:not(.tasti) :focus-visible:not(input,textarea,select){outline:none!importan
 @media(max-width:560px){.tabs button{padding:0 2px;font-size:11.5px;font-stretch:80%;letter-spacing:-.01em}}
 /* Minuto della sostituzione sul campo: rosso senza sfondo, con un alone chiaro sfumato (scelto dall'utente) */
 .pl .out{padding:0;border-radius:0;background:none;color:#d90429;font-size:11px;font-weight:900;text-shadow:0 0 1px #fff,0 0 2px #fff,0 0 3px #fff}
+/* Aggiungi una partita: risultato rosso se si sta giocando */
+#modifica .trovate button b.on{color:var(--live);font-weight:800}
+#modifica .trovate [aria-pressed=true] b.on{color:#fff}
