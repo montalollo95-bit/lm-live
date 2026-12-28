@@ -571,6 +571,7 @@ p.half{align-items:center;justify-content:center;margin:0;padding:24px 10px;font
 /* Loghi dei campionati sul blu: senza cerchio */
 .logo.sc{padding:0!important;border-radius:0;background:none;box-shadow:none}.logo.filo img{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px #fff)}
 .finestra .logo{background:none;box-shadow:none;border-radius:0}
+.logo.nationalleague img{filter:drop-shadow(0 0 .7px #fff) drop-shadow(0 0 .7px #ffffff99)}.logo.sc.mondo{width:38px!important}
 </style>
 </head>
 <body>
@@ -764,7 +765,7 @@ const own=s=>s==='eng.5'?'nationalleague':land(s)==='Mondo'?'mondo':'';
 const NODARK=new Set(['97','98','99','2314','2308','6']);
 const logo=(s,white)=>{
   const o=own(s),n=LOGO[s],std=`https://a.espncdn.com/i/leaguelogos/soccer/500/${n}.png`;
-  if(o)return white?`<span class="logo"><img src="stemmi/${o}.png" alt=""></span>`:`<span class="logo sc"><img src="stemmi/${o}scuro.png" alt=""></span>`;
+  if(o)return white?`<span class="logo"><img src="stemmi/${o}.png" alt=""></span>`:`<span class="logo sc ${o}"><img src="stemmi/${o}scuro.png?2" alt=""></span>`;
   if(!n||NOLOGO.has(std))return'';
   if(white)return`<span class="logo"><img src="${std}" alt="" loading="lazy"></span>`;
   const no=NODARK.has(String(n));
