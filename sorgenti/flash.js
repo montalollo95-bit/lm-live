@@ -9,7 +9,7 @@ const flConta=()=>{let n=0;const t=today();try{const [d,x]=(localStorage.getItem
 async function flGet(path){
   if(!fl.key||Date.now()<fl.fino)throw Error('flash fermo');
   if(flConta()>=FLMAX){fl.err='Raggiunto il limite di richieste di oggi: riprende domani.';fl.fino=Date.now()+600000;throw Error('limite')}
-  let r;try{r=await fetch(FLU+path,{cache:'no-store',headers:{'x-rapidapi-key':fl.key,'x-rapidapi-host':FLH},signal:AbortSignal.timeout(15000)})}catch(e){fl.err='FlashScore non risponde. Riprovo da solo tra poco.';fl.fino=Date.now()+30000;throw e}
+  let r;try{r=await fetch(FLU+path,{cache:'no-store',headers:{'x-rapidapi-key':fl.key,'x-rapidapi-host':FLH},signal:AbortSignal.timeout(path.startsWith('list')?40000:15000)})}catch(e){fl.err='FlashScore non risponde. Riprovo da solo tra poco.';fl.fino=Date.now()+10000;throw e}
   if(!r.ok){
     fl.err=r.status===401||r.status===403?'La chiave non è valida, oppure il piano FlashScore non è attivo.':r.status===429?'Richieste finite per oggi, o troppe insieme. Riprovo più tardi.':'FlashScore non risponde. Riprovo da solo tra poco.';
     fl.fino=Date.now()+(r.status===429||r.status<404?600000:60000);throw Error('FlashScore '+r.status);
@@ -75,4 +75,4 @@ async function flRitrova(){
   if(n){save();load(true);toast(n===1?'Trovata 1 partita su FlashScore.':`Trovate ${n} partite su FlashScore.`)}
 }
 const flHTML=()=>`<hr><h3>Campionati che ESPN non ha</h3><p>Le partite in schedina e dei preferiti che mancano su ESPN arrivano da FlashScore, con la tua chiave RapidAPI.</p>${fl.key?`<p role="status"${fl.err?' class="male"':''}>${esc(fl.err||'Attivo su questo dispositivo.')}</p><div class="barraSel"><button type="button" data-flvia>Togli la chiave</button></div>`:`<form><label>Chiave RapidAPI<input type="password" name="flash" autocomplete="off" autocapitalize="off" spellcheck="false" required></label><div class="barraSel"><button class="forte">Attiva</button></div></form><p>La chiave resta solo in questo browser: va inserita una volta su ogni dispositivo.</p>`}`;
-function flChiave(k){fl={key:k,err:'',fino:0};flProvate.clear();flGiorni.clear();flUna.clear();try{k?localStorage.setItem('flash',k):localStorage.removeItem('flash')}catch{}drawSync();if(k){toast('FlashScore attivato.');flTenute.clear();flUlt.clear();if(view==='sel'||view==='fav')load(true)}}
+function flChiave(k){fl={key:k,err:'',fino:0};flProvate.clear();flGiorni.clear();flUna.clear();try{k?localStorage.setItem('flash',k):localStorage.removeItem('flash')}catch{}drawSync();if(k){toast('FlashScore attivato.');flTenute.clear();localStorage.removeItem('flTrovate');flUlt.clear();if(view==='sel'||view==='fav')load(true)}}
