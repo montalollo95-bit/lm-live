@@ -534,6 +534,26 @@ p.half{align-items:center;justify-content:center;margin:0;padding:24px 10px;font
 .comandi{justify-content:space-between;margin:12px 0 0}.comandi .all{margin:0}
 .finestra select{margin-top:10px}
 .due{display:grid;grid-template-columns:1fr 1fr}.due small{display:block;overflow:hidden;padding:0 14px;color:var(--soft);font-size:11px;white-space:nowrap;text-overflow:ellipsis}.due .linea{margin-top:9px}
+/* Calendario */
+#pick,.campo button{display:inline-flex;align-items:center;gap:8px}#pick svg,.campo svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.cal{position:fixed;inset:auto;margin:0;width:276px;padding:12px;border:0;border-radius:16px;background:#fff;color:var(--ink);box-shadow:0 18px 50px #071a7a80,0 0 0 1px var(--line)}
+.cal .mese{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.cal .mese b{font-size:14.5px;font-weight:800;font-stretch:108%}.cal .mese b::first-letter{text-transform:uppercase}
+.cal button{border:0;background:none;color:inherit;font-weight:650}.cal .mese button{width:34px;height:34px;border-radius:10px;background:var(--tile);color:var(--deep);font-size:19px;line-height:1}
+.giorni{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}.giorni span{padding:3px 0;color:var(--soft);font-size:11px;font-weight:650}
+.giorni button{height:33px;padding:0;border-radius:10px;font-size:13px;font-variant-numeric:tabular-nums}.giorni button:hover,.cal .mese button:hover{background:#d3deff}
+.giorni .fuori{color:#9aa6d1}.giorni .oggi{box-shadow:inset 0 0 0 2px var(--blue);color:var(--blue)}.giorni [aria-current]{background:var(--blue)!important;color:#fff}
+.cal .vai{width:100%;min-height:36px;margin-top:8px;border-radius:10px;background:var(--tile);color:var(--deep);font-size:13px}
+.campo{margin:10px 0 0;color:var(--soft);font-size:12px;font-weight:650}.campo button{width:100%;min-height:40px;margin-top:3px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font-size:14.5px;font-weight:650;text-align:left}.campo svg{color:var(--blue)}
+/* Elenco delle partite del giorno nella finestra della giocata */
+.finestra .trovate{display:block;max-height:min(236px,32dvh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--blue) transparent;border:1px solid var(--line);border-radius:9px;padding:0 6px 6px}
+.trovate h3{position:sticky;top:0;z-index:1;margin:0 -6px;padding:6px 8px 4px;background:#fff;color:var(--ink);font-size:12px}.trovate h3 .logo{width:18px;height:18px;padding:1px}.trovate h3 small{margin-left:auto;color:var(--soft);font-weight:550}
+.finestra .trovate button{display:grid;grid-template-columns:38px 17px minmax(0,1fr) auto minmax(0,1fr) 17px;gap:5px;width:100%;min-height:32px;padding:0 6px;font-size:12.5px}.trovate button+button{margin-top:3px}
+.trovate button span:not(.crest){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.trovate button b+span{text-align:right}.finestra .trovate .crest{width:17px;height:17px}.trovate b{font-weight:800}
+.trovate button small{color:var(--soft);font-size:11px}.trovate .on{color:var(--live);font-weight:800}.trovate [aria-pressed=true] small{color:#fff}.finestra .trovate p{padding:6px 2px 0}
+#sincro h3{margin:0;color:var(--ink);font-size:14.5px}#linkNo:empty{display:none}
+@media(max-width:560px){.finestra .trovate button{gap:4px;font-size:12px;font-stretch:80%}}
+.finestra{scrollbar-width:none}.finestra::-webkit-scrollbar{display:none}
+#modifica label:has([name=odd]),#modifica label:has([name=manual]){display:inline-block;width:calc(50% - 4px);vertical-align:top}#modifica label:has([name=odd]){margin-right:8px}
 </style>
 </head>
 <body>
@@ -551,7 +571,7 @@ p.half{align-items:center;justify-content:center;margin:0;padding:24px 10px;font
       <nav id="menu" aria-label="Campionati" hidden></nav>
     </div>
     <button id="today">Oggi</button>
-    <input type="date" id="pick" aria-label="Scegli una data">
+    <button id="pick" aria-haspopup="dialog"></button>
     <button id="only" aria-pressed="false">Solo in corso</button>
   </div>
 </div></header>
@@ -1272,8 +1292,8 @@ function openEdit(sid,pid){
   const s=mine.slips.find(s=>s.id===sid);if(!s)return;const p=s.picks.find(p=>p.uid===pid);
   ed={sid,pid,p:p?{...p}:{uid:uid(),text:'',market:'',odd:null,home:'',away:'',k:'',id:'',m:null}};
   $('modifica').innerHTML=`<form method="dialog"><div class="testa"><h2>${p?'Modifica la giocata':'Aggiungi una partita'}</h2><button type="button" data-chiudi aria-label="Chiudi">×</button></div>
-    <label>Giorno<input type="date" name="k" value="${esc(ed.p.k||today())}"></label>
-    <label>Cerca la partita<input type="search" name="q" autocomplete="off" placeholder="Nome di una squadra" value="${esc(ed.p.id?'':ed.p.home)}"></label><div class="trovate" role="group" aria-label="Partite trovate"></div>
+    <div class="campo">Giorno<input type="hidden" name="k" value="${esc(ed.p.k||today())}"><button type="button" data-cal>${CAL}<span>${esc(dayName(ed.p.k||today()))}</span></button></div>
+    <label>Cerca la partita<input type="search" name="q" autocomplete="off" placeholder="Nome di una squadra" value="${esc(ed.p.id?'':ed.p.home)}"></label><div class="trovate" role="group" aria-label="Partite del giorno"></div>
     <label>Giocata<input name="text" list="esiti" autocomplete="off" placeholder="1, X, 2, Più di 2.5, Goal…" value="${esc(ed.p.text)}"></label><datalist id="esiti">${['1','X','2','1X','X2','12','Goal','No goal','Più di 1.5','Più di 2.5','Più di 3.5','Meno di 1.5','Meno di 2.5','Meno di 3.5'].map(x=>`<option>${x}</option>`).join('')}</datalist>
     <label>Mercato (facoltativo)<input name="market" autocomplete="off" value="${esc(ed.p.market)}"></label>
     <label>Quota<input name="odd" inputmode="decimal" autocomplete="off" value="${ed.p.odd?ed.p.odd.toFixed(2):''}"></label>
@@ -1283,15 +1303,19 @@ function openEdit(sid,pid){
   $('modifica').showModal();searchEdit();
 }
 let seek=0;
+const dayName=k=>(k===today()?'Oggi, ':'')+long(k).replace(/^./,c=>k===today()?c.toLowerCase():c);
+// Senza testo mostra tutte le partite del giorno, divise per campionato; scrivendo restano solo quelle che corrispondono.
 async function searchEdit(){
   const f=$('modifica').querySelector('form'),box=f.querySelector('.trovate'),n=++seek,q=f.q.value.trim(),cur=ed.p;
-  const btn=m=>`<button type="button" data-m="${esc(m.id)}" aria-pressed="${m.id===cur.id}">${crest(m.home)}<span>${esc(m.home.name)} - ${esc(m.away.name)}</span>${crest(m.away)}<small>${hm(m.date)}</small></button>`;
-  if(!q){box.innerHTML=cur.m?btn(cur.m):'';ed.list=cur.m?[cur.m]:[];return}
-  box.innerHTML='<p>Cerco…</p>';
+  const btn=m=>`<button type="button" data-m="${esc(m.id)}" aria-pressed="${m.id===cur.id}"><small${m.state==='in'?' class="on"':''}>${esc(played(m)&&m.state==='in'?when(m):hm(m.date))}</small>${crest(m.home)}<span>${esc(m.home.name)}</span><b>${played(m)?m.home.score+' - '+m.away.score:'-'}</b><span>${esc(m.away.name)}</span>${crest(m.away)}</button>`;
+  if(!box.childElementCount)box.innerHTML='<p>Carico le partite…</p>';
   try{
     const ms=await dayMatches(f.k.value||today());if(n!==seek)return;
-    ed.list=ms.map(m=>[Math.max(sameTeam(q,m.home),sameTeam(q,m.away),plain(m.home.name+' '+m.away.name+' '+(m.home.full||'')+' '+(m.away.full||'')).includes(plain(q))?.9:0),m]).filter(x=>x[0]>.65).sort((a,b)=>b[0]-a[0]).slice(0,8).map(x=>x[1]);
-    box.innerHTML=ed.list.map(btn).join('')||'<p>Nessuna partita con questo nome in quel giorno.</p>';
+    const score=m=>Math.max(sameTeam(q,m.home),sameTeam(q,m.away),plain([m.home.name,m.away.name,m.home.full,m.away.full,NAMES[m.comp]].join(' ')).includes(plain(q))?.9:0);
+    ed.list=q?ms.map(m=>[score(m),m]).filter(x=>x[0]>.65).sort((a,b)=>b[0]-a[0]).map(x=>x[1]):ms;
+    const groups=[...Map.groupBy(ed.list,m=>m.comp)].sort(([a],[b])=>byPri(a,b));
+    box.innerHTML=groups.map(([s,l])=>`<h3>${logo(s)}${esc(NAMES[s])}<small>${esc(land(s))}</small></h3>${l.sort((a,b)=>a.date-b.date).map(btn).join('')}`).join('')||`<p>${q?'Nessuna partita con questo nome in quel giorno.':'Nessuna partita in questo giorno.'}</p>`;
+    const on=box.querySelector('[aria-pressed=true]');box.scrollTop=on?on.offsetTop-box.offsetTop-40:0;
   }catch{if(n===seek)box.innerHTML='<p>Dati non arrivati, riprova.</p>'}
 }
 function saveEdit(){
@@ -1329,8 +1353,9 @@ function wireMine(){
     const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);const now=[...o.querySelectorAll('ol li[data-s]')].map(x=>x.dataset.s),s=li.dataset.s;const i=shown.indexOf(s),j=now.indexOf(s);if(i===j)drawOrder();else setOrder(moveNear(s,shown[j],j<i))};
     h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up);
   });
-  m.addEventListener('input',e=>{if(e.target.matches('[name=q],[name=k]')){clearTimeout(m.t);m.t=setTimeout(searchEdit,250)}});
+  m.addEventListener('input',e=>{if(e.target.matches('[name=q]')){clearTimeout(m.t);m.t=setTimeout(searchEdit,250)}});
   m.addEventListener('click',e=>{
+    const c=e.target.closest('[data-cal]');if(c){const f=c.form;return openCal(c,f.k.value,k=>{f.k.value=k;c.querySelector('span').textContent=dayName(k);searchEdit()})}
     const b=e.target.closest('[data-m]');
     if(b){const g=ed.list.find(x=>x.id===b.dataset.m);Object.assign(ed.p,{id:g.id,m:structuredClone(g),home:g.home.name,away:g.away.name,k:key(g.date)});for(const x of m.querySelectorAll('[data-m]'))x.setAttribute('aria-pressed',x===b)}
     if(e.target.closest('[data-togli]')){const s=mine.slips.find(s=>s.id===ed.sid);s.picks=s.picks.filter(x=>x.uid!==ed.p.uid);save();m.close();load(true)}
@@ -1375,9 +1400,11 @@ function cleanMine(o){
   const order=(Array.isArray(o.o)?o.o:[]).filter(s=>Object.hasOwn(NAMES,s));
   return{slips,leagues,order,teams,mt};
 }
-async function takeMine(){
-  const h=location.hash.match(/^#mio=([\w-]+)$/);if(!h)return;
-  history.replaceState(null,'',location.pathname+location.search);
+// Dal link aperto nel browser, oppure incollato nella finestra Sincronizza.
+const inLink=t=>String(t).match(/#mio=([\w-]+)/);
+async function takeMine(text){
+  const h=inLink(text||location.hash);if(!h)return;
+  if(!text)history.replaceState(null,'',location.pathname+location.search);
   try{
     const o=JSON.parse(new TextDecoder().decode(await zip(Uint8Array.from(atob(h[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)),new DecompressionStream('deflate-raw'))));
     const {slips,leagues,order,teams}=cleanMine(o);
@@ -1453,7 +1480,7 @@ async function syncNow(){
   }finally{sy.busy=false;showSync();if(sy.again){sy.again=false;syncNow()}}
 }
 const soonPush=()=>{if(sy.key&&!sy.stop){clearTimeout(pushT);pushT=setTimeout(syncNow,1500)}};
-const syncBtn=()=>`<button data-sincro>${!sy.key?'Sincronizza':sy.err?'Sincronizzazione ferma':'Sincronizzato'}</button>`;
+const syncBtn=()=>`<button data-sincro>${!sy.key?'Passa a un altro dispositivo':sy.err?'Sincronizzazione ferma':'Sincronizzato'}</button>`;
 const syncState=()=>sy.err||(sy.ok?`Attiva. Ultimo controllo alle ${new Date(sy.ok).toLocaleTimeString('it-IT')}.`:'Mi collego…');
 function showSync(){for(const b of document.querySelectorAll('[data-sincro]'))b.outerHTML=syncBtn();const s=$('statoSy');if(s){s.textContent=syncState();s.classList.toggle('male',!!sy.err)}}
 function drawSync(){
@@ -1463,12 +1490,13 @@ function drawSync(){
     :`<ol class="passi"><li>${make}: il permesso "gist" è già spuntato.</li><li>Scegli la scadenza e premi "Generate token".</li><li>Copia la chiave e incollala qui.</li></ol>
       <form><label>Chiave<input type="password" name="chiave" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ghp_…" required></label><div class="barraSel"><button class="forte">Collega</button></div></form>
       <p>La chiave resta solo in questo browser. Può leggere e scrivere solo i tuoi gist.</p>`}
-    <hr><p>Senza chiave puoi passare tutto una volta sola con un link.</p><div class="barraSel"><button type="button" data-passa>Passa con un link</button></div>`;
+    <hr><h3>Passa con un link</h3><p>Senza chiave: copia il link qui, mandalo all'altro dispositivo e aprilo o incollalo lì.</p><div class="barraSel"><button type="button" data-passa>Crea il link</button></div>
+    <form><label>Hai ricevuto un link? Incollalo qui<input name="link" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…#mio=…" required></label><p class="male" id="linkNo" role="alert"></p><div class="barraSel"><button class="forte">Carica</button></div></form>`;
 }
 function wireSync(){
   const d=$('sincro');
   document.addEventListener('click',e=>{if(e.target.closest('[data-sincro]')){drawSync();d.showModal();if(sy.key)syncNow()}});
-  d.addEventListener('submit',e=>{e.preventDefault();const k=e.target.chiave.value.trim();if(!k)return;sy={...sy,key:k,err:'',ok:0,stop:false};setGist('');try{localStorage.setItem('chiave',k)}catch{}drawSync();syncNow()});
+  d.addEventListener('submit',e=>{e.preventDefault();const li=e.target.link;if(li){if(!inLink(li.value)){$('linkNo').textContent='Questo non è un link di LM LIVE. Copialo tutto, dall\'inizio alla fine.';return}d.close();takeMine(li.value);return}const k=e.target.chiave.value.trim();if(!k)return;sy={...sy,key:k,err:'',ok:0,stop:false};setGist('');try{localStorage.setItem('chiave',k)}catch{}drawSync();syncNow()});
   d.addEventListener('click',e=>{
     if(e.target===d||e.target.closest('[data-chiudi]'))return d.close();
     if(e.target.closest('[data-passa]')){d.close();sendMine()}
@@ -1488,6 +1516,36 @@ function goalLine(p,m){
   return`<div class="due">${[m.home,m.away].map((t,i)=>`<div><small>${esc(t.name)}</small>${line(g[i],1,b.yes?g[i]>0:!g[i],`${t.name}: ${g[i]} goal`)}</div>`).join('')}</div>`;
 }
 readMine();
+// ---- Calendario ----
+const calBox=document.createElement('div');calBox.className='cal';calBox.popover='auto';calBox.setAttribute('role','dialog');calBox.setAttribute('aria-label','Scegli il giorno');
+const CAL='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4"/></svg>';
+const short=k=>parse(k).toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'});
+let cal=null;
+function drawCal(focus){
+  const {y,m,sel}=cal,first=new Date(y,m,1),t=today(),days=[...Array(42).keys()].map(i=>new Date(y,m,1-(first.getDay()+6)%7+i));
+  calBox.innerHTML=`<div class="mese"><button type="button" data-mese="-1" aria-label="Mese precedente">‹</button><b aria-live="polite">${esc(first.toLocaleDateString('it-IT',{month:'long',year:'numeric'}))}</b><button type="button" data-mese="1" aria-label="Mese successivo">›</button></div>
+    <div class="giorni">${['lun','mar','mer','gio','ven','sab','dom'].map(d=>`<span>${d}</span>`).join('')}${days.map(d=>{const k=key(d);return`<button type="button" data-k="${k}" class="${d.getMonth()===m?'':'fuori'}${k===t?' oggi':''}"${k===sel?' aria-current="date"':''} aria-label="${esc(long(k))}">${d.getDate()}</button>`}).join('')}</div>
+    <button type="button" class="vai" data-k="${t}">Oggi</button>`;
+  if(focus)calBox.querySelector(`.giorni [data-k="${focus}"]`)?.focus();
+}
+// La finestra del calendario va dentro la finestra aperta, altrimenti non si potrebbe toccare.
+function openCal(btn,k,done){
+  const d=parse(k);cal={y:d.getFullYear(),m:d.getMonth(),sel:k,done,btn};
+  (btn.closest('dialog')||document.body).append(calBox);drawCal();calBox.showPopover();
+  const b=btn.getBoundingClientRect(),w=calBox.offsetWidth,h=calBox.offsetHeight;
+  calBox.style.left=Math.max(8,Math.min(b.left,document.documentElement.clientWidth-w-8))+'px';
+  calBox.style.top=Math.max(8,b.bottom+6+h>innerHeight-8&&b.top-h-6>=8?b.top-h-6:Math.min(b.bottom+6,innerHeight-h-8))+'px';
+  calBox.querySelector('[aria-current]')?.focus({preventScroll:true});
+}
+calBox.addEventListener('click',e=>{
+  e.stopPropagation();const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.mese){const d=new Date(cal.y,cal.m+ +b.dataset.mese,1);cal.y=d.getFullYear();cal.m=d.getMonth();drawCal();calBox.querySelector(`[data-mese="${b.dataset.mese}"]`).focus();return}
+  if(b.dataset.k){calBox.hidePopover();cal.btn.focus({preventScroll:true});cal.done(b.dataset.k)}
+});
+calBox.addEventListener('keydown',e=>{
+  const n={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key],k=e.target.closest('.giorni [data-k]')?.dataset.k;if(!n||!k)return;
+  e.preventDefault();const x=plus(k,n),d=parse(x);cal.y=d.getFullYear();cal.m=d.getMonth();drawCal(x);
+});
 function matchHTML(m){
   const g=goals.get(m.id),fresh=g?.until>Date.now();
   const row=(t,w)=>`<div class="team${t.win?' win':''}${fresh&&g[w]?' scorer':''}">${crest(t)}<span>${esc(t.name)}</span></div>
@@ -1512,7 +1570,7 @@ function nearDays(){
 
 function render(){
   const k=current(),order={in:0,pre:1,post:2};
-  $('day').textContent=long(view==='sel'?today():k);strip(k);$('pick').value=k;
+  $('day').textContent=long(view==='sel'?today():k);strip(k);if($('pick').value!==k){$('pick').value=k;$('pick').innerHTML=CAL+'<span>'+esc(short(k))+'</span>';$('pick').setAttribute('aria-label','Scegli una data: '+short(k))}
   $('today').setAttribute('aria-pressed',day===null);$('only').setAttribute('aria-pressed',only);
   const at=PLACE[league];
   $('menuTxt').textContent=league==='main'?'Campionati principali':at?[...at,NAMES[league]].filter(x=>x!=='Coppe e nazionali').join(' › '):NAMES[league];
@@ -1597,7 +1655,7 @@ $('strip').onclick=e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.g
 $('prev').onclick=()=>shift(-1);
 $('next').onclick=()=>shift(1);
 $('today').onclick=()=>go(today());
-$('pick').onchange=e=>e.target.value&&go(e.target.value);
+$('pick').onclick=()=>openCal($('pick'),current(),go);
 $('only').onclick=()=>{only=!only;render()};
 function showMenu(on){
   $('menu').hidden=!on;$('menuBtn').setAttribute('aria-expanded',on);holdPage(on);
@@ -1653,7 +1711,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 // Appena si torna sulla pagina, o torna la rete, i dati sono subito freschi.
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
-wireMine();load(true);takeMine();wireSync();addEventListener('hashchange',takeMine);
+wireMine();load(true);takeMine();wireSync();addEventListener('hashchange',()=>takeMine());
 }
 </script>
 </body>
