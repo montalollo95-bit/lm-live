@@ -527,10 +527,6 @@ p.half{align-items:center;justify-content:center;margin:0;padding:24px 10px;font
   .match>:nth-child(5){order:3;flex-direction:row-reverse}
   .match>:nth-child(5) .ball{margin:0 0 0 7px}
 }
-@media(min-width:860px){
-  body:not(.side) .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  body:not(.side) .grid>:last-child:nth-child(odd){grid-column:1/-1}
-}
 /* Linea dei goal (over e under) e finestra Sincronizza */
 .linea{position:relative;height:4px;margin:5px 24px 13px 14px;border-radius:2px;background:#d3deff;color:#d8193c}.linea.bene{color:#0b7c37}
 .linea i{display:block;height:100%;border-radius:2px;background:currentColor;transition:width .6s}
@@ -572,6 +568,9 @@ p.half{align-items:center;justify-content:center;margin:0;padding:24px 10px;font
 #card .plate .crest{width:64px;height:64px;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 3px 8px #050f4d80)}
 #card .nomeSq{display:block;width:100%;text-align:center}#card .side .star{position:absolute;top:-6px;left:calc(50% + 34px);margin:0}
 @media(max-width:560px){#card .plate,#card .plate .crest{width:54px;height:54px}#card .side .star{left:calc(50% + 28px)}}
+/* Loghi dei campionati sul blu: senza cerchio */
+.logo.sc{padding:0!important;border-radius:0;background:none;box-shadow:none}.logo.filo img{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px #fff)}
+.finestra .logo{background:none;box-shadow:none;border-radius:0}
 </style>
 </head>
 <body>
@@ -761,7 +760,16 @@ const crest=t=>`<span class="crest">${t.logo?`<img src="${esc(t.logo)}" alt="">`
 const NOLOGO=new Set(); // loghi che non esistono: non si richiedono più
 // Loghi forniti a mano, salvati in stemmi/.
 const own=s=>s==='eng.5'?'nationalleague':land(s)==='Mondo'?'mondo':'';
-const logo=s=>own(s)?`<span class="logo"><img src="stemmi/${own(s)}.png" alt=""></span>`:LOGO[s]&&!NOLOGO.has(`https://a.espncdn.com/i/leaguelogos/soccer/500/${LOGO[s]}.png`)?`<span class="logo"><img src="https://a.espncdn.com/i/leaguelogos/soccer/500/${LOGO[s]}.png" alt="" loading="lazy"></span>`:'';
+// Sul blu si usa la versione chiara del logo, senza cerchio; dove manca (o si legge peggio) resta quella normale con un filo chiaro.
+const NODARK=new Set(['97','98','99','2314','2308','6']);
+const logo=(s,white)=>{
+  const o=own(s),n=LOGO[s],std=`https://a.espncdn.com/i/leaguelogos/soccer/500/${n}.png`;
+  if(o)return white?`<span class="logo"><img src="stemmi/${o}.png" alt=""></span>`:`<span class="logo sc"><img src="stemmi/${o}scuro.png" alt=""></span>`;
+  if(!n||NOLOGO.has(std))return'';
+  if(white)return`<span class="logo"><img src="${std}" alt="" loading="lazy"></span>`;
+  const no=NODARK.has(String(n));
+  return`<span class="logo sc${no?' filo':''}"><img src="${no?std:std.replace('/500/','/500-dark/')}" alt="" loading="lazy"></span>`;
+};
 const ICON={goal:BALL,yellow:'<span class="yc" role="img" aria-label="Ammonito"></span>',red:'<span class="rc" role="img" aria-label="Espulso"></span>'};
 function cardHTML(m){
   const side=t=>`<div class="side"><span class="plate">${crest(t)}</span><span class="nomeSq">${esc(t.name)}${starTeam(t)}</span></div>`;
@@ -1032,7 +1040,7 @@ function patch(a,b){
 // Il contorno di selezione serve solo a chi usa la tastiera.
 addEventListener('keydown',()=>document.body.classList.add('tasti'),true);
 addEventListener('pointerdown',()=>document.body.classList.remove('tasti'),true);
-document.addEventListener('error',e=>{const p=e.target.closest?.('.logo');if(p){NOLOGO.add(e.target.getAttribute('src'));p.remove()}},true);
+document.addEventListener('error',e=>{const p=e.target.closest?.('.logo');if(p){const u=e.target.getAttribute('src'),d=u.match(/500-dark\/(\d+)/);if(d){NODARK.add(d[1]);p.classList.add('filo');e.target.src=u.replace('500-dark','500')}else{NOLOGO.add(u);p.remove()}}},true);
 
 // Nomi in campo: se uno tocca il nome o la pedina accanto, si stringe quel tanto che basta.
 function fitNames(){
@@ -1130,7 +1138,7 @@ function drawOrder(){
   $('ordina').innerHTML=`<div class="testa"><h2>Ordina i campionati</h2><button data-chiudi aria-label="Chiudi">×</button></div>
     <p>Trascina dai puntini o usa le frecce. L'ordine vale in Partite e in Preferiti.</p>
     <select aria-label="Aggiungi un campionato"><option value="">Aggiungi un campionato…</option>${Object.values(MENU).flatMap(x=>Object.entries(x)).map(([p,ls])=>[p,ls.map(l=>l.split('|')).filter(([k])=>!l.includes(k))]).filter(([,ls])=>ls.length).map(([p,ls])=>`<optgroup label="${esc(p)}">${ls.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('')}</optgroup>`).join('')}</select>
-    <ol>${l.map((s,i)=>`<li data-s="${esc(s)}"><span class="presa" aria-hidden="true">⠿</span>${logo(s)}<span class="n">${esc(NAMES[s]||s)}<small>${esc(land(s))}</small></span><button data-cima="${i}" title="In cima" aria-label="Metti in cima ${esc(NAMES[s])}"${i?'':' disabled'}>⤒</button><button data-su="${i}" aria-label="Sposta su ${esc(NAMES[s])}"${i?'':' disabled'}>↑</button><button data-giu="${i}" aria-label="Sposta giù ${esc(NAMES[s])}"${i<last?'':' disabled'}>↓</button>${inFav()?`<button data-via="${i}" aria-label="Togli ${esc(NAMES[s])}">×</button>`:''}</li>`).join('')||'<li class="vuoto">Nessun campionato scelto.</li>'}</ol>
+    <ol>${l.map((s,i)=>`<li data-s="${esc(s)}"><span class="presa" aria-hidden="true">⠿</span>${logo(s,true)}<span class="n">${esc(NAMES[s]||s)}<small>${esc(land(s))}</small></span><button data-cima="${i}" title="In cima" aria-label="Metti in cima ${esc(NAMES[s])}"${i?'':' disabled'}>⤒</button><button data-su="${i}" aria-label="Sposta su ${esc(NAMES[s])}"${i?'':' disabled'}>↑</button><button data-giu="${i}" aria-label="Sposta giù ${esc(NAMES[s])}"${i<last?'':' disabled'}>↓</button>${inFav()?`<button data-via="${i}" aria-label="Togli ${esc(NAMES[s])}">×</button>`:''}</li>`).join('')||'<li class="vuoto">Nessun campionato scelto.</li>'}</ol>
     ${mine.order.length?'<div class="barraSel"><button data-azzera>Torna all\'ordine iniziale</button></div>':''}`;
   $('ordina').scrollTop=y;
 }
@@ -1332,7 +1340,7 @@ async function searchEdit(){
     const score=m=>Math.max(sameTeam(q,m.home),sameTeam(q,m.away),plain([m.home.name,m.away.name,m.home.full,m.away.full,NAMES[m.comp]].join(' ')).includes(plain(q))?.9:0);
     ed.list=q?ms.map(m=>[score(m),m]).filter(x=>x[0]>.65).sort((a,b)=>b[0]-a[0]).map(x=>x[1]):ms;
     const groups=[...Map.groupBy(ed.list,m=>m.comp)].sort(([a],[b])=>byPri(a,b));
-    box.innerHTML=groups.map(([s,l])=>`<h3>${logo(s)}${esc(NAMES[s])}<small>${esc(land(s))}</small></h3>${l.sort((a,b)=>a.date-b.date).map(btn).join('')}`).join('')||`<p>${q?'Nessuna partita con questo nome in quel giorno.':'Nessuna partita in questo giorno.'}</p>`;
+    box.innerHTML=groups.map(([s,l])=>`<h3>${logo(s,true)}${esc(NAMES[s])}<small>${esc(land(s))}</small></h3>${l.sort((a,b)=>a.date-b.date).map(btn).join('')}`).join('')||`<p>${q?'Nessuna partita con questo nome in quel giorno.':'Nessuna partita in questo giorno.'}</p>`;
     const on=box.querySelector('[aria-pressed=true]');box.scrollTop=on?on.offsetTop-box.offsetTop-40:0;
   }catch{if(n===seek)box.innerHTML='<p>Dati non arrivati, riprova.</p>'}
 }
