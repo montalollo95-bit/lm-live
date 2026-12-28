@@ -588,6 +588,19 @@ p.half{align-items:center;justify-content:center;margin:0;padding:24px 10px;font
 .logo.sc.largo{width:38px!important}
 /* Telefono: più spazio tra una partita e l'altra, per non toccare quella sbagliata */
 @media(max-width:560px){.grid,.rest .grid,.schedina .grid{row-gap:10px}}
+/* Niente cerchi: X senza disco, contorno di selezione solo per chi usa la tastiera, niente lampo grigio al tocco */
+#shut,#shut:hover,.finestra [data-chiudi],.finestra [data-chiudi]:hover{border:0;background:none;box-shadow:none;backdrop-filter:none}
+body:not(.tasti) :focus-visible:not(input,textarea,select){outline:none!important}
+*{-webkit-tap-highlight-color:transparent}
+/* Rifiniture: allineamenti, scritte intere, niente segni che restano dopo il tocco */
+.star:hover{background:none}
+.fil button{padding-block:4px}.fil button span{white-space:normal;line-height:1.1;text-wrap:balance}
+.gare .d{overflow:visible}.gare .d small{overflow:visible;white-space:normal;line-height:1.05;text-overflow:clip;overflow-wrap:break-word}
+.schedina .grid,.rest .schedina .grid{margin-top:8px}
+@media(min-width:561px){html{overflow-y:scroll;scrollbar-width:thin;scrollbar-color:#5f83ff #0a1c7a}}
+@media(max-width:560px){header .wrap{padding-inline:8px}.top{padding-left:6px}#card,.finestra{width:calc(100vw - 32px);max-width:none}.barraSel button{flex:1 1 auto}}
+@media(hover:none){#viste button:not([aria-current=true]):hover{background:none}.altre:hover{background:var(--tile);color:var(--blue)}.giorni button:not([aria-current],[aria-pressed=true]):hover,.apri:hover{background:none}.match:hover{transform:none}}
+@media(max-width:560px){.gare .d{flex-basis:60px}.gare .d small{font-stretch:75%;font-size:9.5px;letter-spacing:-.01em}}
 </style>
 </head>
 <body>
@@ -1346,7 +1359,7 @@ function openEdit(sid,pid){
     <label>Giocata<input name="text" list="esiti" autocomplete="off" placeholder="1, X, 2, Più di 2.5, Goal…" value="${esc(ed.p.text)}"></label><datalist id="esiti">${['1','X','2','1X','X2','12','Goal','No goal','Più di 1.5','Più di 2.5','Più di 3.5','Meno di 1.5','Meno di 2.5','Meno di 3.5'].map(x=>`<option>${x}</option>`).join('')}</datalist>
     <label>Mercato (facoltativo)<input name="market" autocomplete="off" value="${esc(ed.p.market)}"></label>
     <label>Quota<input name="odd" inputmode="decimal" autocomplete="off" value="${ed.p.odd?ed.p.odd.toFixed(2):''}"></label>
-    <label>Esito<select name="manual"><option value="">Controllo automatico</option><option value="si">Presa</option><option value="no">Persa</option><option value="nulla">Rimborsata</option></select></label>
+    <label>Esito<select name="manual"><option value="">Automatico</option><option value="si">Presa</option><option value="no">Persa</option><option value="nulla">Rimborsata</option></select></label>
     <div class="barraSel"><button class="forte" value="ok">Salva</button>${p?'<button type="button" data-togli>Togli dalla schedina</button>':''}</div></form>`;
   $('modifica').querySelector('[name=manual]').value=ed.p.manual||'';
   $('modifica').showModal();searchEdit();
@@ -1665,9 +1678,9 @@ function compare(ms){
   const out=[];
   for(const m of ms){
     const old=scores.get(m.id),h=m.home.score,a=m.away.score;
-    if(old&&(h>old[0]||a>old[1])){goals.set(m.id,{until:Date.now()+GOAL_MS,home:h>old[0],away:a>old[1]});out.push(`Gol! ${m.home.name} ${h} - ${a} ${m.away.name}`)}
+    if(old&&(m.state==='in'||old[2])&&(h>old[0]||a>old[1])){goals.set(m.id,{until:Date.now()+GOAL_MS,home:h>old[0],away:a>old[1]});out.push(`Gol! ${m.home.name} ${h} - ${a} ${m.away.name}`)}
     else if(old&&(h<old[0]||a<old[1])){goals.delete(m.id);out.push(`Gol annullato: ${m.home.name} ${h} - ${a} ${m.away.name}`)}
-    scores.set(m.id,[h,a]);
+    scores.set(m.id,[h,a,m.state==='in']);
   }
   return out;
 }
