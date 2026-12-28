@@ -72,7 +72,7 @@ function drawSync(){
   $('sincro').innerHTML=`<div class="testa"><h2>Sincronizza</h2><button type="button" data-chiudi aria-label="Chiudi">×</button></div>
     ${sy.key?`<p id="statoSy" role="status"${sy.err?' class="male"':''}>${esc(syncState())}</p><p>Preferiti, ordine e schedine sono uguali su tutti i dispositivi collegati. Per collegarne un altro, apri LM LIVE lì e ripeti questi passi.</p>${sy.stop?`<p>${make}</p>`:''}<div class="barraSel"><button type="button" class="forte" data-ora>Sincronizza ora</button><button type="button" data-scollega>Scollega questo dispositivo</button></div>`
     :`<ol class="passi"><li>${make}: il permesso "gist" è già spuntato.</li><li>Scegli la scadenza e premi "Generate token".</li><li>Copia la chiave e incollala qui.</li></ol>
-      <form><label>Chiave<input type="password" name="chiave" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ghp_…" required></label><div class="barraSel"><button class="forte">Collega</button></div></form>
+      <form><label>Chiave GitHub<input type="password" name="chiave" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ghp_…" required></label><div class="barraSel"><button class="forte">Collega</button></div></form>
       <p>La chiave resta solo in questo browser. Può leggere e scrivere solo i tuoi gist.</p>`}
     ${flHTML()}
     <hr><h3>Passa con un link</h3><p>Senza chiave: copia il link qui, mandalo all'altro dispositivo e aprilo o incollalo lì.</p><div class="barraSel"><button type="button" data-passa>Crea il link</button></div>
@@ -81,7 +81,7 @@ function drawSync(){
 function wireSync(){
   const d=$('sincro');
   document.addEventListener('click',e=>{if(e.target.closest('[data-sincro]')){drawSync();d.showModal();if(sy.key)syncNow()}});
-  d.addEventListener('submit',e=>{e.preventDefault();const fk=e.target.flash;if(fk){const k=fk.value.trim();if(k)flChiave(k);return}const li=e.target.link;if(li){if(!inLink(li.value)){$('linkNo').textContent='Questo non è un link di LM LIVE. Copialo tutto, dall\'inizio alla fine.';return}d.close();takeMine(li.value);return}const k=e.target.chiave.value.trim();if(!k)return;sy={...sy,key:k,err:'',ok:0,stop:false};setGist('');try{localStorage.setItem('chiave',k)}catch{}drawSync();syncNow()});
+  d.addEventListener('submit',e=>{e.preventDefault();const fk=e.target.flash;if(fk){const k=fk.value.trim();if(/^(gh[a-z]_|github_pat_)/.test(k)){toast('Questa è la chiave di GitHub: va nella casella più in alto.');return}if(k)flChiave(k);return}const li=e.target.link;if(li){if(!inLink(li.value)){$('linkNo').textContent='Questo non è un link di LM LIVE. Copialo tutto, dall\'inizio alla fine.';return}d.close();takeMine(li.value);return}const k=e.target.chiave.value.trim();if(!k)return;if(eRapid(k))return flChiave(k);sy={...sy,key:k,err:'',ok:0,stop:false};setGist('');try{localStorage.setItem('chiave',k)}catch{}drawSync();syncNow()});
   d.addEventListener('click',e=>{
     if(e.target===d||e.target.closest('[data-chiudi]'))return d.close();
     if(e.target.closest('[data-flvia]'))return flChiave('');

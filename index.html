@@ -1631,7 +1631,7 @@ function drawSync(){
   $('sincro').innerHTML=`<div class="testa"><h2>Sincronizza</h2><button type="button" data-chiudi aria-label="Chiudi">×</button></div>
     ${sy.key?`<p id="statoSy" role="status"${sy.err?' class="male"':''}>${esc(syncState())}</p><p>Preferiti, ordine e schedine sono uguali su tutti i dispositivi collegati. Per collegarne un altro, apri LM LIVE lì e ripeti questi passi.</p>${sy.stop?`<p>${make}</p>`:''}<div class="barraSel"><button type="button" class="forte" data-ora>Sincronizza ora</button><button type="button" data-scollega>Scollega questo dispositivo</button></div>`
     :`<ol class="passi"><li>${make}: il permesso "gist" è già spuntato.</li><li>Scegli la scadenza e premi "Generate token".</li><li>Copia la chiave e incollala qui.</li></ol>
-      <form><label>Chiave<input type="password" name="chiave" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ghp_…" required></label><div class="barraSel"><button class="forte">Collega</button></div></form>
+      <form><label>Chiave GitHub<input type="password" name="chiave" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ghp_…" required></label><div class="barraSel"><button class="forte">Collega</button></div></form>
       <p>La chiave resta solo in questo browser. Può leggere e scrivere solo i tuoi gist.</p>`}
     ${flHTML()}
     <hr><h3>Passa con un link</h3><p>Senza chiave: copia il link qui, mandalo all'altro dispositivo e aprilo o incollalo lì.</p><div class="barraSel"><button type="button" data-passa>Crea il link</button></div>
@@ -1640,7 +1640,7 @@ function drawSync(){
 function wireSync(){
   const d=$('sincro');
   document.addEventListener('click',e=>{if(e.target.closest('[data-sincro]')){drawSync();d.showModal();if(sy.key)syncNow()}});
-  d.addEventListener('submit',e=>{e.preventDefault();const fk=e.target.flash;if(fk){const k=fk.value.trim();if(k)flChiave(k);return}const li=e.target.link;if(li){if(!inLink(li.value)){$('linkNo').textContent='Questo non è un link di LM LIVE. Copialo tutto, dall\'inizio alla fine.';return}d.close();takeMine(li.value);return}const k=e.target.chiave.value.trim();if(!k)return;sy={...sy,key:k,err:'',ok:0,stop:false};setGist('');try{localStorage.setItem('chiave',k)}catch{}drawSync();syncNow()});
+  d.addEventListener('submit',e=>{e.preventDefault();const fk=e.target.flash;if(fk){const k=fk.value.trim();if(/^(gh[a-z]_|github_pat_)/.test(k)){toast('Questa è la chiave di GitHub: va nella casella più in alto.');return}if(k)flChiave(k);return}const li=e.target.link;if(li){if(!inLink(li.value)){$('linkNo').textContent='Questo non è un link di LM LIVE. Copialo tutto, dall\'inizio alla fine.';return}d.close();takeMine(li.value);return}const k=e.target.chiave.value.trim();if(!k)return;if(eRapid(k))return flChiave(k);sy={...sy,key:k,err:'',ok:0,stop:false};setGist('');try{localStorage.setItem('chiave',k)}catch{}drawSync();syncNow()});
   d.addEventListener('click',e=>{
     if(e.target===d||e.target.closest('[data-chiudi]'))return d.close();
     if(e.target.closest('[data-flvia]'))return flChiave('');
@@ -1663,6 +1663,9 @@ function goalLine(p,m){
 // ---- FlashScore (RapidAPI, con la chiave dell'utente): solo per le partite in schedina che ESPN non ha. La chiave resta in questo browser ----
 const FLH='flashscore4.p.rapidapi.com',FLU=`https://${FLH}/api/flashscore/v2/matches/`,FLMAX=4000; // richieste al giorno per dispositivo (il piano ne ha 10.000)
 let fl={key:'',err:'',fino:0};try{fl.key=localStorage.getItem('flash')||''}catch{}
+// Chiave RapidAPI finita per sbaglio nella casella di GitHub: si sposta da sola al posto giusto.
+const eRapid=k=>/^[0-9a-z]{8,12}msh[0-9a-z]+jsn[0-9a-z]+$/i.test(k);
+if(eRapid(sy.key)){fl.key||=sy.key;sy.key='';sy.gist='';try{localStorage.setItem('flash',fl.key);localStorage.removeItem('chiave');localStorage.removeItem('gist')}catch{}}
 const isFl=id=>String(id).startsWith('fs-');
 const flConta=()=>{let n=0;const t=today();try{const [d,x]=(localStorage.getItem('flashN')||'').split('|');if(d===t)n=+x||0;localStorage.setItem('flashN',t+'|'+(n+1))}catch{}return n};
 async function flGet(path){
@@ -2006,7 +2009,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
-const VERS=1798496021;
+const VERS=1798496325;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.

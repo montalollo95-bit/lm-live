@@ -1,6 +1,9 @@
 // ---- FlashScore (RapidAPI, con la chiave dell'utente): solo per le partite in schedina che ESPN non ha. La chiave resta in questo browser ----
 const FLH='flashscore4.p.rapidapi.com',FLU=`https://${FLH}/api/flashscore/v2/matches/`,FLMAX=4000; // richieste al giorno per dispositivo (il piano ne ha 10.000)
 let fl={key:'',err:'',fino:0};try{fl.key=localStorage.getItem('flash')||''}catch{}
+// Chiave RapidAPI finita per sbaglio nella casella di GitHub: si sposta da sola al posto giusto.
+const eRapid=k=>/^[0-9a-z]{8,12}msh[0-9a-z]+jsn[0-9a-z]+$/i.test(k);
+if(eRapid(sy.key)){fl.key||=sy.key;sy.key='';sy.gist='';try{localStorage.setItem('flash',fl.key);localStorage.removeItem('chiave');localStorage.removeItem('gist')}catch{}}
 const isFl=id=>String(id).startsWith('fs-');
 const flConta=()=>{let n=0;const t=today();try{const [d,x]=(localStorage.getItem('flashN')||'').split('|');if(d===t)n=+x||0;localStorage.setItem('flashN',t+'|'+(n+1))}catch{}return n};
 async function flGet(path){
