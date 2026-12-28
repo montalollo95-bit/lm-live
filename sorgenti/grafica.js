@@ -216,5 +216,14 @@ r("  if(news.length)toast(news.join(' · '));\n  schedule();","  if(news.length)
 r("function compare(ms){","const minuti=t=>{const [a,b]=String(t||'').match(/\\d+/g)||[];return a==null?NaN:+a+(+b||0)};\nconst appena=(m,w)=>m.state==='in'&&m[w].events.some(e=>e.kind==='goal'&&minuti(m.clock)-minuti(e.min)<=1&&minuti(m.clock)>=minuti(e.min)&&m.clock.includes('+')===e.min.includes('+'));\nfunction compare(ms){");
 r("const old=scores.get(m.id),h=m.home.score,a=m.away.score;","const old=scores.get(m.id),h=m.home.score,a=m.away.score,visto=old&&Date.now()-old[3]<60000;\n    if(old&&!visto&&!(h>old[0]&&appena(m,'home')||a>old[1]&&appena(m,'away'))){if(h!==old[0]||a!==old[1])goals.delete(m.id);scores.set(m.id,[h,a,m.state==='in',Date.now()]);continue}");
 r("scores.set(m.id,[h,a,m.state==='in']);","scores.set(m.id,[h,a,m.state==='in',Date.now()]);");
+// Sezione Notizie: niente partite da caricare, solo i titoli delle squadre preferite.
+r("function matchHTML(m){",fs.readFileSync(D+'notizie.js','utf8')+"function matchHTML(m){");
+r("const slugs=()=>view==='sel'?selKeys():","const slugs=()=>view==='news'?[]:view==='sel'?selKeys():");
+r("$('day').textContent=long(view==='sel'?today():k)","$('day').textContent=long(view==='sel'||view==='news'?today():k)");
+r("document.body.classList.toggle('v-sel',view==='sel');","document.body.classList.toggle('v-sel',view==='sel');document.body.classList.toggle('v-news',view==='news');");
+r("if(view==='sel')html=slipsHTML();","if(view==='sel')html=slipsHTML();else if(view==='news')html=nzHTML();");
+r("  $('status').textContent=lastOk?","  $('status').textContent=view==='news'?'Notizie delle mie squadre':lastOk?");
+r("const s=lastOk?Math.max(0,Math.round((Date.now()-lastOk)/1000)):0;","const agg=view==='news'?nz.at:lastOk,s=agg?Math.max(0,Math.round((Date.now()-agg)/1000)):0;");
+r("</b>${lastOk?` · aggiornato","</b>${agg?` · aggiornato");
 fs.writeFileSync('index.html',s);
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');

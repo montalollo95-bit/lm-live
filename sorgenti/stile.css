@@ -633,3 +633,10 @@ body:not(.tasti) :focus-visible:not(input,textarea,select){outline:none!importan
 .logo{grid-template:minmax(0,1fr)/minmax(0,1fr)}.logo img{min-width:0;min-height:0;max-width:100%;max-height:100%}
 /* Finestra dell'ordine sul telefono: nomi più stretti, mai sotto le frecce */
 #ordina li .n{min-width:0}@media(max-width:560px){#ordina li{gap:5px}#ordina li .n{font-size:12.5px;font-stretch:80%}#ordina li button{min-width:0}}
+/* Sezione Notizie */
+.v-news .days,.v-news .tools{display:none}#viste{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:560px){#viste button{padding:0 2px;font-size:12.5px}}
+.notizie .lista{display:grid;gap:5px}.notizie .lista a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:#fff;color:var(--ink);text-decoration:none}
+.notizie .chi{display:flex;flex:none;flex-direction:column;gap:3px}.notizie .crest{width:24px;height:24px}.notizie .tit{min-width:0;font-size:13px;font-weight:650;line-height:1.25;overflow-wrap:anywhere}.notizie .tit small{display:block;margin-top:2px;color:var(--soft);font-size:11px;font-weight:500}
+.notizie .barraSel{margin:8px 0 0}.nzNota{margin:10px 2px 0;color:#fff;font-size:12px}.nzNota a{color:#fff}
+#viste button[aria-current=true],#viste button[aria-current=true]:hover{background:#fff;color:var(--deep)}
+.notizie .tit>span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}

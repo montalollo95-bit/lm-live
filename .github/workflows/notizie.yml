@@ -1,0 +1,27 @@
+name: Notizie
+# Ogni mezz'ora circa raccoglie i titoli di TuttoMercatoWeb e li salva nel ramo "notizie" (un solo salvataggio, sempre sostituito).
+on:
+  schedule:
+    - cron: '11,41 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [sorgenti/raccogli-notizie.js, .github/workflows/notizie.yml]
+permissions:
+  contents: write
+concurrency: notizie
+jobs:
+  raccogli:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p /tmp/n
+          if git fetch --depth=1 origin notizie; then git show FETCH_HEAD:notizie.json > /tmp/n/vecchio.json || true; fi
+          node sorgenti/raccogli-notizie.js /tmp/n/vecchio.json /tmp/n/notizie.json
+          git switch --orphan notizie
+          cp /tmp/n/notizie.json .
+          git add notizie.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'Notizie'
+          git push --force origin notizie

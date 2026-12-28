@@ -3,7 +3,7 @@ let mine={leagues:[],order:[],teams:{},slips:[]},view='tutte';
 function readMine(){try{const o=JSON.parse(localStorage.getItem('mio')||'{}');mine={leagues:o.leagues||[],order:o.order||[],teams:o.teams||{},slips:o.slips||[],mt:o.mt||{}};for(const s of mine.slips)for(const p of s.picks)if(p.m)p.m.date=new Date(p.m.date)}catch{}last=flat(mine)}
 function save(){const ch=stamp();write();if(ch)soonPush()}
 function write(){try{localStorage.setItem('mio',JSON.stringify(mine))}catch{toast('Memoria del browser piena o bloccata: non riesco a salvare.')}}
-try{const v=localStorage.getItem('vista');if(['fav','sel'].includes(v))view=v}catch{}
+try{const v=localStorage.getItem('vista');if(['fav','sel','news'].includes(v))view=v}catch{}
 addEventListener('storage',e=>{if(e.key==='mio'){readMine();load(true)}});
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 // Un solo ordine per tutta l'app. Di partenza: campionati principali europei, poi gli altri a scalare.
@@ -23,7 +23,7 @@ const isFav=m=>mine.leagues.includes(m.comp)||!!mine.teams[m.home.id]||!!mine.te
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9Z"/></svg>';
 const star=s=>`<button class="star" data-star="${esc(s)}" aria-pressed="${mine.leagues.includes(s)}" aria-label="Preferito: ${esc(NAMES[s])}">${STAR}</button>`;
 const starTeam=t=>t.id?`<button class="star" data-team="${esc(t.id)}" data-name="${esc(t.name)}" aria-pressed="${!!mine.teams[t.id]}" aria-label="Preferita: ${esc(t.name)}">${STAR}</button>`:'';
-function setView(v){view=v;try{localStorage.setItem('vista',v)}catch{}closeCard();load(true)}
+function setView(v){view=v;try{localStorage.setItem('vista',v)}catch{}closeCard();nzTutte=false;load(true);nzCarica()}
 function toggleStar(e){
   const l=e.target.closest('[data-star]'),t=e.target.closest('[data-team]');if(!l&&!t)return;
   if(l){const s=l.dataset.star;mine.leagues=mine.leagues.includes(s)?mine.leagues.filter(x=>x!==s):[...mine.leagues,s]}
