@@ -29,8 +29,8 @@ function flPartita(x,torneo,paese){
 }
 // Tutte le partite di un giorno: serve solo per cercarne una, e si tiene per dieci minuti.
 const flGiorni=new Map();
-function flGiorno(k){
-  const o=flGiorni.get(k);if(o&&Date.now()-o.at<6e5)return o.p;
+function flGiorno(k,dura=k<today()?36e5:6e5){
+  const o=flGiorni.get(k);if(o&&Date.now()-o.at<dura)return o.p;
   const p=flGet(`list-by-date?date=${k}&sport_id=1`).then(j=>(Array.isArray(j)?j:[]).flatMap(t=>(t.matches||[]).map(m=>flPartita(m,{id:t.tournament_id,nome:String(t.name||'').replace(/^[^:]+:\s*/,'')},t.country_name))));
   flGiorni.set(k,{at:Date.now(),p});p.catch(()=>flGiorni.delete(k));return p;
 }
@@ -74,5 +74,5 @@ async function flRitrova(){
   }
   if(n){save();load(true);toast(n===1?'Trovata 1 partita su FlashScore.':`Trovate ${n} partite su FlashScore.`)}
 }
-const flHTML=()=>`<hr><h3>Campionati che ESPN non ha</h3><p>Le partite in schedina che mancano su ESPN arrivano da FlashScore, con la tua chiave RapidAPI.</p>${fl.key?`<p role="status"${fl.err?' class="male"':''}>${esc(fl.err||'Attivo su questo dispositivo.')}</p><div class="barraSel"><button type="button" data-flvia>Togli la chiave</button></div>`:`<form><label>Chiave RapidAPI<input type="password" name="flash" autocomplete="off" autocapitalize="off" spellcheck="false" required></label><div class="barraSel"><button class="forte">Attiva</button></div></form><p>La chiave resta solo in questo browser: va inserita una volta su ogni dispositivo.</p>`}`;
-function flChiave(k){fl={key:k,err:'',fino:0};flProvate.clear();flGiorni.clear();flUna.clear();try{k?localStorage.setItem('flash',k):localStorage.removeItem('flash')}catch{}drawSync();if(k){toast('FlashScore attivato.');if(view==='sel')load(true)}}
+const flHTML=()=>`<hr><h3>Campionati che ESPN non ha</h3><p>Le partite in schedina e dei preferiti che mancano su ESPN arrivano da FlashScore, con la tua chiave RapidAPI.</p>${fl.key?`<p role="status"${fl.err?' class="male"':''}>${esc(fl.err||'Attivo su questo dispositivo.')}</p><div class="barraSel"><button type="button" data-flvia>Togli la chiave</button></div>`:`<form><label>Chiave RapidAPI<input type="password" name="flash" autocomplete="off" autocapitalize="off" spellcheck="false" required></label><div class="barraSel"><button class="forte">Attiva</button></div></form><p>La chiave resta solo in questo browser: va inserita una volta su ogni dispositivo.</p>`}`;
+function flChiave(k){fl={key:k,err:'',fino:0};flProvate.clear();flGiorni.clear();flUna.clear();try{k?localStorage.setItem('flash',k):localStorage.removeItem('flash')}catch{}drawSync();if(k){toast('FlashScore attivato.');flTenute.clear();flUlt.clear();if(view==='sel'||view==='fav')load(true)}}

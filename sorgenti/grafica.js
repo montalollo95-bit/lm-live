@@ -231,5 +231,10 @@ r("function matchHTML(m){",fs.readFileSync(D+'preferiti.js','utf8')+"function ma
 r('<dialog id="sincro"','<dialog id="preferiti" class="finestra" aria-label="I miei preferiti"></dialog>\n<dialog id="sincro"');
 r("  if(live)html+=`<section id=\"live\">","  const fav=view==='fav',ora=fav?now.filter(m=>!mia(m)):now;if(fav)html+=favSopra(all.filter(m=>mia(m)&&(!only||m.state==='in')),grid);\n  if(ora.length)html+=`<section id=\"live\">");
 r("<small>${live===1?'1 partita':live+' partite'}</small></h2>${split(now)","<small>${ora.length===1?'1 partita':ora.length+' partite'}</small></h2>${split(ora)");
+// FlashScore anche nei Preferiti, per quello che ESPN non ha.
+r("function matchHTML(m){",fs.readFileSync(D+'flashpref.js','utf8')+"function matchHTML(m){");
+r("view==='fav'?['all']:","view==='fav'?['all',...(flServe()?['flfav@'+current()]:[])]:");
+r("async function fetchLeague(slug,k){\n","async function fetchLeague(slug,k){\n  if(slug.startsWith('flfav@'))return flPreferite(slug.slice(6));\n");
+r("mt:o.mt||{}};for(const s of mine.slips)","mt:o.mt||{}};mine.leagues.forEach(flLega);for(const s of mine.slips)");
 fs.writeFileSync('index.html',s);
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');

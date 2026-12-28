@@ -809,10 +809,11 @@ try{closed=new Set(JSON.parse(localStorage.getItem('closed')||'[]'))}catch{}
 function setClosed(ps,on){for(const p of ps)on?closed.add(p):closed.delete(p);try{localStorage.setItem('closed',JSON.stringify([...closed]))}catch{}render()}
 
 const current=()=>day??today();
-const slugs=()=>view==='news'?[]:view==='sel'?selKeys():view==='fav'?['all']:league==='main'?MAIN:[league];
+const slugs=()=>view==='news'?[]:view==='sel'?selKeys():view==='fav'?['all',...(flServe()?['flfav@'+current()]:[])]:league==='main'?MAIN:[league];
 
 // Unico punto che conosce ESPN: per cambiare fonte basta riscrivere questa funzione.
 async function fetchLeague(slug,k){
+  if(slug.startsWith('flfav@'))return flPreferite(slug.slice(6));
   if(slug.includes('@')){const d=slug.split('@')[1],mie=picks().filter(p=>p.k===d&&p.id),ids=new Set(picks().map(p=>p.id)),fs=[...new Set(mie.map(p=>p.id).filter(isFl))],[a,b]=await Promise.all([mie.some(p=>!isFl(p.id))||!fs.length?fetchLeague('all',d):[],fs.length?flPartite(fs):[]]);return[...a.filter(m=>ids.has(m.id)),...b]} // giornate delle schedine
   const r=await fetch(`${API}${slug}/scoreboard?dates=${k.replaceAll('-','')}&limit=1000`,{signal:AbortSignal.timeout(12000)});
   if(!r.ok)throw Error('HTTP '+r.status);
@@ -1236,7 +1237,7 @@ function toggleMore(b){
 }
 // ---- Preferiti, ordine dei campionati e schedine: tutto resta memorizzato in questo browser ----
 let mine={leagues:[],order:[],teams:{},slips:[]},view='tutte';
-function readMine(){try{const o=JSON.parse(localStorage.getItem('mio')||'{}');mine={leagues:o.leagues||[],order:o.order||[],teams:o.teams||{},slips:o.slips||[],mt:o.mt||{}};for(const s of mine.slips)for(const p of s.picks)if(p.m){p.m.date=new Date(p.m.date);flNome(p.m)}}catch{}last=flat(mine)}
+function readMine(){try{const o=JSON.parse(localStorage.getItem('mio')||'{}');mine={leagues:o.leagues||[],order:o.order||[],teams:o.teams||{},slips:o.slips||[],mt:o.mt||{}};mine.leagues.forEach(flLega);for(const s of mine.slips)for(const p of s.picks)if(p.m){p.m.date=new Date(p.m.date);flNome(p.m)}}catch{}last=flat(mine)}
 function save(){const ch=stamp();write();if(ch)soonPush()}
 function write(){try{localStorage.setItem('mio',JSON.stringify(mine))}catch{toast('Memoria del browser piena o bloccata: non riesco a salvare.')}}
 try{const v=localStorage.getItem('vista');if(['fav','sel','news'].includes(v))view=v}catch{}
@@ -1255,7 +1256,7 @@ const worldOrder=()=>{
   for(const s of f)if(!out.includes(s)){let i=out.length;while(i&&land(out[i-1])!==land(s))i--;out.splice(i||out.length,0,s)}
   return out;
 };
-const isFav=m=>mine.leagues.includes(m.comp)||!!mine.teams[m.home.id]||!!mine.teams[m.away.id];
+const isFav=m=>!!m.mia||mine.leagues.includes(m.comp)||!!mine.teams[m.home.id]||!!mine.teams[m.away.id];
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9Z"/></svg>';
 const star=s=>`<button class="star" data-star="${esc(s)}" aria-pressed="${mine.leagues.includes(s)}" aria-label="Preferito: ${esc(NAMES[s])}">${STAR}</button>`;
 const starTeam=t=>t.id?`<button class="star" data-team="${esc(t.id)}" data-name="${esc(t.name)}" aria-pressed="${!!mine.teams[t.id]}" aria-label="Preferita: ${esc(t.name)}">${STAR}</button>`:'';
@@ -1269,7 +1270,7 @@ function toggleStar(e){
 // Preferiti: prima le partite delle mie squadre (in corso, poi le altre), sotto quelle dei campionati.
 function favSopra(tutte,grid){
   const vuoto=!mine.leagues.length&&!Object.keys(mine.teams).length;
-  return`<div class="wrap rest sopra"><div class="barraSel"><button data-rotella>${ROTELLA}Scegli preferiti</button>${syncBtn()}</div>${vuoto?'<div class="msg"><p>Tocca la rotella e scegli le tue squadre e i tuoi campionati: li ritrovi qui.</p></div>':tutte.length?`<section><h2>Le mie squadre</h2>${grid(tutte)}</section>`:''}</div>`;
+  return`<div class="wrap rest sopra"><div class="barraSel"><button data-rotella>${ROTELLA}Scegli preferiti</button>${syncBtn()}</div>${vuoto?'<div class="msg"><p>Tocca la rotella e scegli le tue squadre e i tuoi campionati: li ritrovi qui.</p></div>':flAvviso()+(tutte.length?`<section><h2>Le mie squadre</h2>${grid(tutte)}</section>`:'')}</div>`;
 }
 function favHTML(rest,grid){
   let h='';for(const s of[...mine.leagues].sort(byPri)){const ms=rest.filter(m=>m.comp===s&&!mia(m));if(ms.length)h+=`<section><h2>${logo(s)}${esc(NAMES[s])}<small>${esc(land(s))}</small>${star(s)}</h2>${grid(ms)}</section>`}
@@ -1421,7 +1422,7 @@ function outcome(p,m){
 const FINAL=m=>m.state==='post'||/POSTPONED|CANCEL/.test(m.code);
 const picks=()=>mine.slips.flatMap(s=>s.picks);
 const selKeys=()=>[...new Set(picks().filter(p=>p.k&&(!p.m||!FINAL(p.m)||p.k>=plus(today(),-3))).map(p=>'all@'+p.k))];
-const doneKey=s=>s.includes('@')&&picks().filter(p=>'all@'+p.k===s).every(p=>p.m&&FINAL(p.m));
+const doneKey=s=>s.startsWith('all@')&&picks().filter(p=>'all@'+p.k===s).every(p=>p.m&&FINAL(p.m));
 const liveOf=p=>p.id&&([...data.values()].flat().find(m=>m.id===p.id)||p.m);
 // Tiene una copia dell'ultimo risultato: le schedine si vedono subito e restano anche dopo.
 function keepSnaps(){
@@ -1571,7 +1572,7 @@ async function sendMine(){
 function cleanMine(o){
   const txt=(x,n=80)=>String(x??'').slice(0,n),code=x=>txt(x,40).replace(/[^\w-]/g,'');
   const slips=(o.s||[]).slice(0,300).map(s=>({id:code(s.id)||uid(),name:txt(s.name,40)||'Schedina',shut:!!s.shut,picks:(s.picks||[]).slice(0,60).map(p=>({uid:code(p.uid)||uid(),text:txt(p.text),market:txt(p.market),odd:Number(p.odd)||null,home:txt(p.home),away:txt(p.away),k:/^\d{4}-\d\d-\d\d$/.test(p.k)?p.k:'',id:code(p.id),m:null,manual:['si','no','nulla'].includes(p.manual)?p.manual:undefined}))}));
-  const leagues=(o.l||[]).filter(s=>Object.hasOwn(NAMES,s)),teams=Object.fromEntries(Object.entries(o.t||{}).slice(0,500).map(([k,v])=>[code(k),txt(v)]));
+  const leagues=(o.l||[]).filter(s=>flLega(s)||Object.hasOwn(NAMES,s)),teams=Object.fromEntries(Object.entries(o.t||{}).slice(0,500).map(([k,v])=>[code(k),txt(v)]));
   const mt=Object.fromEntries(Object.entries(o.mt||{}).filter(([k,v])=>/^(l|o|[ts]:[\w-]+)$/.test(k)&&Number.isFinite(v)).slice(0,5000));
   const order=(Array.isArray(o.o)?o.o:[]).filter(s=>typeof s==='string'&&Object.hasOwn(NAMES,s.replace(/^w:/,'')));
   return{slips,leagues,order,teams,mt};
@@ -1646,7 +1647,7 @@ async function syncNow(){
     if(f){const txt=f.truncated?await(await fetch(f.raw_url,{cache:'no-store'})).text():f.content;try{far=JSON.parse(txt)}catch{}}
     if(sy.key!==key)return; // scollegato nel frattempo
     const {got,push}=mergeMine(cleanMine(far),first);
-    if(got){write();if($('ordina').open)drawOrder();if($('preferiti').open)prLista();if(view==='sel')load(true);else render()}
+    if(got){write();if($('ordina').open)drawOrder();if($('preferiti').open)prLista();if(view==='sel')load(true);else if(view==='fav')load();else render()}
     if(push||!f)await gh('/gists/'+g.id,'PATCH',{files:{[FILE]:{content:cloud()}}});
     sy.ok=Date.now();sy.err='';
   }catch(e){
@@ -1724,8 +1725,8 @@ function flPartita(x,torneo,paese){
 }
 // Tutte le partite di un giorno: serve solo per cercarne una, e si tiene per dieci minuti.
 const flGiorni=new Map();
-function flGiorno(k){
-  const o=flGiorni.get(k);if(o&&Date.now()-o.at<6e5)return o.p;
+function flGiorno(k,dura=k<today()?36e5:6e5){
+  const o=flGiorni.get(k);if(o&&Date.now()-o.at<dura)return o.p;
   const p=flGet(`list-by-date?date=${k}&sport_id=1`).then(j=>(Array.isArray(j)?j:[]).flatMap(t=>(t.matches||[]).map(m=>flPartita(m,{id:t.tournament_id,nome:String(t.name||'').replace(/^[^:]+:\s*/,'')},t.country_name))));
   flGiorni.set(k,{at:Date.now(),p});p.catch(()=>flGiorni.delete(k));return p;
 }
@@ -1769,8 +1770,8 @@ async function flRitrova(){
   }
   if(n){save();load(true);toast(n===1?'Trovata 1 partita su FlashScore.':`Trovate ${n} partite su FlashScore.`)}
 }
-const flHTML=()=>`<hr><h3>Campionati che ESPN non ha</h3><p>Le partite in schedina che mancano su ESPN arrivano da FlashScore, con la tua chiave RapidAPI.</p>${fl.key?`<p role="status"${fl.err?' class="male"':''}>${esc(fl.err||'Attivo su questo dispositivo.')}</p><div class="barraSel"><button type="button" data-flvia>Togli la chiave</button></div>`:`<form><label>Chiave RapidAPI<input type="password" name="flash" autocomplete="off" autocapitalize="off" spellcheck="false" required></label><div class="barraSel"><button class="forte">Attiva</button></div></form><p>La chiave resta solo in questo browser: va inserita una volta su ogni dispositivo.</p>`}`;
-function flChiave(k){fl={key:k,err:'',fino:0};flProvate.clear();flGiorni.clear();flUna.clear();try{k?localStorage.setItem('flash',k):localStorage.removeItem('flash')}catch{}drawSync();if(k){toast('FlashScore attivato.');if(view==='sel')load(true)}}
+const flHTML=()=>`<hr><h3>Campionati che ESPN non ha</h3><p>Le partite in schedina e dei preferiti che mancano su ESPN arrivano da FlashScore, con la tua chiave RapidAPI.</p>${fl.key?`<p role="status"${fl.err?' class="male"':''}>${esc(fl.err||'Attivo su questo dispositivo.')}</p><div class="barraSel"><button type="button" data-flvia>Togli la chiave</button></div>`:`<form><label>Chiave RapidAPI<input type="password" name="flash" autocomplete="off" autocapitalize="off" spellcheck="false" required></label><div class="barraSel"><button class="forte">Attiva</button></div></form><p>La chiave resta solo in questo browser: va inserita una volta su ogni dispositivo.</p>`}`;
+function flChiave(k){fl={key:k,err:'',fino:0};flProvate.clear();flGiorni.clear();flUna.clear();try{k?localStorage.setItem('flash',k):localStorage.removeItem('flash')}catch{}drawSync();if(k){toast('FlashScore attivato.');flTenute.clear();flUlt.clear();if(view==='sel'||view==='fav')load(true)}}
 readMine();
 // ---- Calendario ----
 const calBox=document.createElement('div');calBox.className='cal';calBox.popover='auto';calBox.setAttribute('role','dialog');calBox.setAttribute('aria-label','Scegli il giorno');
@@ -1835,6 +1836,7 @@ const NOMI_IT={internazionale:'Inter',inter:'Inter','inter milan':'Inter','ac mi
 const NON_LORO=/Inter Miami|Inter de Limeira|Inter Turku|Porto Rico|Porto Alegre|Bayern Monaco|Monaco di Baviera|1860 Monaco|Sporting Gij[oó]n|Sporting Braga|Sporting Kansas City|Barcelona (?:SC|de Guayaquil)|Hellas Syros|Sheffield Wednesday/g;
 const senza=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function nzCerca(nome){
+  nome=flNomeSq(nome)?.name||nome;
   const p=plain(nome),corto=p.split(' ').filter(t=>!/^(fc|cf|ac|afc|sc|ssc|ss|as|us|cd|ud|sv|calcio)$/.test(t)).join(' ');
   let v=NOMI_IT[p]||NOMI_IT[corto];
   if(!v){const o=String(nome).split(/\s+/).filter(t=>!/^(FC|CF|AC|AFC|SC|SSC|SS|AS|US|CD|UD|SV|Calcio)$/.test(t)).join(' ')||nome;v=o}
@@ -1856,7 +1858,7 @@ async function nzCarica(){
 }
 const nzQuando=t=>{const m=Math.floor((Date.now()-t)/60000),k=key(new Date(t)),o=hm(new Date(t));return m<1?'adesso':m<60?m+' min fa':k===today()?'oggi '+o:k===plus(today(),-1)?'ieri '+o:short(k)+' '+o};
 function nzHTML(){
-  const sq=Object.entries(mine.teams).map(([id,name])=>({id,name,logo:`https://a.espncdn.com/i/teamlogos/soccer/500/${encodeURIComponent(id)}.png`,ok:nzCerca(name)}));
+  const sq=Object.entries(mine.teams).map(([id,name])=>({id,name,logo:id.startsWith('fl-')?'':`https://a.espncdn.com/i/teamlogos/soccer/500/${encodeURIComponent(id)}.png`,ok:nzCerca(name)}));
   const msg=t=>`<div class="wrap rest"><div class="msg"><p>${t}</p></div></div>`;
   if(!sq.length)return msg('Non hai ancora squadre preferite. Vai in Preferiti, tocca la rotella e scegli le tue: qui trovi le loro notizie.');
   if(!nz.n)return msg(nz.err?`Notizie non arrivate. Riprovo da solo tra poco.<br><small>Collegamenti provati: ${esc(nzPerche)}</small>`:'Carico le notizie…');
@@ -1865,8 +1867,8 @@ function nzHTML(){
   for(const n of nz.n){let di=sq.filter(q=>q.ok(n.t));if(!di.length)di=sq.filter(q=>q.ok(n.s));if(di.length&&!visti.has(n.t)){visti.add(n.t);l.push([n,di])}}
   const mute=sq.filter(q=>!l.some(([,di])=>di.includes(q))),max=nzTutte?l.length:40;
   const vecchie=Date.now()-nz.at>6*3600000?`<p class="warn">Notizie ferme a ${esc(nzQuando(nz.at))}.</p>`:'';
-  return`<div class="wrap rest">${vecchie}${l.length?`<section class="notizie"><h2>Le mie squadre<small>ultimi 7 giorni</small></h2><div class="lista">${l.slice(0,max).map(([n,di])=>`<a href="${esc(n.u)}"${n.i?` data-nz="${esc(n.i)}"`:''} target="_blank" rel="noopener noreferrer"><span class="chi">${di.slice(0,2).map(crest).join('')}</span><span class="tit"><span>${esc(n.t)}</span><small>${esc(di.map(q=>q.name).join(', '))} · ${esc(nzQuando(n.d*1000))}</small></span></a>`).join('')}</div>${l.length>max?`<div class="barraSel"><button data-nztutte>Mostra le altre ${l.length-max}</button></div>`:''}</section>`:''}
-    ${mute.length?`<p class="nzNota">Nessuna notizia recente per ${esc(mute.map(q=>q.name).join(', '))}.</p>`:''}<p class="nzNota">Notizie di <a href="https://www.tuttomercatoweb.com/" target="_blank" rel="noopener noreferrer">TuttoMercatoWeb</a></p></div>`;
+  return`<div class="wrap rest">${vecchie}${l.length?`<section class="notizie"><h2>Le mie squadre<small>ultimi 7 giorni</small></h2><div class="lista">${l.slice(0,max).map(([n,di])=>`<a href="${esc(n.u)}"${n.i?` data-nz="${esc(n.i)}"`:''} target="_blank" rel="noopener noreferrer"><span class="chi">${di.slice(0,2).map(crest).join('')}</span><span class="tit"><span>${esc(n.t)}</span><small>${esc(di.map(q=>flNomeSq(q.name)?.name||q.name).join(', '))} · ${esc(nzQuando(n.d*1000))}</small></span></a>`).join('')}</div>${l.length>max?`<div class="barraSel"><button data-nztutte>Mostra le altre ${l.length-max}</button></div>`:''}</section>`:''}
+    ${mute.length?`<p class="nzNota">Nessuna notizia recente per ${esc(mute.map(q=>flNomeSq(q.name)?.name||q.name).join(', '))}.</p>`:''}<p class="nzNota">Notizie di <a href="https://www.tuttomercatoweb.com/" target="_blank" rel="noopener noreferrer">TuttoMercatoWeb</a></p></div>`;
 }
 // Articolo letto dentro l'app. Se il testo non arriva resta il pulsante per l'originale.
 const nzTesti=new Map();let nzAperta='';
@@ -1894,23 +1896,23 @@ setTimeout(nzCarica,0); // se l'app si riapre già su Notizie, si parte subito
 // ---- Rotella dei Preferiti: squadre e campionati insieme, con una sola ricerca ----
 const CERCA='https://site.web.api.espn.com/apis/common/v3/search?type=team&sport=soccer&limit=12&query=';
 const ROTELLA='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.6-1.5L14 2.5h-4L9.6 5A7.6 7.6 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 2.6-1.5l2.4 1 2-3.4Z"/></svg>';
-const mia=m=>!!(mine.teams[m.home.id]||mine.teams[m.away.id]);
+const mia=m=>!!(m.mia||mine.teams[m.home.id]||mine.teams[m.away.id]);
 const prCache=new Map(),prNomi=new Map();let prQ='',prTrovate=null,prGiro=0,prTimer=0;
-const prStemma=id=>crest({logo:`https://a.espncdn.com/i/teamlogos/soccer/500/${encodeURIComponent(id)}.png`});
+const prStemma=(id,nome)=>id.startsWith('fl-')?crest({name:nome}):crest({logo:`https://a.espncdn.com/i/teamlogos/soccer/500/${encodeURIComponent(id)}.png`});
 const prRiga=(tipo,id,nome,sotto,img,on)=>`<li data-pr="${tipo}" data-id="${esc(id)}">${img}<span class="n">${esc(nome)}${sotto?`<small>${esc(sotto)}</small>`:''}</span><button type="button" class="stella" aria-pressed="${on}" aria-label="${on?'Togli':'Aggiungi'} ${esc(nome)}">${STAR}</button></li>`;
 const prLega=s=>prRiga('l',s,NAMES[s],land(s),logo(s,true),mine.leagues.includes(s));
-const prSquadra=(id,nome,sotto)=>prRiga('s',id,nome,sotto,prStemma(id),!!mine.teams[id]);
+const prSquadra=(id,nome,sotto)=>prRiga('s',id,flNomeSq(nome)?.name||nome,sotto,prStemma(id,nome),!!mine.teams[id]);
 const prGruppo=(t,righe,vuoto)=>righe.length||vuoto?`<h3>${t}</h3>${righe.length?`<ul>${righe.join('')}</ul>`:`<p>${vuoto}</p>`}`:'';
 function prLista(){
   const q=plain(prQ);let h;
   if(q.length<2){
     const sq=Object.entries(mine.teams).sort((a,b)=>a[1].localeCompare(b[1])),le=[...mine.leagues].filter(s=>NAMES[s]).sort(byPri);
-    h=prGruppo('Le mie squadre',sq.map(([id,n])=>prSquadra(id,n)),'Nessuna. Scrivi un nome qui sopra per aggiungerla.')
+    h=prGruppo('Le mie squadre',sq.map(([id,n])=>prSquadra(id,n,flNomeSq(n)?.terra)),'Nessuna. Scrivi un nome qui sopra per aggiungerla.')
       +prGruppo('I miei campionati',le.map(prLega),'Nessuno.')+(le.length>1?'<div class="barraSel"><button type="button" data-prordina>Ordina i campionati</button></div>':'')
       +prGruppo('Campionati principali da aggiungere',MAIN.filter(s=>!mine.leagues.includes(s)).map(prLega));
   }else{
-    const w=q.split(' '),le=Object.keys(PLACE).filter(s=>{const x=' '+plain(NAMES[s]+' '+land(s));return w.every(t=>x.includes(' '+t))}).sort(byPri).slice(0,12);
-    const sq=prTrovate?.q===q?prTrovate.l:null;
+    const w=q.split(' '),le=Object.keys(PLACE).filter(s=>{const x=' '+plain(NAMES[s]+' '+land(s));return w.every(t=>x.includes(' '+t))}).sort(byPri).slice(0,12).concat(q.length>2?flLegheDi(q):[]);le.forEach(flLega);
+    const sq=prTrovate?.q===q?[...prTrovate.l,...q.length>2?flSquadreDi(q,prTrovate.l):[]]:null;for(const t of sq||[])prNomi.set(t.id,t.name);
     h=(sq?.length?prGruppo('Squadre',sq.map(t=>prSquadra(t.id,t.name,t.dove))):`<h3>Squadre</h3><p>${!sq?'Cerco…':prTrovate.err?'Ricerca non riuscita. Riprova tra poco.':'Nessuna squadra trovata.'}</p>`)+prGruppo('Campionati',le.map(prLega));
   }
   morph($('preferiti').querySelector('.elenco'),h);
@@ -1923,15 +1925,17 @@ function prApri(){
 }
 // Nella ricerca ESPN il campionato può essere quello di anni fa: si controlla che la squadra sia davvero nell'elenco di quest'anno, altrimenti si guarda la prossima partita.
 const prElenchi=new Map(),prCamp=new Map(),NAZ=/^[a-z]{3}\.\d+$/,dovE=s=>NAMES[s]?[NAMES[s],land(s)].filter(Boolean).join(' · '):'';
+function prElenco(s){if(!prElenchi.has(s)){const p=ask(`${API}${s}/teams?limit=200`).then(j=>new Set(j.sports[0].leagues[0].teams.map(t=>t.team.id)));prElenchi.set(s,p);p.catch(()=>prElenchi.delete(s))}return prElenchi.get(s)}
 async function prCampionato(id,s){
   if(!NAZ.test(s))return dovE(s);
-  if(!prElenchi.has(s)){const p=ask(`${API}${s}/teams?limit=200`).then(j=>new Set(j.sports[0].leagues[0].teams.map(t=>t.team.id)));prElenchi.set(s,p);p.catch(()=>prElenchi.delete(s))}
-  const l=await prElenchi.get(s);if(!l.size||l.has(id))return dovE(s);
+  const l=await prElenco(s);if(!l.size||l.has(id)){flFuoriNota(id,'');return dovE(s)}
   const v=(await ask(`${API}all/teams/${id}`)).team?.nextEvent?.[0]?.league?.slug;
-  return NAZ.test(v||'')&&NAMES[v]?dovE(v):(land(s)||'')+' · campionato non presente su ESPN';
+  const su=NAZ.test(v||'')&&NAMES[v];flFuoriNota(id,su?'':land(s));
+  return su?dovE(v):(land(s)||'')+(fl.key?' · partite da FlashScore':' · campionato non presente su ESPN');
 }
 // I nomi italiani (Bayern Monaco, Siviglia) si cercano anche come li scrive ESPN.
 async function prCerca(q){
+  if(q.length>2)flCatalogo().then(()=>{if($('preferiti').open)prLista()});
   const giro=++prGiro,una=async x=>{if(!prCache.has(x)){const j=await ask(CERCA+encodeURIComponent(x));prCache.set(x,(j.items||[]).filter(t=>/^\d+$/.test(t.id)&&t.type==='team'))}return prCache.get(x)};
   const en=q.split(' ').map(t=>ALIAS[t]||t).join(' '),got=await Promise.allSettled([...new Set([en,q])].map(una));
   if(giro!==prGiro)return;
@@ -1950,11 +1954,80 @@ async function prCerca(q){
     const r=e.target.closest('[data-pr]');if(!r)return;const id=r.dataset.id;
     if(r.dataset.pr==='l')mine.leagues=mine.leagues.includes(id)?mine.leagues.filter(x=>x!==id):[...mine.leagues,id];
     else if(mine.teams[id])delete mine.teams[id];else mine.teams[id]=prNomi.get(id)||r.querySelector('.n').firstChild.textContent;
-    save();prLista();render();
+    save();prLista();render();if(view==='fav'){askedAt.delete('flfav@'+current());load()}
   });
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-rotella]'))prApri()});
 document.addEventListener('error',e=>{if(e.target.matches?.('#preferiti .crest img,.notizie .crest img'))e.target.style.visibility='hidden'},true); // squadre senza stemma
+// ---- FlashScore nei Preferiti: solo per squadre e campionati scelti dall'utente che ESPN non ha, e solo mentre si guardano i Preferiti ----
+// Campionato: "fl:Paese|Nome". Squadra: codice "fl-…" e nome "Squadra (Paese)". Così si riconoscono anche su un altro dispositivo.
+function flLega(s){const x=String(s).match(/^fl:([^|<>]{1,40})\|([^|<>]{1,80})$/);if(x){NAMES[s]??=x[2];TERRA[s]??=x[1]}return!!x};
+const flSq=(terra,nome)=>({id:('fl-'+plain(nome+' '+terra).replace(/ /g,'-')).slice(0,40),name:`${nome} (${terra})`});
+const flNomeSq=n=>{const x=String(n).match(/^(.*) \(([^()]+)\)$/);return x?{name:x[1],terra:x[2]}:null};
+// Campionati che ESPN ha già: lì FlashScore non serve.
+const FLUGUALI={'spagna laliga':1,'spagna laliga2':1,'portogallo liga portugal':1,'portogallo liga portugal 2':1,'germania 2 bundesliga':1,'belgio jupiler pro league':1,'turchia super lig':1,'brasile serie a betano':1,'brasile serie b superbet':1};
+const flEspn=(terra,nome)=>{const x=plain(terra+' '+nome);return!!FLUGUALI[x]||Object.keys(PLACE).some(s=>plain(land(s)+' '+NAMES[s])===x)};
+// Squadre ESPN il cui campionato ESPN non ha (per esempio la Serie C): si ricontrolla ogni tre giorni.
+let flFuoriMemo={};try{flFuoriMemo=JSON.parse(localStorage.getItem('fuori')||'{}')||{}}catch{}
+const flFuoriNota=(id,p)=>{flFuoriMemo[id]={at:Date.now(),p};try{localStorage.setItem('fuori',JSON.stringify(flFuoriMemo))}catch{}};
+async function flFuori(id){
+  const o=flFuoriMemo[id];if(o&&Date.now()-o.at<3*864e5)return o.p;
+  try{
+    const t=(await ask(`${API}all/teams/${id}`)).team||{},s=t.defaultLeague?.slug||'';let p='';
+    if(NAZ.test(s)&&PLACE[s]&&!NAZ.test(t.nextEvent?.[0]?.league?.slug||'')){const l=await prElenco(s);if(l.size&&!l.has(id))p=land(s)}
+    flFuoriNota(id,p);return p;
+  }catch{return o?.p||''}
+}
+// Le squadre da cercare su FlashScore: [{name, terra}]
+const flSquadre=async()=>(await Promise.all(Object.entries(mine.teams).map(async([id,n])=>id.startsWith('fl-')?flNomeSq(n):/^\d+$/.test(id)?{name:n,terra:await flFuori(id)}:null))).filter(x=>x?.terra);
+const flMia=(m,sq)=>sq.some(q=>q.terra===m.terra&&(flSimile(q.name,m.home)>.8||flSimile(q.name,m.away)>.8));
+const flUlt=new Map(); // giornata -> ultimo elenco dato; flTenute: giornata e scelte -> {at, l}
+const flTenute=new Map(),FLPASSO=300000;
+// Una sola chiamata ogni 5 minuti per tutte le partite; se non si gioca niente si aspetta di più. Quelle anche in schedina seguono la regola delle schedine (20 secondi).
+async function flPreferiteOra(k){
+  const leghe=mine.leagues.filter(flLega),sq=await flSquadre();if(!fl.key||!leghe.length&&!sq.length)return[];
+  const firma=JSON.stringify([k,leghe,sq]),ora=Date.now(),o=flTenute.get(firma);let l=o?.l;
+  const gioca=o&&o.l.some(m=>m.state==='in'||m.state==='pre'&&m.date-ora<60000&&ora-m.date<4*36e5);
+  if(!o||ora-o.at>=(gioca?FLPASSO:36e5)){
+    try{
+      const tutte=await flGiorno(k,gioca?FLPASSO-2000:6e5),espn=data.get('all')||await dayMatches(k).catch(()=>[]);
+      l=tutte.filter(m=>key(m.date)===k).map(m=>({m,s:flMia(m,sq),c:leghe.find(s=>s===`fl:${m.terra}|${m.lega}`)})).filter(x=>x.c||x.s)
+        .filter(({m})=>!espn.some(e=>Math.abs(e.date-m.date)<9e5&&flSimile(m.home.name,e.home)>.6&&flSimile(m.away.name,e.away)>.6))
+        .map(({m,s,c})=>({...m,comp:c||m.comp,mia:s}));
+      flTenute.set(firma,{at:flGiorni.get(k)?.at||ora,l});
+    }catch{l??=[]}
+  }
+  const inSchedina=new Set(picks().map(p=>p.id)),ids=l.map(m=>m.id).filter(id=>inSchedina.has(id)),vive=new Map((ids.length?await flPartite(ids):[]).map(m=>[m.id,m]));
+  return l.map(m=>{const x=vive.get(m.id);return x?{...x,comp:m.comp,lega:m.lega,terra:m.terra,mia:m.mia}:m});
+}
+// Non fa aspettare le partite di ESPN: se FlashScore ci mette di più, le sue si aggiungono appena arrivano.
+const flInCorso=new Map();
+async function flPreferite(k){
+  let p=flInCorso.get(k);if(!p){p=flPreferiteOra(k).then(l=>{flUlt.set(k,l);return l}).finally(()=>flInCorso.delete(k));flInCorso.set(k,p)}
+  let tardi=false;const r=await Promise.race([p.catch(()=>flUlt.get(k)||[]),new Promise(r=>setTimeout(()=>{tardi=true;r(flUlt.get(k)||[])},1200))]);
+  if(tardi)p.then(l=>{if(view==='fav'&&current()===k){data.set('flfav@'+k,l);compare(l);render();schedule()}}).catch(()=>{});
+  return structuredClone(r);
+}
+const flServe=()=>(mine.leagues.some(flLega)||Object.keys(mine.teams).length>0);
+// Avviso quando servirebbe FlashScore ma manca la chiave, o la chiave ha un problema.
+function flAvviso(){
+  const f=Object.entries(mine.teams).filter(([id])=>id.startsWith('fl-')||flFuoriMemo[id]?.p).map(([,n])=>n).concat(mine.leagues.filter(flLega).map(s=>NAMES[s]));
+  return!f.length||fl.key&&!fl.err?'':`<p class="warn">${esc(fl.key?'FlashScore: '+fl.err:`Per le partite di ${f.slice(0,3).join(', ')} serve la chiave FlashScore: si mette in "${!sy.key?'Passa a un altro dispositivo':'Sincronizzato'}".`)}</p>`;
+}
+// Elenco per la ricerca: squadre e campionati visti nelle giornate vicine. Si rifà al massimo una volta a settimana, e solo se si cerca.
+let flCat={at:0,l:[],t:[]};try{const c=JSON.parse(localStorage.getItem('flElenco')||'null');if(Array.isArray(c?.l)&&Array.isArray(c.t))flCat=c}catch{}
+let flCatP=null;
+function flCatalogo(){
+  if(!fl.key||Date.now()-flCat.at<7*864e5)return Promise.resolve();
+  return flCatP??=(async()=>{
+    const t=today(),g=parse(t).getDay(),sab=(6-g+7)%7,giorni=[...new Set([0,sab,sab+1,sab+8,sab-7,sab-6,sab-14,sab-13].map(n=>plus(t,n)))],L=new Map(flCat.l.map(x=>[x.join('|'),x])),T=new Map(flCat.t.map(x=>[x.join('|'),x]));let ok=0;
+    for(const r of await Promise.allSettled(giorni.map(flGiorno))){if(r.status!=='fulfilled')continue;ok++;for(const m of r.value){if(flEspn(m.terra,m.lega))continue;L.set(m.terra+'|'+m.lega,[m.terra,m.lega]);for(const w of['home','away'])T.set(m.terra+'|'+m[w].name,[m.terra,m[w].name])}}
+    if(ok){flCat={at:Date.now(),l:[...L.values()].slice(-3000),t:[...T.values()].slice(-9000)};try{localStorage.setItem('flElenco',JSON.stringify(flCat))}catch{}}
+  })().finally(()=>{flCatP=null});
+}
+const flDentro=(q,x)=>{const s=' '+plain(x);return q.split(' ').every(t=>s.includes(' '+t))};
+const flLegheDi=q=>fl.key?flCat.l.filter(([t,n])=>flDentro(q,n+' '+t)).slice(0,12).map(([t,n])=>`fl:${t}|${n}`):[];
+const flSquadreDi=(q,espn)=>fl.key?flCat.t.filter(([,n])=>flDentro(q,n)&&!espn.some(e=>flSimile(n,{name:e.name})>.8)).slice(0,10).map(([t,n])=>({...flSq(t,n),dove:t+' · partite da FlashScore'})):[];
 function matchHTML(m){
   const g=goals.get(m.id),fresh=g?.until>Date.now();
   const row=(t,w)=>`<div class="team${t.win?' win':''}${fresh&&g[w]?' scorer':''}">${crest(t)}<span>${esc(t.name)}</span>${fresh&&g[w]?'<b class="gol">GOAL</b>':''}</div>
@@ -2186,7 +2259,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
-const VERS=1798499066;
+const VERS=1798499290;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.

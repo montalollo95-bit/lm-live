@@ -54,7 +54,7 @@ async function syncNow(){
     if(f){const txt=f.truncated?await(await fetch(f.raw_url,{cache:'no-store'})).text():f.content;try{far=JSON.parse(txt)}catch{}}
     if(sy.key!==key)return; // scollegato nel frattempo
     const {got,push}=mergeMine(cleanMine(far),first);
-    if(got){write();if($('ordina').open)drawOrder();if($('preferiti').open)prLista();if(view==='sel')load(true);else render()}
+    if(got){write();if($('ordina').open)drawOrder();if($('preferiti').open)prLista();if(view==='sel')load(true);else if(view==='fav')load();else render()}
     if(push||!f)await gh('/gists/'+g.id,'PATCH',{files:{[FILE]:{content:cloud()}}});
     sy.ok=Date.now();sy.err='';
   }catch(e){

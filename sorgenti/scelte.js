@@ -19,7 +19,7 @@ const worldOrder=()=>{
   for(const s of f)if(!out.includes(s)){let i=out.length;while(i&&land(out[i-1])!==land(s))i--;out.splice(i||out.length,0,s)}
   return out;
 };
-const isFav=m=>mine.leagues.includes(m.comp)||!!mine.teams[m.home.id]||!!mine.teams[m.away.id];
+const isFav=m=>!!m.mia||mine.leagues.includes(m.comp)||!!mine.teams[m.home.id]||!!mine.teams[m.away.id];
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9Z"/></svg>';
 const star=s=>`<button class="star" data-star="${esc(s)}" aria-pressed="${mine.leagues.includes(s)}" aria-label="Preferito: ${esc(NAMES[s])}">${STAR}</button>`;
 const starTeam=t=>t.id?`<button class="star" data-team="${esc(t.id)}" data-name="${esc(t.name)}" aria-pressed="${!!mine.teams[t.id]}" aria-label="Preferita: ${esc(t.name)}">${STAR}</button>`:'';
@@ -33,7 +33,7 @@ function toggleStar(e){
 // Preferiti: prima le partite delle mie squadre (in corso, poi le altre), sotto quelle dei campionati.
 function favSopra(tutte,grid){
   const vuoto=!mine.leagues.length&&!Object.keys(mine.teams).length;
-  return`<div class="wrap rest sopra"><div class="barraSel"><button data-rotella>${ROTELLA}Scegli preferiti</button>${syncBtn()}</div>${vuoto?'<div class="msg"><p>Tocca la rotella e scegli le tue squadre e i tuoi campionati: li ritrovi qui.</p></div>':tutte.length?`<section><h2>Le mie squadre</h2>${grid(tutte)}</section>`:''}</div>`;
+  return`<div class="wrap rest sopra"><div class="barraSel"><button data-rotella>${ROTELLA}Scegli preferiti</button>${syncBtn()}</div>${vuoto?'<div class="msg"><p>Tocca la rotella e scegli le tue squadre e i tuoi campionati: li ritrovi qui.</p></div>':flAvviso()+(tutte.length?`<section><h2>Le mie squadre</h2>${grid(tutte)}</section>`:'')}</div>`;
 }
 function favHTML(rest,grid){
   let h='';for(const s of[...mine.leagues].sort(byPri)){const ms=rest.filter(m=>m.comp===s&&!mia(m));if(ms.length)h+=`<section><h2>${logo(s)}${esc(NAMES[s])}<small>${esc(land(s))}</small>${star(s)}</h2>${grid(ms)}</section>`}
@@ -185,7 +185,7 @@ function outcome(p,m){
 const FINAL=m=>m.state==='post'||/POSTPONED|CANCEL/.test(m.code);
 const picks=()=>mine.slips.flatMap(s=>s.picks);
 const selKeys=()=>[...new Set(picks().filter(p=>p.k&&(!p.m||!FINAL(p.m)||p.k>=plus(today(),-3))).map(p=>'all@'+p.k))];
-const doneKey=s=>s.includes('@')&&picks().filter(p=>'all@'+p.k===s).every(p=>p.m&&FINAL(p.m));
+const doneKey=s=>s.startsWith('all@')&&picks().filter(p=>'all@'+p.k===s).every(p=>p.m&&FINAL(p.m));
 const liveOf=p=>p.id&&([...data.values()].flat().find(m=>m.id===p.id)||p.m);
 // Tiene una copia dell'ultimo risultato: le schedine si vedono subito e restano anche dopo.
 function keepSnaps(){

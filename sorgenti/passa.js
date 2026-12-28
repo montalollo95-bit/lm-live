@@ -12,7 +12,7 @@ async function sendMine(){
 function cleanMine(o){
   const txt=(x,n=80)=>String(x??'').slice(0,n),code=x=>txt(x,40).replace(/[^\w-]/g,'');
   const slips=(o.s||[]).slice(0,300).map(s=>({id:code(s.id)||uid(),name:txt(s.name,40)||'Schedina',shut:!!s.shut,picks:(s.picks||[]).slice(0,60).map(p=>({uid:code(p.uid)||uid(),text:txt(p.text),market:txt(p.market),odd:Number(p.odd)||null,home:txt(p.home),away:txt(p.away),k:/^\d{4}-\d\d-\d\d$/.test(p.k)?p.k:'',id:code(p.id),m:null,manual:['si','no','nulla'].includes(p.manual)?p.manual:undefined}))}));
-  const leagues=(o.l||[]).filter(s=>Object.hasOwn(NAMES,s)),teams=Object.fromEntries(Object.entries(o.t||{}).slice(0,500).map(([k,v])=>[code(k),txt(v)]));
+  const leagues=(o.l||[]).filter(s=>flLega(s)||Object.hasOwn(NAMES,s)),teams=Object.fromEntries(Object.entries(o.t||{}).slice(0,500).map(([k,v])=>[code(k),txt(v)]));
   const mt=Object.fromEntries(Object.entries(o.mt||{}).filter(([k,v])=>/^(l|o|[ts]:[\w-]+)$/.test(k)&&Number.isFinite(v)).slice(0,5000));
   const order=(Array.isArray(o.o)?o.o:[]).filter(s=>Object.hasOwn(NAMES,s));
   return{slips,leagues,order,teams,mt};

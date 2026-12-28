@@ -21,6 +21,7 @@ const NOMI_IT={internazionale:'Inter',inter:'Inter','inter milan':'Inter','ac mi
 const NON_LORO=/Inter Miami|Inter de Limeira|Inter Turku|Porto Rico|Porto Alegre|Bayern Monaco|Monaco di Baviera|1860 Monaco|Sporting Gij[oó]n|Sporting Braga|Sporting Kansas City|Barcelona (?:SC|de Guayaquil)|Hellas Syros|Sheffield Wednesday/g;
 const senza=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function nzCerca(nome){
+  nome=flNomeSq(nome)?.name||nome;
   const p=plain(nome),corto=p.split(' ').filter(t=>!/^(fc|cf|ac|afc|sc|ssc|ss|as|us|cd|ud|sv|calcio)$/.test(t)).join(' ');
   let v=NOMI_IT[p]||NOMI_IT[corto];
   if(!v){const o=String(nome).split(/\s+/).filter(t=>!/^(FC|CF|AC|AFC|SC|SSC|SS|AS|US|CD|UD|SV|Calcio)$/.test(t)).join(' ')||nome;v=o}
@@ -42,7 +43,7 @@ async function nzCarica(){
 }
 const nzQuando=t=>{const m=Math.floor((Date.now()-t)/60000),k=key(new Date(t)),o=hm(new Date(t));return m<1?'adesso':m<60?m+' min fa':k===today()?'oggi '+o:k===plus(today(),-1)?'ieri '+o:short(k)+' '+o};
 function nzHTML(){
-  const sq=Object.entries(mine.teams).map(([id,name])=>({id,name,logo:`https://a.espncdn.com/i/teamlogos/soccer/500/${encodeURIComponent(id)}.png`,ok:nzCerca(name)}));
+  const sq=Object.entries(mine.teams).map(([id,name])=>({id,name,logo:id.startsWith('fl-')?'':`https://a.espncdn.com/i/teamlogos/soccer/500/${encodeURIComponent(id)}.png`,ok:nzCerca(name)}));
   const msg=t=>`<div class="wrap rest"><div class="msg"><p>${t}</p></div></div>`;
   if(!sq.length)return msg('Non hai ancora squadre preferite. Vai in Preferiti, tocca la rotella e scegli le tue: qui trovi le loro notizie.');
   if(!nz.n)return msg(nz.err?`Notizie non arrivate. Riprovo da solo tra poco.<br><small>Collegamenti provati: ${esc(nzPerche)}</small>`:'Carico le notizie…');
@@ -51,8 +52,8 @@ function nzHTML(){
   for(const n of nz.n){let di=sq.filter(q=>q.ok(n.t));if(!di.length)di=sq.filter(q=>q.ok(n.s));if(di.length&&!visti.has(n.t)){visti.add(n.t);l.push([n,di])}}
   const mute=sq.filter(q=>!l.some(([,di])=>di.includes(q))),max=nzTutte?l.length:40;
   const vecchie=Date.now()-nz.at>6*3600000?`<p class="warn">Notizie ferme a ${esc(nzQuando(nz.at))}.</p>`:'';
-  return`<div class="wrap rest">${vecchie}${l.length?`<section class="notizie"><h2>Le mie squadre<small>ultimi 7 giorni</small></h2><div class="lista">${l.slice(0,max).map(([n,di])=>`<a href="${esc(n.u)}"${n.i?` data-nz="${esc(n.i)}"`:''} target="_blank" rel="noopener noreferrer"><span class="chi">${di.slice(0,2).map(crest).join('')}</span><span class="tit"><span>${esc(n.t)}</span><small>${esc(di.map(q=>q.name).join(', '))} · ${esc(nzQuando(n.d*1000))}</small></span></a>`).join('')}</div>${l.length>max?`<div class="barraSel"><button data-nztutte>Mostra le altre ${l.length-max}</button></div>`:''}</section>`:''}
-    ${mute.length?`<p class="nzNota">Nessuna notizia recente per ${esc(mute.map(q=>q.name).join(', '))}.</p>`:''}<p class="nzNota">Notizie di <a href="https://www.tuttomercatoweb.com/" target="_blank" rel="noopener noreferrer">TuttoMercatoWeb</a></p></div>`;
+  return`<div class="wrap rest">${vecchie}${l.length?`<section class="notizie"><h2>Le mie squadre<small>ultimi 7 giorni</small></h2><div class="lista">${l.slice(0,max).map(([n,di])=>`<a href="${esc(n.u)}"${n.i?` data-nz="${esc(n.i)}"`:''} target="_blank" rel="noopener noreferrer"><span class="chi">${di.slice(0,2).map(crest).join('')}</span><span class="tit"><span>${esc(n.t)}</span><small>${esc(di.map(q=>flNomeSq(q.name)?.name||q.name).join(', '))} · ${esc(nzQuando(n.d*1000))}</small></span></a>`).join('')}</div>${l.length>max?`<div class="barraSel"><button data-nztutte>Mostra le altre ${l.length-max}</button></div>`:''}</section>`:''}
+    ${mute.length?`<p class="nzNota">Nessuna notizia recente per ${esc(mute.map(q=>flNomeSq(q.name)?.name||q.name).join(', '))}.</p>`:''}<p class="nzNota">Notizie di <a href="https://www.tuttomercatoweb.com/" target="_blank" rel="noopener noreferrer">TuttoMercatoWeb</a></p></div>`;
 }
 // Articolo letto dentro l'app. Se il testo non arriva resta il pulsante per l'originale.
 const nzTesti=new Map();let nzAperta='';
