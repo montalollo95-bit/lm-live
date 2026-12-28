@@ -225,5 +225,6 @@ r("if(view==='sel')html=slipsHTML();","if(view==='sel')html=slipsHTML();else if(
 r("  $('status').textContent=lastOk?","  $('status').textContent=view==='news'?'Notizie delle mie squadre':lastOk?");
 r("const s=lastOk?Math.max(0,Math.round((Date.now()-lastOk)/1000)):0;","const agg=view==='news'?nz.at:lastOk,s=agg?Math.max(0,Math.round((Date.now()-agg)/1000)):0;");
 r("</b>${lastOk?` · aggiornato","</b>${agg?` · aggiornato");
+r('<dialog id="sincro"','<dialog id="notizia" class="finestra" aria-label="Notizia"></dialog>\n<dialog id="sincro"');
 fs.writeFileSync('index.html',s);
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');

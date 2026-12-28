@@ -35,9 +35,28 @@ function nzHTML(){
   for(const n of nz.n){let di=sq.filter(q=>q.ok(n.t));if(!di.length)di=sq.filter(q=>q.ok(n.s));if(di.length&&!visti.has(n.t)){visti.add(n.t);l.push([n,di])}}
   const mute=sq.filter(q=>!l.some(([,di])=>di.includes(q))),max=nzTutte?l.length:40;
   const vecchie=Date.now()-nz.at>6*3600000?`<p class="warn">Notizie ferme a ${esc(nzQuando(nz.at))}.</p>`:'';
-  return`<div class="wrap rest">${vecchie}${l.length?`<section class="notizie"><h2>Le mie squadre<small>ultimi 7 giorni</small></h2><div class="lista">${l.slice(0,max).map(([n,di])=>`<a href="${esc(n.u)}" target="_blank" rel="noopener noreferrer"><span class="chi">${di.slice(0,2).map(crest).join('')}</span><span class="tit"><span>${esc(n.t)}</span><small>${esc(di.map(q=>q.name).join(', '))} · ${esc(nzQuando(n.d*1000))}</small></span></a>`).join('')}</div>${l.length>max?`<div class="barraSel"><button data-nztutte>Mostra le altre ${l.length-max}</button></div>`:''}</section>`:''}
+  return`<div class="wrap rest">${vecchie}${l.length?`<section class="notizie"><h2>Le mie squadre<small>ultimi 7 giorni</small></h2><div class="lista">${l.slice(0,max).map(([n,di])=>`<a href="${esc(n.u)}"${n.i?` data-nz="${esc(n.i)}"`:''} target="_blank" rel="noopener noreferrer"><span class="chi">${di.slice(0,2).map(crest).join('')}</span><span class="tit"><span>${esc(n.t)}</span><small>${esc(di.map(q=>q.name).join(', '))} · ${esc(nzQuando(n.d*1000))}</small></span></a>`).join('')}</div>${l.length>max?`<div class="barraSel"><button data-nztutte>Mostra le altre ${l.length-max}</button></div>`:''}</section>`:''}
     ${mute.length?`<p class="nzNota">Nessuna notizia recente per ${esc(mute.map(q=>q.name).join(', '))}.</p>`:''}<p class="nzNota">Notizie di <a href="https://www.tuttomercatoweb.com/" target="_blank" rel="noopener noreferrer">TuttoMercatoWeb</a></p></div>`;
 }
-document.addEventListener('click',e=>{if(e.target.closest('[data-nztutte]')){nzTutte=true;render()}});
+// Articolo letto dentro l'app. Se il testo non arriva resta il pulsante per l'originale.
+const nzTesti=new Map();let nzAperta='';
+function nzDisegna(n,t){
+  const corpo=!t?'<p>Carico la notizia…</p>':t.err?'<p>Il testo non è arrivato. Puoi leggerlo sul sito.</p>':t.p.map(x=>x.startsWith('# ')?`<h3>${esc(x.slice(2))}</h3>`:`<p>${esc(x)}</p>`).join('');
+  $('notizia').innerHTML=`<div class="testa"><h2>${esc(n.t)}</h2><button type="button" data-chiudi aria-label="Chiudi">×</button></div>
+    <p class="dove">${esc(nzQuando(n.d*1000))}${t?.au?' · di '+esc(t.au):''}<br>Fonte: TuttoMercatoWeb</p><div class="articolo">${corpo}</div>
+    <div class="barraSel"><a href="${esc(n.u)}" target="_blank" rel="noopener noreferrer">Apri l'originale</a></div>`;
+}
+async function nzApri(id){
+  const n=nz.n?.find(x=>x.i===id);if(!n||!/^[0-9a-f]{12}$/.test(id))return;
+  const d=$('notizia');nzAperta=id;nzDisegna(n,nzTesti.get(id));if(!d.open)d.showModal();d.scrollTop=0;
+  if(nzTesti.has(id))return;let t;
+  try{t=await ask(NOTIZIE.replace('notizie.json',`a/${id}.json`));if(!Array.isArray(t.p))throw Error('dati');nzTesti.set(id,t)}catch{t={err:true}}
+  if(nzAperta===id&&d.open)nzDisegna(n,t);
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-nztutte]')){nzTutte=true;return render()}
+  const a=e.target.closest('[data-nz]');if(a&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();return nzApri(a.dataset.nz)}
+  const d=$('notizia');if(d.open&&(e.target===d||e.target.closest('#notizia [data-chiudi]')))d.close();
+});
 setInterval(()=>{if(!document.hidden)nzCarica()},15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)nzCarica()});

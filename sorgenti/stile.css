@@ -640,3 +640,7 @@ body:not(.tasti) :focus-visible:not(input,textarea,select){outline:none!importan
 .notizie .barraSel{margin:8px 0 0}.nzNota{margin:10px 2px 0;color:#fff;font-size:12px}.nzNota a{color:#fff}
 #viste button[aria-current=true],#viste button[aria-current=true]:hover{background:#fff;color:var(--deep)}
 .notizie .tit>span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+/* Notizia aperta */
+#notizia .testa{align-items:flex-start;gap:10px}#notizia .testa h2{font-size:17px;line-height:1.25;overflow-wrap:anywhere}#notizia .dove{margin:6px 0 10px;color:var(--soft);font-size:12px}
+#notizia .articolo p{margin:0 0 10px;color:var(--ink);font-size:14.5px;line-height:1.5;overflow-wrap:anywhere}#notizia .articolo h3{display:block;margin:14px 0 6px;color:var(--ink);font-size:15px}
+#notizia .barraSel a{display:grid;place-items:center;flex:1;min-height:40px;border-radius:10px;background:var(--tile);color:var(--deep);font-size:13px;font-weight:650;text-decoration:none}
