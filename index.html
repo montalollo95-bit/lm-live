@@ -326,6 +326,34 @@ footer{font-size:12px}
 /* iPhone ingrandisce la pagina se un campo ha caratteri sotto i 16px */
 @supports(-webkit-touch-callout:none){.tools>input{font-size:16px;font-stretch:80%}}
 @media(max-width:560px){.top p{font-stretch:86%;letter-spacing:-.01em}}
+/* Menu dei campionati: scorre da solo, la pagina dietro resta ferma */
+html.hold{overflow:hidden}
+#menu{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:var(--blue) var(--line)}
+/* Formazioni: campo in orizzontale, piccolo */
+.labs{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 14px 2px}
+.lab{gap:6px;padding:0;font-size:12.5px;line-height:1.15}.lab b{font-size:12.5px}.lab .crest{width:18px;height:18px}
+.lab:last-child{flex-direction:row-reverse;text-align:right}.lab:last-child b{margin:0 auto 0 0}
+.pitch{grid-template:minmax(290px,auto)/1fr 1fr;margin:9px 20px 6px;padding:0;background:repeating-linear-gradient(90deg,#0f8a40 0 10%,#0b7c37 10% 20%)}
+.pitch>i{border-width:2px}
+.pitch .m{left:50%;top:0;bottom:0;width:0;height:auto;border-width:0 0 0 2px;translate:-50% 0}
+.pitch .c{width:86px;height:86px}
+.pitch .a,.pitch .b{top:50%;bottom:auto;width:13%;height:56%;translate:0 -50%}
+.pitch .a{left:-2px}.pitch .b{left:auto;right:-2px}
+.half{display:flex;align-items:stretch;padding:8px 2px 4px}
+p.half{align-items:center;justify-content:center;margin:0;padding:10px;text-align:center;font-size:12px}
+.row{flex:1 1 0;flex-direction:column;justify-content:space-around;min-height:0;gap:3px}
+.pl{flex:none;width:100%;max-width:none;padding:8px 1px 0;font-size:10.5px;font-stretch:75%;line-height:1.05}
+.pl .n{width:24px;height:24px;margin-bottom:2px;border-width:1.5px;font-size:11px;box-shadow:0 2px 4px #04401c80}
+.pl .w{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;text-shadow:0 1px 2px #04401c}
+.pl .out{margin-top:1px;padding:0 3px;border-radius:4px;font-size:9.5px}
+.mk{top:-7px}.mk .ball{width:12px;height:12px}.mk .yc,.mk .rc{width:7px;height:10px;margin-right:1px}
+@media(max-width:560px){
+  .labs{gap:8px;padding-inline:10px}.lab,.lab b{font-size:11.5px}
+  .pitch{grid-template-rows:minmax(270px,auto);margin:8px 9px 5px;outline-width:4px}
+  .pitch .c{width:64px;height:64px}.half{padding:6px 0 3px}
+  .pl{padding-top:7px;font-size:9px;font-stretch:66%}.pl .n{width:20px;height:20px;font-size:9.5px}.pl .out{font-size:8.5px;padding:0 2px}
+}
+@media(max-width:560px){.pl .w{margin-inline:-9px;overflow-wrap:break-word}.row.low{translate:0 11px}.half{padding-bottom:12px}}
 </style>
 </head>
 <body>
@@ -545,18 +573,19 @@ function lineupHTML(m){
   const marks=(p,w)=>m[w].events.filter(e=>e.pid&&e.pid===p.id).map(e=>ICON[e.kind]).join('');
   const player=(p,w)=>`<div class="pl" role="listitem"><span class="n">${esc(p.n)}<span class="mk">${marks(p,w)}</span></span><span class="w" title="${esc(p.who)}">${esc(p.who.replace(/^\S{1,2}\. /,''))}</span>${out(p)}</div>`;
   const half=w=>{const t=l.teams[w];if(!t)return`<p class="half">Formazione non disponibile</p>`;
-    // La squadra di casa attacca verso il basso: portiere in alto, e la sua sinistra è la destra di chi guarda.
+    // Campo in orizzontale: casa a sinistra che attacca verso destra (la sua sinistra è in alto), ospiti al contrario.
     const rows=lines(t);
-    if(w==='home')for(const r of rows)r.reverse();
-    if(w==='away')rows.reverse();
-    return`<div class="half ${w}" role="list" aria-label="Titolari ${esc(m[w].name)}">${rows.map(r=>`<div class="row" role="presentation">${r.map(p=>player(p,w)).join('')}</div>`).join('')}</div>`};
+    if(w==='away'){rows.reverse();for(const r of rows)r.reverse()}
+    // Due file vicine con un giocatore alla stessa altezza: la seconda va un po' più giù, così i nomi non si toccano.
+    const low=[];rows.forEach((r,i)=>low.push(i>0&&!low[i-1]&&(r.length-rows[i-1].length)%2===0));
+    return`<div class="half ${w}" role="list" aria-label="Titolari ${esc(m[w].name)}">${rows.map((r,i)=>`<div class="row${low[i]?' low':''}" role="presentation">${r.map(p=>player(p,w)).join('')}</div>`).join('')}</div>`};
   const lab=w=>`<div class="lab">${crest(m[w])}${esc(m[w].name)}<b>${esc(l.teams[w]?.module)}</b></div>`;
   const list=(w,start)=>{const ps=(l.teams[w]?.ps||[]).filter(p=>p.start===start).sort((a,b)=>(b.in!=null)-(a.in!=null));
     return`<div><h4>${start?'Titolari':'Panchina'} ${esc(m[w].name)}</h4>${ps.length?`<ul>${ps.map(p=>`<li><span>${esc(p.n)}</span><span>${esc(p.who)}${marks(p,w)}</span><span>${p.in!=null?`<span class="in" role="img" aria-label="Entrato ${esc(p.in)}">↑ ${esc(p.in)}</span>`:''} ${out(p)}</span></li>`).join('')}</ul>`:`<p>${m.state==='pre'?'Non ancora annunciati.':'Non disponibili.'}</p>`}</div>`};
   const benches=`<div class="cols bench">${list('home',false)}${list('away',false)}</div>`;
   // Prima del via ESPN dà i nomi ma non i ruoli: finché mancano, niente campo.
   if(Object.values(l.teams).some(t=>t.ps.filter(p=>p.start&&p.pos&&p.pos!=='SUB').length<10))return`<h3>Formazioni</h3><p class="note">Le posizioni in campo non sono ancora indicate.</p><div class="cols bench">${list('home',true)}${list('away',true)}</div>${benches}`;
-  return`<h3>Formazioni</h3>${lab('home')}<div class="pitch"><i class="a"></i><i class="b"></i><i class="m"></i><i class="c"></i>${half('home')}${half('away')}</div>${lab('away')}${benches}`;
+  return`<h3>Formazioni</h3><div class="labs">${lab('home')}${lab('away')}</div><div class="pitch"><i class="a"></i><i class="b"></i><i class="m"></i><i class="c"></i>${half('home')}${half('away')}</div>${benches}`;
 }
 // Divide i titolari in linee secondo il modulo (portiere, difesa, … attacco); ogni linea va da sinistra a destra.
 function lines(t){
@@ -683,13 +712,27 @@ $('today').onclick=()=>go(today());
 $('pick').onchange=e=>e.target.value&&go(e.target.value);
 $('only').onclick=()=>{only=!only;render()};
 function showMenu(on){
-  $('menu').hidden=!on;$('menuBtn').setAttribute('aria-expanded',on);
+  $('menu').hidden=!on;$('menuBtn').setAttribute('aria-expanded',on);holdPage(on);
   if(!on)return;
   const at=PLACE[league];
   for(const d of $('menu').querySelectorAll('details'))d.open=!!at&&d.dataset.c===at[0]&&(!d.dataset.p||d.dataset.p===at[1]);
   $('menu').querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'});
 }
 // Aprendo una voce in basso, scorre il menù quanto serve per vederne il contenuto.
+// Col menu aperto la pagina sta ferma e il menu, alto al massimo fino al bordo dello schermo, scorre da solo.
+function holdPage(on){
+  const h=document.documentElement;
+  if(on){
+    const b=$('menuBtn').getBoundingClientRect();
+    if(!h.classList.contains('hold')){
+      if(b.top<0||innerHeight-b.bottom<300)scrollBy({top:b.top-12,behavior:'instant'});
+      h.style.paddingRight=innerWidth-h.clientWidth+'px';
+    }
+    $('menu').style.maxHeight=Math.max(150,innerHeight-$('menuBtn').getBoundingClientRect().bottom-18)+'px';
+  }else h.style.paddingRight='';
+  h.classList.toggle('hold',on);
+}
+addEventListener('resize',()=>{if(!$('menu').hidden)holdPage(true)});
 $('menu').addEventListener('toggle',e=>{
   const d=e.target,m=$('menu').getBoundingClientRect(),b=d.getBoundingClientRect();
   if(d.open&&b.bottom>m.bottom)$('menu').scrollTop+=Math.min(b.bottom-m.bottom+8,b.top-m.top-8);
