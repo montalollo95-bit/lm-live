@@ -642,6 +642,10 @@ body:not(.tasti) :focus-visible:not(input,textarea,select){outline:none!importan
 /* Aggiungi una partita: risultato rosso se si sta giocando */
 #modifica .trovate button b.on{color:var(--live);font-weight:800}
 #modifica .trovate [aria-pressed=true] b.on{color:#fff}
+/* Pulsante attivo sempre bianco con scritta blu, anche subito dopo il tocco (sul telefono l'effetto del mouse resta acceso) */
+.tools>button[aria-pressed=true],.tools>button[aria-pressed=true]:hover,.barraSel button.forte:hover{background:#fff;color:var(--deep)}
+.finestra .barraSel button.forte:hover{background:var(--blue);color:#fff}
+@media(hover:none){.tools>button:not([aria-pressed=true]):hover,.tools>input:hover,.arrow:hover,.barraSel button:not(.forte):hover{background:#0a2499d9}.finestra .barraSel button:not(.forte):hover{background:var(--tile)}}
 </style>
 </head>
 <body>
@@ -2012,7 +2016,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
-const VERS=1798496812;
+const VERS=1798497170;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.

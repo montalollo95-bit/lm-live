@@ -625,3 +625,7 @@ body:not(.tasti) :focus-visible:not(input,textarea,select){outline:none!importan
 /* Aggiungi una partita: risultato rosso se si sta giocando */
 #modifica .trovate button b.on{color:var(--live);font-weight:800}
 #modifica .trovate [aria-pressed=true] b.on{color:#fff}
+/* Pulsante attivo sempre bianco con scritta blu, anche subito dopo il tocco (sul telefono l'effetto del mouse resta acceso) */
+.tools>button[aria-pressed=true],.tools>button[aria-pressed=true]:hover,.barraSel button.forte:hover{background:#fff;color:var(--deep)}
+.finestra .barraSel button.forte:hover{background:var(--blue);color:#fff}
+@media(hover:none){.tools>button:not([aria-pressed=true]):hover,.tools>input:hover,.arrow:hover,.barraSel button:not(.forte):hover{background:#0a2499d9}.finestra .barraSel button:not(.forte):hover{background:var(--tile)}}
