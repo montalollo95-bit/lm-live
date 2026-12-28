@@ -30,12 +30,13 @@ function toggleStar(e){
   else if(mine.teams[t.dataset.team])delete mine.teams[t.dataset.team];else mine.teams[t.dataset.team]=t.dataset.name;
   save();render();
 }
+// Preferiti: prima le partite delle mie squadre (in corso, poi le altre), sotto quelle dei campionati.
+function favSopra(tutte,grid){
+  const vuoto=!mine.leagues.length&&!Object.keys(mine.teams).length;
+  return`<div class="wrap rest sopra"><div class="barraSel"><button data-rotella>${ROTELLA}Scegli preferiti</button>${syncBtn()}</div>${vuoto?'<div class="msg"><p>Tocca la rotella e scegli le tue squadre e i tuoi campionati: li ritrovi qui.</p></div>':tutte.length?`<section><h2>Le mie squadre</h2>${grid(tutte)}</section>`:''}</div>`;
+}
 function favHTML(rest,grid){
-  const team=m=>mine.teams[m.home.id]||mine.teams[m.away.id],a=rest.filter(team),b=rest.filter(m=>!team(m));
-  let h=`<div class="barraSel"><button data-ordina>Ordina i campionati</button>${syncBtn()}</div>`;
-  if(!mine.leagues.length&&!Object.keys(mine.teams).length)return h+'<div class="msg"><p>Tocca la stella accanto a un campionato, oppure accanto a una squadra dentro la partita: li ritrovi qui.</p></div>';
-  if(a.length)h+=`<section><h2>Le mie squadre</h2>${grid(a)}</section>`;
-  for(const s of[...mine.leagues].sort(byPri)){const ms=b.filter(m=>m.comp===s);if(ms.length)h+=`<section><h2>${logo(s)}${esc(NAMES[s])}<small>${esc(land(s))}</small>${star(s)}</h2>${grid(ms)}</section>`}
+  let h='';for(const s of[...mine.leagues].sort(byPri)){const ms=rest.filter(m=>m.comp===s&&!mia(m));if(ms.length)h+=`<section><h2>${logo(s)}${esc(NAMES[s])}<small>${esc(land(s))}</small>${star(s)}</h2>${grid(ms)}</section>`}
   return h;
 }
 // Finestra per ordinare: frecce, "in cima", trascinamento e aggiunta dal menù.

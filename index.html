@@ -661,6 +661,14 @@ body:not(.tasti) :focus-visible:not(input,textarea,select){outline:none!importan
 #notizia .testa{align-items:flex-start;gap:10px}#notizia .testa h2{font-size:17px;line-height:1.25;overflow-wrap:anywhere}#notizia .dove{margin:6px 0 10px;color:var(--soft);font-size:12px}
 #notizia .articolo p{margin:0 0 10px;color:var(--ink);font-size:14.5px;line-height:1.5;overflow-wrap:anywhere}#notizia .articolo h3{display:block;margin:14px 0 6px;color:var(--ink);font-size:15px}
 #notizia .barraSel a{display:grid;place-items:center;flex:1;min-height:40px;border-radius:10px;background:var(--tile);color:var(--deep);font-size:13px;font-weight:650;text-decoration:none}
+/* Rotella dei Preferiti */
+.barraSel [data-rotella]{display:inline-flex;align-items:center;justify-content:center;gap:7px}.barraSel [data-rotella] svg{flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+#preferiti input{width:100%;margin:10px 0 4px}#preferiti h3{display:block;margin:12px 0 2px;color:var(--soft);font-size:12.5px;font-weight:650}#preferiti ul{margin:0;padding:0;list-style:none}
+#preferiti li{display:flex;align-items:center;gap:9px;min-height:42px;border-top:1px solid var(--line);cursor:pointer}#preferiti li:first-child{border-top:0}#preferiti li .crest,#preferiti li .logo{flex:none;width:26px;height:26px}#preferiti li .n{min-width:0;color:var(--ink);font-size:13.5px;font-weight:650;overflow-wrap:anywhere}
+#preferiti .stella{flex:none;display:grid;place-items:center;width:38px;height:38px;padding:0;border:0;background:none;color:var(--blue)}#preferiti .stella svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}#preferiti .stella[aria-pressed=true] svg{fill:currentColor}
+.sopra{padding-bottom:0!important;margin-bottom:0!important;min-height:0}.sopra section{margin-bottom:10px}.sopra+#live{margin-top:0}.sopra+.rest{padding-top:0!important;margin-top:0!important}
+.sopra .match.live:not(.rete){background:#fff}.sopra .match.live:not(.rete) .when{background:var(--live);color:#fff;font-weight:800}
+.sopra .barraSel{flex-wrap:nowrap;margin-bottom:8px}@media(max-width:560px){.sopra .barraSel button{padding:0 6px;font-size:12.5px;white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -688,6 +696,7 @@ body:not(.tasti) :focus-visible:not(input,textarea,select){outline:none!importan
 <dialog id="ordina" class="finestra" aria-label="Ordina i campionati"></dialog>
 <dialog id="modifica" class="finestra" aria-label="Giocata"></dialog>
 <dialog id="notizia" class="finestra" aria-label="Notizia"></dialog>
+<dialog id="preferiti" class="finestra" aria-label="I miei preferiti"></dialog>
 <dialog id="sincro" class="finestra" aria-label="Sincronizza"></dialog>
 <input type="file" id="screen" accept="image/*" multiple hidden>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -1257,12 +1266,13 @@ function toggleStar(e){
   else if(mine.teams[t.dataset.team])delete mine.teams[t.dataset.team];else mine.teams[t.dataset.team]=t.dataset.name;
   save();render();
 }
+// Preferiti: prima le partite delle mie squadre (in corso, poi le altre), sotto quelle dei campionati.
+function favSopra(tutte,grid){
+  const vuoto=!mine.leagues.length&&!Object.keys(mine.teams).length;
+  return`<div class="wrap rest sopra"><div class="barraSel"><button data-rotella>${ROTELLA}Scegli preferiti</button>${syncBtn()}</div>${vuoto?'<div class="msg"><p>Tocca la rotella e scegli le tue squadre e i tuoi campionati: li ritrovi qui.</p></div>':tutte.length?`<section><h2>Le mie squadre</h2>${grid(tutte)}</section>`:''}</div>`;
+}
 function favHTML(rest,grid){
-  const team=m=>mine.teams[m.home.id]||mine.teams[m.away.id],a=rest.filter(team),b=rest.filter(m=>!team(m));
-  let h=`<div class="barraSel"><button data-ordina>Ordina i campionati</button>${syncBtn()}</div>`;
-  if(!mine.leagues.length&&!Object.keys(mine.teams).length)return h+'<div class="msg"><p>Tocca la stella accanto a un campionato, oppure accanto a una squadra dentro la partita: li ritrovi qui.</p></div>';
-  if(a.length)h+=`<section><h2>Le mie squadre</h2>${grid(a)}</section>`;
-  for(const s of[...mine.leagues].sort(byPri)){const ms=b.filter(m=>m.comp===s);if(ms.length)h+=`<section><h2>${logo(s)}${esc(NAMES[s])}<small>${esc(land(s))}</small>${star(s)}</h2>${grid(ms)}</section>`}
+  let h='';for(const s of[...mine.leagues].sort(byPri)){const ms=rest.filter(m=>m.comp===s&&!mia(m));if(ms.length)h+=`<section><h2>${logo(s)}${esc(NAMES[s])}<small>${esc(land(s))}</small>${star(s)}</h2>${grid(ms)}</section>`}
   return h;
 }
 // Finestra per ordinare: frecce, "in cima", trascinamento e aggiunta dal menù.
@@ -1636,7 +1646,7 @@ async function syncNow(){
     if(f){const txt=f.truncated?await(await fetch(f.raw_url,{cache:'no-store'})).text():f.content;try{far=JSON.parse(txt)}catch{}}
     if(sy.key!==key)return; // scollegato nel frattempo
     const {got,push}=mergeMine(cleanMine(far),first);
-    if(got){write();if($('ordina').open)drawOrder();if(view==='sel')load(true);else render()}
+    if(got){write();if($('ordina').open)drawOrder();if($('preferiti').open)prLista();if(view==='sel')load(true);else render()}
     if(push||!f)await gh('/gists/'+g.id,'PATCH',{files:{[FILE]:{content:cloud()}}});
     sy.ok=Date.now();sy.err='';
   }catch(e){
@@ -1810,7 +1820,7 @@ const NOMI_IT={internazionale:'Inter',inter:'Inter','inter milan':'Inter','ac mi
   barcelona:'Barcellona|Barcelona|Barça','atletico madrid':'Atletico Madrid|Atlético Madrid|Atletico de Madrid','athletic club':'Athletic Bilbao|Athletic Club','real betis':'Betis','sevilla':'Siviglia|Sevilla',mallorca:'Maiorca|Mallorca','celta vigo':'Celta Vigo|Celta','deportivo la coruna':'Deportivo La Coruña|Deportivo La Coruna',
   'manchester united':'Manchester United|Man United|Man Utd|Man. United','manchester city':'Manchester City|Man City|Man. City','tottenham hotspur':'Tottenham|Spurs','newcastle united':'Newcastle','west ham united':'West Ham','wolverhampton wanderers':'Wolverhampton|Wolves','brighton hove albion':'Brighton','leeds united':'Leeds','leicester city':'Leicester','nottingham forest':'Nottingham Forest|Nottingham|Forest','afc bournemouth':'Bournemouth','ipswich town':'Ipswich','norwich city':'Norwich','sheffield united':'Sheffield United','bolton wanderers':'Bolton',
   'paris saint germain':'PSG|Psg|Paris Saint-Germain|Paris SG','stade rennais':'Rennes','deportivo':'Deportivo La Coruña|Deportivo La Coruna','vitoria de guimaraes':'Vitoria Guimaraes|Guimaraes','c d nacional':'Nacional','hull city':'Hull','coventry city':'Coventry',marseille:'Marsiglia|Marseille',lyon:'Lione|Lyon',nice:'Nizza',lille:'Lille|Lilla',strasbourg:'Strasburgo','as monaco':'!Monaco','monaco':'!Monaco',
-  'bayern munich':'Bayern Monaco|Bayern','borussia dortmund':'Borussia Dortmund|Dortmund|BVB','bayer leverkusen':'Bayer Leverkusen|Leverkusen|Leverkursen','rb leipzig':'Lipsia|Leipzig','vfb stuttgart':'Stoccarda','eintracht frankfurt':'Eintracht','borussia monchengladbach':'Gladbach|Mönchengladbach|Monchengladbach|Moenchengladbach','sc freiburg':'Friburgo','fc cologne':'Colonia','hamburg sv':'Amburgo','werder bremen':'Werder','mainz':'Mainz|Magonza','vfl wolfsburg':'Wolfsburg','tsg hoffenheim':'Hoffenheim','fc augsburg':'Augsburg|Augusta','schalke 04':'Schalke',
+  'bayern munich':'Bayern Monaco|Bayern','bayern munchen':'Bayern Monaco|Bayern','borussia dortmund':'Borussia Dortmund|Dortmund|BVB','bayer leverkusen':'Bayer Leverkusen|Leverkusen|Leverkursen','rb leipzig':'Lipsia|Leipzig','vfb stuttgart':'Stoccarda','eintracht frankfurt':'Eintracht','borussia monchengladbach':'Gladbach|Mönchengladbach|Monchengladbach|Moenchengladbach','sc freiburg':'Friburgo','fc cologne':'Colonia','hamburg sv':'Amburgo','werder bremen':'Werder','mainz':'Mainz|Magonza','vfl wolfsburg':'Wolfsburg','tsg hoffenheim':'Hoffenheim','fc augsburg':'Augsburg|Augusta','schalke 04':'Schalke',
   'fc porto':'Porto','sporting cp':'Sporting Lisbona|Sporting CP|Sporting','sl benfica':'Benfica',benfica:'Benfica','sporting braga':'Braga',braga:'Braga','ajax amsterdam':'Ajax','psv eindhoven':'PSV|Psv','feyenoord rotterdam':'Feyenoord','club brugge':'Bruges|Brugge','rsc anderlecht':'Anderlecht','red star belgrade':'Stella Rossa','rb salzburg':'Salisburgo','red bull salzburg':'Salisburgo','fc basel':'Basilea','fc copenhagen':'Copenaghen|Copenhagen','slavia prague':'Slavia Praga','sparta prague':'Sparta Praga','olympiacos':'Olympiacos|Olympiakos','inter miami cf':'Inter Miami','inter miami':'Inter Miami'};
 const NON_LORO=/Inter Miami|Inter de Limeira|Inter Turku|Porto Rico|Porto Alegre|Bayern Monaco|Monaco di Baviera|1860 Monaco|Sporting Gij[oó]n|Sporting Braga|Sporting Kansas City|Barcelona (?:SC|de Guayaquil)|Hellas Syros|Sheffield Wednesday/g;
 const senza=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -1832,7 +1842,7 @@ const nzQuando=t=>{const m=Math.floor((Date.now()-t)/60000),k=key(new Date(t)),o
 function nzHTML(){
   const sq=Object.entries(mine.teams).map(([id,name])=>({id,name,logo:`https://a.espncdn.com/i/teamlogos/soccer/500/${encodeURIComponent(id)}.png`,ok:nzCerca(name)}));
   const msg=t=>`<div class="wrap rest"><div class="msg"><p>${t}</p></div></div>`;
-  if(!sq.length)return msg('Non hai ancora squadre preferite. Apri una partita e tocca la stella accanto a una squadra: qui trovi le sue notizie.');
+  if(!sq.length)return msg('Non hai ancora squadre preferite. Vai in Preferiti, tocca la rotella e scegli le tue: qui trovi le loro notizie.');
   if(!nz.n)return msg(nz.err?'Notizie non arrivate. Riprovo da solo tra poco.':'Carico le notizie…');
   // Conta il titolo; il sommario solo se il titolo non nomina già un'altra squadra preferita.
   const l=[],visti=new Set();
@@ -1864,6 +1874,59 @@ document.addEventListener('click',e=>{
 });
 setInterval(()=>{if(!document.hidden)nzCarica()},15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)nzCarica()});
+// ---- Rotella dei Preferiti: squadre e campionati insieme, con una sola ricerca ----
+const CERCA='https://site.web.api.espn.com/apis/common/v3/search?type=team&sport=soccer&limit=12&query=';
+const ROTELLA='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.6-1.5L14 2.5h-4L9.6 5A7.6 7.6 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 2.6-1.5l2.4 1 2-3.4Z"/></svg>';
+const mia=m=>!!(mine.teams[m.home.id]||mine.teams[m.away.id]);
+const prCache=new Map(),prNomi=new Map();let prQ='',prTrovate=null,prGiro=0,prTimer=0;
+const prStemma=id=>crest({logo:`https://a.espncdn.com/i/teamlogos/soccer/500/${encodeURIComponent(id)}.png`});
+const prRiga=(tipo,id,nome,sotto,img,on)=>`<li data-pr="${tipo}" data-id="${esc(id)}">${img}<span class="n">${esc(nome)}${sotto?`<small>${esc(sotto)}</small>`:''}</span><button type="button" class="stella" aria-pressed="${on}" aria-label="${on?'Togli':'Aggiungi'} ${esc(nome)}">${STAR}</button></li>`;
+const prLega=s=>prRiga('l',s,NAMES[s],land(s),logo(s,true),mine.leagues.includes(s));
+const prSquadra=(id,nome,sotto)=>prRiga('s',id,nome,sotto,prStemma(id),!!mine.teams[id]);
+const prGruppo=(t,righe,vuoto)=>righe.length||vuoto?`<h3>${t}</h3>${righe.length?`<ul>${righe.join('')}</ul>`:`<p>${vuoto}</p>`}`:'';
+function prLista(){
+  const q=plain(prQ);let h;
+  if(q.length<2){
+    const sq=Object.entries(mine.teams).sort((a,b)=>a[1].localeCompare(b[1])),le=[...mine.leagues].filter(s=>NAMES[s]).sort(byPri);
+    h=prGruppo('Le mie squadre',sq.map(([id,n])=>prSquadra(id,n)),'Nessuna. Scrivi un nome qui sopra per aggiungerla.')
+      +prGruppo('I miei campionati',le.map(prLega),'Nessuno.')+(le.length>1?'<div class="barraSel"><button type="button" data-prordina>Ordina i campionati</button></div>':'')
+      +prGruppo('Campionati principali da aggiungere',MAIN.filter(s=>!mine.leagues.includes(s)).map(prLega));
+  }else{
+    const w=q.split(' '),le=Object.keys(PLACE).filter(s=>{const x=' '+plain(NAMES[s]+' '+land(s));return w.every(t=>x.includes(' '+t))}).sort(byPri).slice(0,12);
+    const sq=prTrovate?.q===q?prTrovate.l:null;
+    h=(sq?.length?prGruppo('Squadre',sq.map(t=>prSquadra(t.id,t.name,t.dove))):`<h3>Squadre</h3><p>${!sq?'Cerco…':prTrovate.err?'Ricerca non riuscita. Riprova tra poco.':'Nessuna squadra trovata.'}</p>`)+prGruppo('Campionati',le.map(prLega));
+  }
+  morph($('preferiti').querySelector('.elenco'),h);
+}
+function prApri(){
+  prQ='';prTrovate=null;
+  $('preferiti').innerHTML=`<div class="testa"><h2>I miei preferiti</h2><button type="button" data-chiudi aria-label="Chiudi">×</button></div>
+    <input type="search" placeholder="Cerca squadra o campionato" aria-label="Cerca squadra o campionato" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><div class="elenco"></div>`;
+  prLista();$('preferiti').showModal();$('preferiti').scrollTop=0;
+}
+// I nomi italiani (Bayern Monaco, Siviglia) si cercano anche come li scrive ESPN.
+async function prCerca(q){
+  const giro=++prGiro,una=async x=>{if(!prCache.has(x)){const j=await ask(CERCA+encodeURIComponent(x));prCache.set(x,(j.items||[]).filter(t=>/^\d+$/.test(t.id)&&t.type==='team'))}return prCache.get(x)};
+  const en=q.split(' ').map(t=>ALIAS[t]||t).join(' '),got=await Promise.allSettled([...new Set([en,q])].map(una));
+  if(giro!==prGiro)return;
+  const l=[...new Map(got.flatMap(g=>g.value||[]).map(t=>[t.id,{id:t.id,name:t.displayName,dove:[NAMES[t.defaultLeagueSlug],PLACE[t.defaultLeagueSlug]&&land(t.defaultLeagueSlug)].filter(Boolean).join(' · ')}])).values()].slice(0,15);
+  for(const t of l)prNomi.set(t.id,t.name);
+  prTrovate={q,l,err:got.every(g=>g.status==='rejected')};if($('preferiti').open)prLista();
+}
+{
+  const d=$('preferiti');
+  d.addEventListener('input',e=>{if(e.target.type!=='search')return;prQ=e.target.value;prGiro++;clearTimeout(prTimer);const q=plain(prQ);if(q.length>1)prTimer=setTimeout(()=>prCerca(q),300);prLista()});
+  d.addEventListener('click',e=>{
+    if(e.target===d||e.target.closest('[data-chiudi]'))return d.close();
+    if(e.target.closest('[data-prordina]')){d.close();drawOrder();return $('ordina').showModal()}
+    const r=e.target.closest('[data-pr]');if(!r)return;const id=r.dataset.id;
+    if(r.dataset.pr==='l')mine.leagues=mine.leagues.includes(id)?mine.leagues.filter(x=>x!==id):[...mine.leagues,id];
+    else if(mine.teams[id])delete mine.teams[id];else mine.teams[id]=prNomi.get(id)||r.querySelector('.n').firstChild.textContent;
+    save();prLista();render();
+  });
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-rotella]'))prApri()});
+document.addEventListener('error',e=>{if(e.target.matches?.('#preferiti .crest img,.notizie .crest img'))e.target.style.visibility='hidden'},true); // squadre senza stemma
 function matchHTML(m){
   const g=goals.get(m.id),fresh=g?.until>Date.now();
   const row=(t,w)=>`<div class="team${t.win?' win':''}${fresh&&g[w]?' scorer':''}">${crest(t)}<span>${esc(t.name)}</span>${fresh&&g[w]?'<b class="gol">GOAL</b>':''}</div>
@@ -1921,7 +1984,8 @@ function render(){
   const where=new Map(worldOrder().map((s,i)=>[s,i]));
   const split=ms=>[...Map.groupBy(ms,m=>m.comp)].sort(([a],[b])=>(view==='tutte'&&league!=='main'?where.get(a)-where.get(b):0)||byPri(a,b));
   const grid=ms=>`<div class="grid">${ms.map(matchHTML).join('')}</div>`;
-  if(live)html+=`<section id="live"><div class="wrap"><h2><span>Live</span> <small>${live===1?'1 partita':live+' partite'}</small></h2>${split(now).map(([s,ms])=>`<h3>${logo(s)}${esc(land(s))} › ${esc(NAMES[s])}</h3>${grid(ms)}`).join('')}</div></section>`;
+  const fav=view==='fav',ora=fav?now.filter(m=>!mia(m)):now;if(fav)html+=favSopra(all.filter(m=>mia(m)&&(!only||m.state==='in')),grid);
+  if(ora.length)html+=`<section id="live"><div class="wrap"><h2><span>Live</span> <small>${ora.length===1?'1 partita':ora.length+' partite'}</small></h2>${split(ora).map(([s,ms])=>`<h3>${logo(s)}${esc(land(s))} › ${esc(NAMES[s])}</h3>${grid(ms)}`).join('')}</div></section>`;
   html+='<div class="wrap rest">'+warn;const ordBtn='<button data-ordina>Ordina i campionati</button>';if(view==='tutte'&&(league==='main'||league==='all')&&data.size)html+=`<div class="barraSel comandi">${ordBtn}${league==='all'?'<!--paesi-->':''}</div>`;
   if(view==='fav')html+=favHTML(rest,grid);else if(league==='all'){
     const lands=[];for(const x of split(rest)){const p=land(x[0]),z=lands.at(-1);if(z?.[0]===p)z[1].push(x);else lands.push([p,[x],lands.some(y=>y[0]===p)?p+'·'+x[0]:p])}const shut=lands.every(([,,q])=>closed.has(q));
@@ -2094,7 +2158,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
-const VERS=1798498476;
+const VERS=1798498640;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.

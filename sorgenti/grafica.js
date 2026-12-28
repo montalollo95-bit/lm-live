@@ -226,5 +226,10 @@ r("  $('status').textContent=lastOk?","  $('status').textContent=view==='news'?'
 r("const s=lastOk?Math.max(0,Math.round((Date.now()-lastOk)/1000)):0;","const agg=view==='news'?nz.at:lastOk,s=agg?Math.max(0,Math.round((Date.now()-agg)/1000)):0;");
 r("</b>${lastOk?` · aggiornato","</b>${agg?` · aggiornato");
 r('<dialog id="sincro"','<dialog id="notizia" class="finestra" aria-label="Notizia"></dialog>\n<dialog id="sincro"');
+// Preferiti: rotella con squadre e campionati; le partite delle squadre stanno sopra a tutto.
+r("function matchHTML(m){",fs.readFileSync(D+'preferiti.js','utf8')+"function matchHTML(m){");
+r('<dialog id="sincro"','<dialog id="preferiti" class="finestra" aria-label="I miei preferiti"></dialog>\n<dialog id="sincro"');
+r("  if(live)html+=`<section id=\"live\">","  const fav=view==='fav',ora=fav?now.filter(m=>!mia(m)):now;if(fav)html+=favSopra(all.filter(m=>mia(m)&&(!only||m.state==='in')),grid);\n  if(ora.length)html+=`<section id=\"live\">");
+r("<small>${live===1?'1 partita':live+' partite'}</small></h2>${split(now)","<small>${ora.length===1?'1 partita':ora.length+' partite'}</small></h2>${split(ora)");
 fs.writeFileSync('index.html',s);
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');
