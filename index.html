@@ -439,6 +439,28 @@ p.half{align-items:center;justify-content:center;margin:0;padding:24px 10px;font
 @media(max-width:560px){.match.live .when small{font-size:.62em}}
 #clock{font-variant-numeric:tabular-nums}#clock b{font-weight:800}
 #clock::before{content:" · ";white-space:pre}
+
+/* Barra di scorrimento del banner: sottile, dentro il bordo, a scomparsa */
+#card,body.side #card{scrollbar-width:none}#card::-webkit-scrollbar{display:none}
+.barra{position:sticky;top:0;z-index:5;height:0}
+.barra i{position:absolute;top:0;right:0;width:14px;height:var(--barra-h,40px);translate:0 var(--barra-y,8px);opacity:0;pointer-events:none;transition:opacity .35s;touch-action:none}
+.barra i::after{content:"";position:absolute;inset:0 3px 0 auto;width:5px;border-radius:3px;background:#1747ffb3;box-shadow:0 0 0 1px #ffffff80}
+#card.scorre .barra i{opacity:1;pointer-events:auto;transition-duration:.12s}
+
+/* Ultime partite: pulsante per vederne fino a 15 */
+.altre{display:block;margin:0 auto 12px;min-height:34px;padding:0 18px;border:0;border-radius:9px;background:var(--tile);color:var(--blue);font-size:12.5px;font-weight:700}
+.altre:hover{background:var(--blue);color:#fff}
+.nota{margin:0 12px 8px;text-align:center;color:var(--soft);font-size:12px}
+
+/* Partite vecchie: ogni riga si apre, con il pulsante per tornare indietro */
+#card .gare li{position:relative}
+.apri{position:absolute;inset:0 -9px;z-index:1;border:0;border-radius:8px;background:none;cursor:pointer}
+.apri:hover{background:#1747ff14}.apri:active{background:#1747ff26}
+#card .gare li::after{content:"›";flex:none;color:var(--blue);font-size:15px;font-weight:800;line-height:1}
+#indietro{position:relative;z-index:2;display:flex;align-items:center;gap:5px;max-width:calc(100% - 52px);min-height:34px;margin:-12px 0 14px;padding:0 13px;border:0;border-radius:9px;background:#ffffff2e;color:#fff;font-size:12.5px;font-weight:700}
+#indietro:hover{background:#ffffff47}#indietro span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.nota.oggi{margin-top:12px}
+@media(max-width:560px){.apri{inset-inline:-7px}#card .gare li::after{font-size:13px}}
 </style>
 </head>
 <body>
@@ -547,7 +569,7 @@ const land=s=>{const p=PLACE[s];return!p?'Altre competizioni':p[0]==='Mondiali e
 const byLand=(a,b)=>(!PLACE[a]-!PLACE[b])||land(a).localeCompare(land(b),'it')||(RANK[a]??1e4)-(RANK[b]??1e4)||a.localeCompare(b,'it');
 // Numero del logo di ogni campionato su ESPN.
 const LOGO=Object.fromEntries('arg.copa_de_la_superliga:2407 fifa.conmebol.olympicsq:19727 fifa.cwc:1932 fifa.friendly.w:70 fifa.w.olympics:84 fifa.wwc:60 fifa.world.u17:2288 fifa.world.u20:2285 fifa.friendly:53 fifa.olympics:71 fifa.world:4 ven.1:1947 ecu.1:1944 uru.1:1592 par.1:1892 col.copa:2332 per.1:1813 col.1:1543 chi.1:86 chi.copa_chi:2331 bra.camp.gaucho:2272 bra.camp.mineiro:2360 bra.camp.carioca:2265 bra.1:85 bra.copa_do_brazil:528 bra.2:2299 bol.1:1949 arg.supercopa:2343 arg.1:1 arg.copa:2320 arg.2:2294 fifa.worldq.conmebol:65 arg.3:2308 conmebol.america:83 conmebol.recopa:2335 aus.w.1:2402 bra.camp.paulista:2322 conmebol.sudamericana:1208 aus.1:1308 fifa.worldq.ofc:66 usa.open:69 usa.nwsl:2323 usa.nwsl.cup:2445 usa.usl.l1:2452 conmebol.libertadores:58 usa.usl.1:2292 usa.1:19 mex.1:22 mex.2:2306 slv.1:2244 gua.1:2248 crc.1:2245 fifa.worldq.concacaf:64 concacaf.nations.league:2406 concacaf.gold:59 concacaf.leagues.cup:2410 concacaf.champions:2298 concacaf.womens.championship:18969 hon.1:2247 esp.copa_del_rey:80 esp.1:15 esp.2:107 tur.1:18 rus.1:106 swe.1:16 por.1:14 ned.w.1:2453 ned.cup:2196 esp.super_cup:431 ned.2:105 ned.1:11 ita.2:99 ita.1:12 eng.w.1:2314 sco.1:45 eng.trophy:42 eng.league_cup:41 eng.4:26 eng.fa:40 eng.3:25 eng.2:24 gre.1:98 ger.2:97 ger.1:10 ger.dfb_pokal:2061 ita.coppa_italia:2192 fra.1:9 fra.coupe_de_france:182 aut.1:5 eng.1:23 bel.1:6 uefa.wchampions:2408 uefa.weuro:2381 uefa.euro.u19:2297 uefa.euro_u21:2284 fifa.worldq.uefa:67 uefa.euroq:56 uefa.nations:2395 uefa.euro:74 fra.2:96 uefa.super_cup:1272 uefa.europa.conf:20296 uefa.europa:2310 uefa.champions:2 ind.1:2334 jpn.1:2199 chn.1:2350 ksa.1:2488 aff.championship:2261 afc.asian.cup:2243 fifa.worldq.afc:62 afc.cupq:2246 afc.cup:2243 afc.champions:2200 fifa.worldq.caf:63 caf.champions:2391 caf.nations:76'.split(' ').map(x=>x.split(':')));
-const FAST=20000,SLOW=30000,IDLE=120000,GOAL_MS=60000;
+const LIVE=10000,FAST=20000,SLOW=30000,IDLE=120000,GOAL_MS=60000;
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -627,8 +649,8 @@ function cardHTML(m){
   const list=t=>`<ul aria-label="${esc(t.name)}">${t.events.map(e=>`<li>${ICON[e.kind]}<span>${esc(e.who)}</span><b>${esc(e.min)}</b></li>`).join('')}</ul>`;
   const pens=m.home.pens!=null?`<small>rigori ${esc(m.home.pens)} - ${esc(m.away.pens)}</small>`:'';
   const any=m.home.events.length+m.away.events.length;
-  return`<div class="head"><button id="shut" aria-label="Chiudi">×</button><p class="lega">${[...new Set([land(m.comp),NAMES[m.comp]])].map(esc).join(' › ')}<span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'}))}, ${hm(m.date)}</span></p><div class="duel">${side(m.home)}<div class="mid">${played(m)?`${m.home.score} - ${m.away.score}${pens}<small${m.state==='in'?` class="on${/^\d/.test(when(m))?' minuto':''}"`:''}>${esc(when(m))}</small>`:esc(when(m))}</div>${side(m.away)}</div></div>${tabsHTML()}
-    ${tab==='ultime'?lastHTML(m):tab==='testa'?h2hHTML(m):tab==='classifica'?tableHTML(m):(any?`<div class="cols">${list(m.home)}${list(m.away)}</div>`:`<p class="none">${m.state==='pre'?'La partita non è ancora iniziata.':'Nessun gol o cartellino segnalato.'}</p>`)+lineupHTML(m)}`;
+  return`<div class="head"><button id="shut" aria-label="Chiudi">×</button>${backButton()}<p class="lega">${[...new Set([land(m.comp),NAMES[m.comp]])].map(esc).join(' › ')}<span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',...(m.old?{year:'numeric'}:{})}))}, ${hm(m.date)}</span></p><div class="duel">${side(m.home)}<div class="mid">${played(m)?`${m.home.score} - ${m.away.score}${pens}<small${m.state==='in'?` class="on${/^\d/.test(when(m))?' minuto':''}"`:''}>${esc(when(m))}</small>`:esc(when(m))}</div>${side(m.away)}</div></div>${tabsHTML()}
+    ${tab==='ultime'?lastHTML(m):tab==='testa'?h2hHTML(m):tab==='classifica'?tableHTML(m):(any?`<div class="cols">${list(m.home)}${list(m.away)}</div>`:`<p class="none">${noEvents(m)}</p>`)+lineupHTML(m)}`;
 }
 // Formazioni: si chiedono solo quando si apre una partita, e ogni minuto se è in corso.
 const lineups=new Map(); // id partita -> {at, state, teams} (teams: null se la richiesta non è riuscita)
@@ -644,6 +666,7 @@ async function loadLineup(m){
     const j=await res.json(),into={},off={};
     series=(j.seasonseries||[]).flatMap(x=>x.events||[]).map(oldGame).filter(Boolean);
     for(const k of j.keyEvents||[])if(k.type?.type==='substitution'){const [a,b]=k.participants||[],t=k.clock?.displayValue||'';if(a)into[a.athlete?.id]=t;if(b)off[b.athlete?.id]=t}
+    if(m.old)fillOld(m,j);
     teams={};
     for(const t of j.rosters||[]){
       const ps=(t.roster||[]).map(p=>({id:String(p.athlete?.id||''),pos:p.position?.abbreviation||'',n:p.jersey||'',who:p.athlete?.shortName||p.athlete?.displayName||'?',start:!!p.starter,in:sub(p.subbedIn)?into[p.athlete?.id]??'':null,out:sub(p.subbedOut)?off[p.athlete?.id]??'':null}));
@@ -705,7 +728,7 @@ function oldGame(e){
   const home=side('home'),away=side('away');
   if(!home||!away||isNaN(home.score)||isNaN(away.score))return null;
   const l=e.league?.slug||IDS[e.uid?.match(/l:(\d+)/)?.[1]];
-  return{id:String(e.id),date:new Date(e.date),comp:NAMES[l]||e.league?.shortName||'',home,away};
+  return{id:String(e.id),date:new Date(e.date),comp:NAMES[l]||e.league?.shortName||'',slug:l||'',code:s.name||'STATUS_FULL_TIME',home,away};
 }
 const joinGames=(...ls)=>[...new Map(ls.flat().filter(Boolean).map(g=>[g.id,g])).values()].sort((a,b)=>b.date-a.date);
 // Le partite di una squadra prima di una data: stagione in corso e, se non bastano, quelle precedenti.
@@ -719,6 +742,13 @@ async function pastGames(id,before){
   if(!ok)throw Error('nessun dato');
   return all.filter(g=>g.date<before);
 }
+// "Mostra altre": fino a 15 partite, chiedendo insieme anche le stagioni precedenti.
+const FEW=5,MANY=15,more=new Set(); // more: partita|squadra già allargate
+async function olderGames(id,before,have){
+  const y=before.getFullYear(),rs=await Promise.allSettled([y,y-1,y-2].map(s=>ask(`${API}all/teams/${id}/schedule?season=${s}`)));
+  if(rs.every(r=>r.status==='rejected'))throw Error('nessun dato');
+  return joinGames(have,...rs.map(r=>r.status==='fulfilled'?(r.value.events||[]).map(oldGame):[])).filter(g=>g.date<before);
+}
 const pastKey=(m,w)=>`g|${m[w].id}|${key(m.date)}`;
 const loadPast=m=>{for(const w of['home','away'])if(m[w].id)fact(pastKey(m,w),6e5,()=>pastGames(m[w].id,m.date))};
 const wait=t=>`<p class="none">${t}</p>`,LATE='Dati non arrivati. Premi di nuovo la scheda per riprovare.';
@@ -726,27 +756,33 @@ const result=(g,id)=>{const a=g.home.id===id?g.home:g.away,b=a===g.home?g.away:g
 const WORD={V:'Vinta',N:'Pareggiata',P:'Persa'};
 const pill=x=>`<i class="esito ${x}" role="img" aria-label="${WORD[x]}">${x}</i>`;
 const filters=(k,names)=>`<div class="fil" role="group" aria-label="Filtra le partite">${Object.entries(names).map(([v,n])=>`<button data-set="${k}" data-fil="${v}" aria-pressed="${fil[k]===v}"><span>${esc(n)}</span></button>`).join('')}</div>`;
+const past=new Map(); // partite vecchie mostrate negli elenchi
 function gameRow(g,id){
   const t=(x,w)=>`<span class="g ${w}${id&&x.id===id?' noi':''}">${crest(x)}<span>${esc(x.name)}</span></span>`,p=g.home.pens!=null&&g.away.pens!=null?`<small>rig. ${esc(g.home.pens)}-${esc(g.away.pens)}</small>`:'';
-  return`<li>${id?pill(result(g,id)):''}<span class="d">${g.date.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit',year:'2-digit'})}<small>${esc(g.comp)}</small></span>${t(g.home,'h')}<b>${g.home.score} - ${g.away.score}${p}</b>${t(g.away,'a')}</li>`;
+  past.set(g.id,g);
+  return`<li><button class="apri" data-gara="${esc(g.id)}" aria-label="Apri ${esc(g.home.name)} - ${esc(g.away.name)}"></button>${id?pill(result(g,id)):''}<span class="d">${g.date.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit',year:'2-digit'})}<small>${esc(g.comp)}</small></span>${t(g.home,'h')}<b>${g.home.score} - ${g.away.score}${p}</b>${t(g.away,'a')}</li>`;
 }
 function lastHTML(m){
   loadPast(m);
   return filters('ultime',{tutte:'Tutte',casa:'In casa',fuori:'Fuori casa'})+['home','away'].map(w=>{
     const f=facts.get(pastKey(m,w)),id=m[w].id,head=x=>`<h4 class="sq">${crest(m[w])}<span>${esc(m[w].name)}</span>${x||''}</h4>`;
     if(!f?.val)return head()+wait(!id?'Partite non disponibili.':f?.err?LATE:'Carico le partite…');
-    const gs=f.val.filter(g=>g.id!==m.id&&(fil.ultime==='tutte'||(g.home.id===id)===(fil.ultime==='casa'))).slice(0,fil.ultime==='tutte'?6:5);
-    if(!gs.length)return head()+wait('Nessuna partita trovata.');
-    return head(`<span class="forma">${gs.map(g=>pill(result(g,id))).join('')}</span>`)+`<ul class="gare">${gs.map(g=>gameRow(g,id)).join('')}</ul>`;
+    const wide15=more.has(m.id+'|'+w),deepKey=pastKey(m,w)+'|altre',pick=l=>l.filter(g=>g.id!==m.id&&(fil.ultime==='tutte'||(g.home.id===id)===(fil.ultime==='casa')));
+    let all=pick(facts.get(deepKey)?.val||f.val);
+    if(wide15&&all.length<MANY)fact(deepKey,6e5,()=>olderGames(id,m.date,f.val));
+    const deep=facts.get(deepKey),busy=wide15&&deep?.busy,gs=all.slice(0,wide15?MANY:FEW);
+    const btn=wide15||all.length>FEW||!deep?.val?`<button class="altre" data-piu="${w}" aria-expanded="${wide15}">${wide15?'Mostra meno':'Mostra altre'}</button>`:'';
+    const note=busy?'Carico le altre…':wide15&&deep?.err?LATE:wide15&&all.length<MANY?'Non ci sono altre partite.':'';
+    return head(gs.length?`<span class="forma">${gs.slice(0,FEW).map(g=>pill(result(g,id))).join('')}</span>`:'')+(gs.length?`<ul class="gare">${gs.map(g=>gameRow(g,id)).join('')}</ul>`:wait('Nessuna partita trovata.'))+(note?`<p class="nota">${note}</p>`:'')+btn;
   }).join('');
 }
 function h2hHTML(m){
   loadPast(m);
-  const l=lineups.get(m.id),h=m.home.id,a=m.away.id,past=['home','away'].map(w=>facts.get(pastKey(m,w)));
-  const all=joinGames(l?.series||[],...past.map(f=>f?.val||[])).filter(g=>g.id!==m.id&&g.date<m.date&&[g.home.id,g.away.id].includes(h)&&[g.home.id,g.away.id].includes(a));
+  const l=lineups.get(m.id),h=m.home.id,a=m.away.id,got=['home','away'].map(w=>facts.get(pastKey(m,w)));
+  const all=joinGames(l?.series||[],...got.map(f=>f?.val||[])).filter(g=>g.id!==m.id&&g.date<m.date&&[g.home.id,g.away.id].includes(h)&&[g.home.id,g.away.id].includes(a));
   // Nei precedenti ESPN scrive i nomi per esteso: qui valgono quelli della partita.
   for(const g of all)for(const w of['home','away'])g[w].name=g[w].id===h?m.home.name:m.away.name;
-  if(!all.length){const busy=!l||l.busy||past.some(f=>!f||f.busy);return wait(busy?'Carico i precedenti…':!l.series?LATE:'Nessun precedente trovato tra queste due squadre.')}
+  if(!all.length){const busy=!l||l.busy||got.some(f=>!f||f.busy);return wait(busy?'Carico i precedenti…':!l.series?LATE:'Nessun precedente trovato tra queste due squadre.')}
   const gs=all.filter(g=>fil.testa==='tutte'||g.home.id===(fil.testa==='casa'?h:a)),n=x=>gs.filter(g=>result(g,h)===x).length;
   return filters('testa',{tutte:'Tutte',casa:'In casa '+m.home.name,fuori:'In casa '+m.away.name})+
     `<div class="bilancio"><div><b>${n('V')}</b>${esc(m.home.name)}</div><div><b>${n('N')}</b>Pareggi</div><div><b>${n('P')}</b>${esc(m.away.name)}</div></div>`+
@@ -780,7 +816,7 @@ function tableHTML(m){
   if(!f.val.length)return wait('Questa competizione non ha una classifica.');
   const ours=[m.home.id,m.away.id],mine=f.val.filter(g=>g.rows.some(r=>ours.includes(r.id)));
   if(!mine.length)return wait('Queste squadre non sono nella classifica attuale.');
-  return mine.map(g=>{
+  return(m.old?'<p class="nota oggi">Classifica di oggi, non di quel giorno.</p>':'')+mine.map(g=>{
     const zs=new Map(g.rows.filter(r=>r.zone).map(r=>r.zone));
     return`${f.val.length>1?`<h4 class="sq"><span>${esc(g.name.replace(/^Group /,'Girone '))}</span></h4>`:''}<table class="tab"><thead><tr><th scope="col"><abbr title="Posizione">#</abbr></th><th scope="col">Squadra</th>${[['G','Giocate'],['V','Vinte'],['N','Pareggiate'],['P','Perse'],['Gol','Gol fatti e subiti'],['DR','Differenza reti'],['Pt','Punti']].map(([a,t])=>`<th scope="col"${a==='Gol'?' class="gol"':''}><abbr title="${t}">${a}</abbr></th>`).join('')}</tr></thead><tbody>${
       g.rows.map((r,i)=>`<tr${ours.includes(r.id)?' class="noi"':''}><td${r.zone?` style="box-shadow:inset 4px 0 ${r.zone[1]}"`:''}>${r.pos||i+1}</td><th scope="row"><span class="nm">${crest(r)}<span>${esc(r.name)}</span></span></th><td>${esc(r.g)}</td><td>${esc(r.v)}</td><td>${esc(r.n)}</td><td>${esc(r.p)}</td><td class="gol">${esc(r.f)}:${esc(r.s)}</td><td>${esc(r.dr)}</td><td><b>${esc(r.pt)}</b></td></tr>`).join('')}</tbody></table>${zs.size?`<p class="zone">${[...zs].map(([n,c])=>`<span><i style="background:${c}"></i>${esc(n)}</span>`).join('')}</p>`:''}`}).join('')+(key(m.date)<today()?'<p class="note oggi">È la classifica di oggi, non quella del giorno della partita.</p>':'');
@@ -796,22 +832,61 @@ function fitCard(){$('card').style.maxHeight=document.body.classList.contains('s
 // Chiude subito, senza aspettare l'avviso del browser: così si può premere al volo un'altra partita.
 function closeCard(){
   if(!open)return;
-  const a=tile(open),c=$('card');open=null;a?.classList.remove('sel');
+  const a=tile(root()),c=$('card');open=null;trail=[];a?.classList.remove('sel');
   keepPlace(a,()=>{if(c.open)c.close();document.body.classList.remove('side')});a?.focus({preventScroll:true});
 }
 addEventListener('scroll',fitCard,{passive:true});addEventListener('resize',fitCard);
 wide.addEventListener('change',()=>{if(!open)return;$('card').close();document.body.classList.remove('side');fitCard();showCard(open)});
-const find=id=>[...data.values()].flat().find(m=>m.id===id);
+const inList=id=>[...data.values()].flat().find(m=>m.id===id);
+// Partite vecchie aperte da "Ultime partite" e "Testa a testa": trail ricorda da dove si è partiti.
+const older=new Map();let trail=[],moving=false;
+const root=()=>trail[0]?.id||open;
+const find=id=>moving||(trail.length&&id===open&&inList(root()))?older.get(id)||inList(id):trail.length&&id===open?undefined:inList(id);
+function openOld(id){
+  const g=past.get(id);if(!g||id===open)return;
+  if(!older.has(id)&&!inList(id)){
+    const s=t=>({...t,events:[],win:false}),k=g.slug||'?';NAMES[k]??=g.comp||'Altra competizione';lineups.delete(id);
+    older.set(id,{id,old:true,comp:k,date:g.date,state:'post',code:g.code,clock:'',home:s(g.home),away:s(g.away)});
+  }
+  trail.push({id:open,tab,fil:{...fil},top:$('card').scrollTop});
+  tab='partita';moving=true;showCard(id);moving=false;$('indietro')?.focus({preventScroll:true});
+}
+function goBack(){
+  const p=trail.pop();if(!p)return;
+  tab=p.tab;fil=p.fil;moving=true;showCard(p.id);moving=false;$('card').scrollTop=p.top;$('shut').focus({preventScroll:true});
+}
+const backButton=()=>{const p=trail.at(-1),b=p&&(older.get(p.id)||inList(p.id));return b?`<button id="indietro">‹ <span>${esc(b.home.name)} - ${esc(b.away.name)}</span></button>`:''};
+// Completa una partita vecchia con marcatori, cartellini e dati certi del suo tabellino.
+function fillOld(m,j){
+  const c=j.header?.competitions?.[0];if(!c)return;
+  const l=j.header.league?.slug,names=new Map((j.rosters||[]).flatMap(t=>t.roster||[]).map(p=>[String(p.athlete?.id),p.athlete?.shortName||p.athlete?.displayName]));
+  if(l){m.comp=l;NAMES[l]??=j.header.league.name||'Altra competizione'}
+  if(c.date)m.date=new Date(c.date);if(c.status?.type?.name)m.code=c.status.type.name;
+  for(const w of['home','away']){
+    const t=m[w],x=(c.competitors||[]).find(x=>x.homeAway===w),mine=d=>!d.shootout&&String(d.team?.id)===t.id;
+    if(x?.score!=null&&x.score!=='')t.score=Number(x.score);if(x?.shootoutScore!=null)t.pens=x.shootoutScore;
+    const ev=(d,kind,end)=>{const a=d.participants?.[0]?.athlete,pid=String(a?.id||'');return{kind,at:d.clock?.value||0,min:d.clock?.displayValue||'',pid:d.ownGoal?null:pid,who:(names.get(pid)||a?.shortName||a?.displayName||'Giocatore non indicato')+end}};
+    t.events=[...(c.details||[]).filter(d=>d.scoringPlay&&mine(d)).map(d=>ev(d,'goal',d.ownGoal?' (aut.)':d.penaltyKick?' (rig.)':'')),
+      ...(j.keyEvents||[]).filter(d=>/card/.test(d.type?.type||'')&&mine(d)).map(d=>ev(d,/red/.test(d.type.type)?'red':'yellow',''))].sort((a,b)=>a.at-b.at);
+  }
+}
+function noEvents(m){
+  if(m.state==='pre')return'La partita non è ancora iniziata.';
+  if(m.old){const l=lineups.get(m.id);if(!l||l.busy)return'Carico marcatori e cartellini…';if(!l.teams)return'Dati non arrivati. Torna indietro e riapri la partita per riprovare.';if(m.home.score+m.away.score)return'ESPN non ha i marcatori di questa partita.'}
+  return'Nessun gol o cartellino segnalato.';
+}
 function showCard(id,byKey){
+  if(id!==open&&!moving)trail=[];
   const m=find(id);if(!m)return;
   const c=$('card'),y=open===id?c.scrollTop:0,had=document.activeElement,d=had?.dataset||{};
-  const back=!c.contains(had)?'':had.id==='shut'?'#shut':d.tab?`[data-tab="${d.tab}"]`:d.fil?`[data-set="${d.set}"][data-fil="${d.fil}"]`:'';
+  const back=!c.contains(had)?'':had.id==='shut'?'#shut':d.tab?`[data-tab="${d.tab}"]`:d.fil?`[data-set="${d.set}"][data-fil="${d.fil}"]`:d.piu?`[data-piu="${d.piu}"]`:'';
   if(!open)tab='partita';
-  open=id;morph(c,cardHTML(m));requestAnimationFrame(fitNames);
+  open=id;morph(c,'<div class="barra" aria-hidden="true"><i></i></div>'+cardHTML(m));requestAnimationFrame(fitNames);
   for(const a of document.querySelectorAll('.match.sel'))a.classList.remove('sel');
-  tile(id)?.classList.add('sel');
+  tile(root())?.classList.add('sel');
   if(!c.open){
-    if(wide.matches){keepPlace(tile(id),()=>{document.body.classList.add('side');c.show()});if(!byKey&&$('main').contains(had))had.focus({preventScroll:true})}
+    requestAnimationFrame(()=>showBar(1500));
+    if(wide.matches){keepPlace(tile(root()),()=>{document.body.classList.add('side');c.show()});if(!byKey&&$('main').contains(had))had.focus({preventScroll:true})}
     else c.showModal();
   }
   if(back)c.querySelector(back)?.focus({preventScroll:true});
@@ -857,6 +932,34 @@ function fitNames(){
   }
 }
 document.fonts?.ready.then(()=>{if(open)fitNames()});addEventListener('resize',()=>{if(open)fitNames()});
+
+// Barra di scorrimento dentro il banner: compare mentre si scorre (o col mouse sul bordo destro) e poi sparisce.
+let barOff=0,grab=null;
+function showBar(ms=900){
+  const c=$('card'),H=c.clientHeight,T=c.scrollHeight,room=H-16,h=Math.max(36,room*H/T);
+  c.style.setProperty('--barra-h',h+'px');c.style.setProperty('--barra-y',8+(T>H?c.scrollTop/(T-H)*(room-h):0)+'px');
+  c.classList.toggle('scorre',T>H+1);clearTimeout(barOff);
+  if(!grab)barOff=setTimeout(()=>c.classList.remove('scorre'),ms);
+}
+{
+  const c=$('card'),edge=e=>c.getBoundingClientRect().right-e.clientX<22;
+  c.addEventListener('scroll',()=>showBar(),{passive:true});
+  c.addEventListener('pointermove',e=>{
+    if(grab){const H=c.clientHeight,T=c.scrollHeight,room=H-16;c.scrollTop=grab.top+(e.clientY-grab.y)*(T-H)/(room-Math.max(36,room*H/T))}
+    else if(e.pointerType==='mouse'&&edge(e))showBar();
+  });
+  c.addEventListener('pointerdown',e=>{if(e.button||!e.target.closest('.barra i'))return;e.preventDefault();grab={y:e.clientY,top:c.scrollTop};e.target.setPointerCapture(e.pointerId);showBar()});
+  const drop=()=>{if(grab){grab=null;showBar()}};
+  c.addEventListener('pointerup',drop);c.addEventListener('pointercancel',drop);c.addEventListener('lostpointercapture',drop);
+}
+
+// Allarga o richiude l'elenco; quando si richiude il pulsante resta sotto il dito.
+function toggleMore(b){
+  const c=$('card'),w=b.dataset.piu,k=open+'|'+w,y=b.getBoundingClientRect().top,less=more.delete(k);
+  if(!less)more.add(k);
+  showCard(open);
+  const n=c.querySelector('[data-piu="'+w+'"]');if(less&&n)c.scrollTop+=n.getBoundingClientRect().top-y;
+}
 function matchHTML(m){
   const g=goals.get(m.id),fresh=g?.until>Date.now();
   const row=(t,w)=>`<div class="team${t.win?' win':''}${fresh&&g[w]?' scorer':''}">${crest(t)}<span>${esc(t.name)}</span></div>
@@ -937,8 +1040,8 @@ async function load(fresh){
   const id=++run,k=current(),list=slugs();
   if(k!==loadedDay)fresh=true;
   if(fresh){data=new Map();failed=[];lastOk=null;loadedDay=k;render()}
-  // I campionati con partite da finire si richiedono sempre, gli altri un po' meno spesso.
-  const ask=list.filter(s=>!data.has(s)||data.get(s).some(m=>m.state!=='post')||Date.now()-(askedAt.get(s)||0)>SLOW-3000);
+  // I campionati con partite in corso (o al fischio d'inizio) si richiedono sempre, gli altri un po' meno spesso.
+  const ask=list.filter(s=>!data.has(s)||data.get(s).some(m=>m.state==='in'||soon(m))||Date.now()-(askedAt.get(s)||0)>SLOW-3000);
   const res=await Promise.allSettled(ask.map(s=>fetchLeague(s,k)));
   if(id!==run)return;
   const news=[];failed=[];
@@ -949,10 +1052,12 @@ async function load(fresh){
   schedule();
 }
 
+const soon=m=>m.state==='pre'&&Math.abs(m.date-Date.now())<15*60000;
+// Partite in corso: ogni 10 secondi. Se ESPN dà errore si rallenta a 20 finché non risponde di nuovo.
 function schedule(){
   const now=Date.now(),ms=[...data.values()].flat();
-  const hot=failed.length||ms.some(m=>m.state==='in'||(m.state==='pre'&&Math.abs(m.date-now)<15*60000));
-  due=now+(document.hidden?IDLE:hot?FAST:SLOW);
+  const every=failed.length?FAST:ms.some(m=>m.state==='in')?LIVE:ms.some(soon)?FAST:SLOW;
+  due=now+(document.hidden?IDLE:every);
 }
 
 function go(k){day=k===today()?null:k;load(true)}
@@ -996,6 +1101,8 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('menu')
 $('main').onclick=e=>{const k=e.target.dataset.go;if(k)return go(k);const f=e.target.closest('[data-fold]');if(f)return setClosed([f.dataset.fold],!closed.has(f.dataset.fold));const al=e.target.closest('[data-all]');if(al)return setClosed([...document.querySelectorAll('.fold')].map(x=>x.dataset.fold),al.dataset.all==='shut');const a=e.target.closest('.match');if(a)showCard(a.dataset.id)};
 $('main').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.match')){e.preventDefault();showCard(e.target.dataset.id,true)}};
 $('card').onclick=e=>{
+  const o=e.target.closest('[data-gara]');if(o)return openOld(o.dataset.gara);if(e.target.closest('#indietro'))return goBack();
+  const p=e.target.closest('[data-piu]');if(p)return toggleMore(p);
   const b=e.target.closest('[data-tab],[data-fil]');
   if(b){if(b.dataset.tab){tab=b.dataset.tab;for(const [k,f] of facts)if(f.err)facts.delete(k);$('card').scrollTop=0}else fil[b.dataset.set]=b.dataset.fil;return showCard(open)}
   if(e.target===$('card')||e.target.id==='shut')closeCard()};
@@ -1011,7 +1118,7 @@ function tick(){
   $('clock').innerHTML=`<b>${new Date().toLocaleTimeString('it-IT')}</b>${lastOk?` · aggiornato ${s<3?'adesso':s<100?s+' s fa':Math.round(s/60)+' min fa'}`:''}`;
 }
 tick();setInterval(tick,1000);
-setInterval(()=>{if(Date.now()>=due)load()},2000);
+setInterval(()=>{if(Date.now()>=due)load()},1000);
 // Appena si torna sulla pagina, o torna la rete, i dati sono subito freschi.
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
