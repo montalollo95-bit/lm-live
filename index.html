@@ -1145,6 +1145,13 @@ const pri=s=>{const i=mine.order.indexOf(s);return i<0?1e6:i};
 const byPri=(a,b)=>pri(a)-pri(b)||mainAt(a)-mainAt(b)||byLand(a,b);
 // Tutti i campionati conosciuti, anche quelli che oggi non giocano: così uno spostamento vale ogni giorno.
 const fullOrder=()=>[...new Set([...Object.keys(PLACE),...MAIN,...mine.order,...mine.leagues,...[...data.values()].flat().map(m=>m.comp)])].filter(s=>NAMES[s]).sort(byPri);
+// Ordine di "Tutto il mondo": di partenza i campionati di un Paese sono vicini, poi ognuno si sposta da solo. Si salva con "w:" davanti.
+const worldOrder=()=>{
+  const f=fullOrder(),out=[...new Set(mine.order.filter(x=>x.startsWith('w:')).map(x=>x.slice(2)))].filter(s=>NAMES[s]);
+  if(!out.length)return[...Map.groupBy(f,land).values()].flat();
+  for(const s of f)if(!out.includes(s)){let i=out.length;while(i&&land(out[i-1])!==land(s))i--;out.splice(i||out.length,0,s)}
+  return out;
+};
 const isFav=m=>mine.leagues.includes(m.comp)||!!mine.teams[m.home.id]||!!mine.teams[m.away.id];
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9Z"/></svg>';
 const star=s=>`<button class="star" data-star="${esc(s)}" aria-pressed="${mine.leagues.includes(s)}" aria-label="Preferito: ${esc(NAMES[s])}">${STAR}</button>`;
@@ -1169,9 +1176,8 @@ const inFav=()=>view==='fav';
 function orderList(){
   if(inFav())return[...mine.leagues].sort(byPri);
   if(league==='main')return[...MAIN].sort(byPri);
-  const l=[...new Set([...extra,...[...data.values()].flat().map(m=>m.comp)])],lands=new Map(fullOrder().map(s=>[land(s),0]));
-  for(const s of l.sort(byPri))lands.get(land(s))?lands.get(land(s)).push(s):lands.set(land(s),[s]);
-  return[...lands.values()].filter(Boolean).flat(); // i campionati dello stesso Paese stanno insieme, come nella pagina
+  const w=worldOrder(),at=s=>{const i=w.indexOf(s);return i<0?1e6:i};
+  return[...new Set([...extra,...[...data.values()].flat().map(m=>m.comp)])].sort((a,b)=>at(a)-at(b));
 }
 const extra=new Set(); // aggiunti dal menù della finestra anche se oggi non giocano
 let shown=[];
@@ -1185,13 +1191,10 @@ function drawOrder(){
   $('ordina').scrollTop=y;
 }
 function setOrder(l){mine.order=l;save();drawOrder();render()}
-// Sposta s accanto a near (prima, oppure dopo). In "Tutto il mondo", tra Paesi diversi si sposta il Paese intero.
+// Sposta solo s accanto a near (prima, oppure dopo): nessun altro campionato cambia posto, nemmeno quelli dello stesso Paese.
 function moveNear(s,near,before){
-  const f=fullOrder(),put=(l,x,n,b)=>{l=l.filter(y=>!x.includes(y));l.splice(l.indexOf(n)+(b?0:1),0,...x);return l};
-  if(inFav()||league==='main')return put(f,[s],near,before);
-  const A=f.filter(x=>land(x)===land(s)),B=f.filter(x=>land(x)===land(near));
-  if(land(s)===land(near)){const q=put(A,[s],near,before);return f.map(x=>land(x)===land(s)?q.shift():x)}
-  return before?put(f,[A[0]],B[0],true):put(f,A.filter(x=>f.indexOf(x)<f.indexOf(B[0])),B[0],false);
+  const put=l=>{if(!near||near===s||!l.includes(near))return l;l=l.filter(x=>x!==s);l.splice(l.indexOf(near)+(before?0:1),0,s);return l};
+  return[...put(fullOrder()),...put(worldOrder()).map(x=>'w:'+x)];
 }
 // ---- Lettura degli screen: avviene tutta sul dispositivo, l'immagine non viene inviata a nessuno ----
 let ocr=null,reading='';
@@ -1413,8 +1416,8 @@ function wireMine(){
   addEventListener('dragover',e=>{if(view==='sel')e.preventDefault()});addEventListener('drop',e=>{if(view==='sel'){e.preventDefault();takeImages(e.dataTransfer.files)}});
   const o=$('ordina'),m=$('modifica');
   for(const x of[o,m])x.addEventListener('click',e=>{if(e.target===x||e.target.closest('[data-chiudi]'))x.close()});
-  o.addEventListener('click',e=>{const d=e.target.closest('button')?.dataset||{},l=[...shown],mv=(i,j)=>{const s=l[i];setOrder(moveNear(s,l[j],j<i));const li=[...o.querySelectorAll('ol li')].find(x=>x.dataset.s===s);li?.scrollIntoView({block:'nearest'});li?.querySelector(j<i?'[data-su]:enabled,[data-giu]':'[data-giu]:enabled,[data-su]')?.focus()};if(d.su)mv(+d.su,d.su-1);else if(d.giu)mv(+d.giu,+d.giu+1);else if(d.cima){const s=l[d.cima];mv(+d.cima,0);if(!inFav()&&league!=='main'){const f=shown.find(x=>land(x)===land(s));if(f!==s)setOrder(moveNear(s,f,true))}}else if(d.via){mine.leagues=mine.leagues.filter(s=>s!==l[d.via]);save();drawOrder();render()}else if('azzera'in d){mine.order=[];save();drawOrder();render()}});
-  o.addEventListener('change',e=>{const v=e.target.matches('select')&&e.target.value;if(!v)return;if(inFav()){mine.leagues=[...mine.leagues,v];save();drawOrder();render()}else{const near=orderList()[0];extra.add(v);setOrder(near&&near!==v?moveNear(v,near,true):fullOrder());o.querySelector('ol').scrollIntoView({block:'nearest'})}});
+  o.addEventListener('click',e=>{const d=e.target.closest('button')?.dataset||{},l=[...shown],mv=(i,j)=>{const s=l[i];setOrder(moveNear(s,l[j],j<i));const li=[...o.querySelectorAll('ol li')].find(x=>x.dataset.s===s);li?.scrollIntoView({block:'nearest'});li?.querySelector(j<i?'[data-su]:enabled,[data-giu]':'[data-giu]:enabled,[data-su]')?.focus()};if(d.su)mv(+d.su,d.su-1);else if(d.giu)mv(+d.giu,+d.giu+1);else if(d.cima)mv(+d.cima,0);else if(d.via){mine.leagues=mine.leagues.filter(s=>s!==l[d.via]);save();drawOrder();render()}else if('azzera'in d){mine.order=[];save();drawOrder();render()}});
+  o.addEventListener('change',e=>{const v=e.target.matches('select')&&e.target.value;if(!v)return;if(inFav()){mine.leagues=[...mine.leagues,v];save();drawOrder();render()}else{const near=orderList()[0];extra.add(v);setOrder(moveNear(v,near,true));o.querySelector('ol').scrollIntoView({block:'nearest'})}});
   o.addEventListener('pointerdown',e=>{
     const h=e.target.closest('.presa'),li=h?.closest('li');if(!li)return;e.preventDefault();h.setPointerCapture(e.pointerId);li.classList.add('mossa');
     const mv=e=>{const b=o.getBoundingClientRect();if(e.clientY>b.bottom-50)o.scrollTop+=14;else if(e.clientY<b.top+50)o.scrollTop-=14;const t=[...li.parentNode.children].find(x=>x!==li&&e.clientY>x.getBoundingClientRect().top&&e.clientY<x.getBoundingClientRect().bottom);if(t)t.getBoundingClientRect().top<li.getBoundingClientRect().top?t.before(li):t.after(li)};
@@ -1465,7 +1468,7 @@ function cleanMine(o){
   const slips=(o.s||[]).slice(0,300).map(s=>({id:code(s.id)||uid(),name:txt(s.name,40)||'Schedina',shut:!!s.shut,picks:(s.picks||[]).slice(0,60).map(p=>({uid:code(p.uid)||uid(),text:txt(p.text),market:txt(p.market),odd:Number(p.odd)||null,home:txt(p.home),away:txt(p.away),k:/^\d{4}-\d\d-\d\d$/.test(p.k)?p.k:'',id:code(p.id),m:null,manual:['si','no','nulla'].includes(p.manual)?p.manual:undefined}))}));
   const leagues=(o.l||[]).filter(s=>Object.hasOwn(NAMES,s)),teams=Object.fromEntries(Object.entries(o.t||{}).slice(0,500).map(([k,v])=>[code(k),txt(v)]));
   const mt=Object.fromEntries(Object.entries(o.mt||{}).filter(([k,v])=>/^(l|o|[ts]:[\w-]+)$/.test(k)&&Number.isFinite(v)).slice(0,5000));
-  const order=(Array.isArray(o.o)?o.o:[]).filter(s=>Object.hasOwn(NAMES,s));
+  const order=(Array.isArray(o.o)?o.o:[]).filter(s=>typeof s==='string'&&Object.hasOwn(NAMES,s.replace(/^w:/,'')));
   return{slips,leagues,order,teams,mt};
 }
 // Dal link aperto nel browser, oppure incollato nella finestra Sincronizza.
@@ -1651,15 +1654,15 @@ function render(){
   const now=all.filter(m=>m.state==='in'),rest=only?[]:all.filter(m=>m.state!=='in');
   total=all.length;live=now.length;
   // Divide le partite per competizione: Paesi in ordine alfabetico, poi per importanza ("Campionati principali" tiene il suo ordine).
-  const where=new Map();fullOrder().forEach((s,i)=>{if(!where.has(land(s)))where.set(land(s),i)}); // il Paese resta al suo posto anche se il campionato principale oggi non gioca
-  const split=ms=>[...Map.groupBy(ms,m=>m.comp)].sort(([a],[b])=>(view==='tutte'&&league!=='main'?where.get(land(a))-where.get(land(b)):0)||byPri(a,b));
+  const where=new Map(worldOrder().map((s,i)=>[s,i]));
+  const split=ms=>[...Map.groupBy(ms,m=>m.comp)].sort(([a],[b])=>(view==='tutte'&&league!=='main'?where.get(a)-where.get(b):0)||byPri(a,b));
   const grid=ms=>`<div class="grid">${ms.map(matchHTML).join('')}</div>`;
   if(live)html+=`<section id="live"><div class="wrap"><h2><span>Live</span> <small>${live===1?'1 partita':live+' partite'}</small></h2>${split(now).map(([s,ms])=>`<h3>${logo(s)}${esc(land(s))} › ${esc(NAMES[s])}</h3>${grid(ms)}`).join('')}</div></section>`;
   html+='<div class="wrap rest">'+warn;const ordBtn='<button data-ordina>Ordina i campionati</button>';if(view==='tutte'&&(league==='main'||league==='all')&&data.size)html+=`<div class="barraSel comandi">${ordBtn}${league==='all'?'<!--paesi-->':''}</div>`;
   if(view==='fav')html+=favHTML(rest,grid);else if(league==='all'){
-    const lands=[...Map.groupBy(split(rest),([s])=>land(s))],shut=lands.every(([p])=>closed.has(p));
+    const lands=[];for(const x of split(rest)){const p=land(x[0]),z=lands.at(-1);if(z?.[0]===p)z[1].push(x);else lands.push([p,[x],lands.some(y=>y[0]===p)?p+'·'+x[0]:p])}const shut=lands.every(([,,q])=>closed.has(q));
     if(lands.length>1)html=html.replace('<!--paesi-->',`<button class="all" data-all="${shut?'open':'shut'}">${shut?'Apri tutti i Paesi':'Chiudi tutti i Paesi'}</button>`);
-    for(const [p,cs] of lands){const off=closed.has(p);html+=`<section${off?' class="shutdown"':''}><h2><button class="fold" data-fold="${esc(p)}" aria-expanded="${!off}">${esc(p)}<small>${cs.reduce((n,[,ms])=>n+ms.length,0)}</small><span class="chev"></span></button></h2>${off?'':cs.map(([s,ms])=>`<h3>${logo(s)}${esc(NAMES[s])}${star(s)}</h3>${grid(ms)}`).join('')}</section>`}
+    for(const [p,cs,q] of lands){const off=closed.has(q);html+=`<section${off?' class="shutdown"':''}><h2><button class="fold" data-fold="${esc(q)}" aria-expanded="${!off}">${esc(p)}<small>${cs.reduce((n,[,ms])=>n+ms.length,0)}</small><span class="chev"></span></button></h2>${off?'':cs.map(([s,ms])=>`<h3>${logo(s)}${esc(NAMES[s])}${star(s)}</h3>${grid(ms)}`).join('')}</section>`}
   }else for(const [s,ms] of split(rest))html+=`<section><h2>${logo(s)}${esc(NAMES[s])}<small>${esc(land(s))}</small>${star(s)}</h2>${grid(ms)}</section>`;
   if(!data.size&&!failed.length)html='<div class="wrap"><div class="msg"><p>Carico le partite…</p></div>';
   else if(data.size&&only&&!live)html+='<div class="msg"><p>Nessuna partita in corso in questo momento.</p></div>';
@@ -1780,7 +1783,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
-const VERS=1798485233;
+const VERS=1798485512;
 {
   let nuova=0,tocco=Date.now(),foto=0,visto=0;
   const libera=()=>!document.hidden&&day===null&&Date.now()>foto&&$('menu').hidden&&!document.querySelector('dialog[open],:popover-open')&&!document.activeElement?.matches('input,textarea,select');
