@@ -1904,14 +1904,25 @@ function prApri(){
     <input type="search" placeholder="Cerca squadra o campionato" aria-label="Cerca squadra o campionato" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><div class="elenco"></div>`;
   prLista();$('preferiti').showModal();$('preferiti').scrollTop=0;
 }
+// Nella ricerca ESPN il campionato può essere quello di anni fa: si controlla che la squadra sia davvero nell'elenco di quest'anno, altrimenti si guarda la prossima partita.
+const prElenchi=new Map(),prCamp=new Map(),NAZ=/^[a-z]{3}\.\d+$/,dovE=s=>NAMES[s]?[NAMES[s],land(s)].filter(Boolean).join(' · '):'';
+async function prCampionato(id,s){
+  if(!NAZ.test(s))return dovE(s);
+  if(!prElenchi.has(s)){const p=ask(`${API}${s}/teams?limit=200`).then(j=>new Set(j.sports[0].leagues[0].teams.map(t=>t.team.id)));prElenchi.set(s,p);p.catch(()=>prElenchi.delete(s))}
+  const l=await prElenchi.get(s);if(!l.size||l.has(id))return dovE(s);
+  const v=(await ask(`${API}all/teams/${id}`)).team?.nextEvent?.[0]?.league?.slug;
+  return NAZ.test(v||'')&&NAMES[v]?dovE(v):(land(s)||'')+' · campionato non presente su ESPN';
+}
 // I nomi italiani (Bayern Monaco, Siviglia) si cercano anche come li scrive ESPN.
 async function prCerca(q){
   const giro=++prGiro,una=async x=>{if(!prCache.has(x)){const j=await ask(CERCA+encodeURIComponent(x));prCache.set(x,(j.items||[]).filter(t=>/^\d+$/.test(t.id)&&t.type==='team'))}return prCache.get(x)};
   const en=q.split(' ').map(t=>ALIAS[t]||t).join(' '),got=await Promise.allSettled([...new Set([en,q])].map(una));
   if(giro!==prGiro)return;
-  const l=[...new Map(got.flatMap(g=>g.value||[]).map(t=>[t.id,{id:t.id,name:t.displayName,dove:[NAMES[t.defaultLeagueSlug],PLACE[t.defaultLeagueSlug]&&land(t.defaultLeagueSlug)].filter(Boolean).join(' · ')}])).values()].slice(0,15);
+  const l=[...new Map(got.flatMap(g=>g.value||[]).map(t=>[t.id,{id:t.id,name:t.displayName,s:t.defaultLeagueSlug,dove:prCamp.get(t.id)??(NAZ.test(t.defaultLeagueSlug)?PLACE[t.defaultLeagueSlug]&&land(t.defaultLeagueSlug)||'':dovE(t.defaultLeagueSlug))}])).values()].slice(0,15);
   for(const t of l)prNomi.set(t.id,t.name);
   prTrovate={q,l,err:got.every(g=>g.status==='rejected')};if($('preferiti').open)prLista();
+  await Promise.allSettled(l.filter(t=>!prCamp.has(t.id)&&NAZ.test(t.s)).map(async t=>{t.dove=await prCampionato(t.id,t.s);prCamp.set(t.id,t.dove)}));
+  if(giro===prGiro&&$('preferiti').open)prLista();
 }
 {
   const d=$('preferiti');
@@ -2158,7 +2169,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
-const VERS=1798498640;
+const VERS=1798498881;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.
