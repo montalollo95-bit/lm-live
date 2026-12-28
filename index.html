@@ -601,6 +601,12 @@ body:not(.tasti) :focus-visible:not(input,textarea,select){outline:none!importan
 @media(max-width:560px){header .wrap{padding-inline:8px}.top{padding-left:6px}#card,.finestra{width:calc(100vw - 32px);max-width:none}.barraSel button{flex:1 1 auto}}
 @media(hover:none){#viste button:not([aria-current=true]):hover{background:none}.altre:hover{background:var(--tile);color:var(--blue)}.giorni button:not([aria-current],[aria-pressed=true]):hover,.apri:hover{background:none}.match:hover{transform:none}}
 @media(max-width:560px){.gare .d{flex-basis:60px}.gare .d small{font-stretch:75%;font-size:9.5px;letter-spacing:-.01em}}
+/* Al gol il punteggio resta fermo: stessa misura, pallone fuori dalla sua casella, GOAL dopo il pallone */
+.match.rete .score,.match.rete .score.scorer{position:relative;margin:0;font-size:18px}
+.match.rete .score .ball{position:absolute;top:50%;right:100%;left:auto;margin:0!important;translate:0 -50%}
+.match.rete>:nth-child(5) .ball{right:auto;left:100%}
+.match.rete .gol{margin:0 24px 0 auto}.match.rete>:nth-child(4) .gol{margin:0 auto 0 24px}
+@media(max-width:560px){.match.rete .score,.match.rete .score.scorer{font-size:14px}.match.rete .gol{margin-right:15px}.match.rete>:nth-child(4) .gol{margin-left:15px}}
 </style>
 </head>
 <body>
