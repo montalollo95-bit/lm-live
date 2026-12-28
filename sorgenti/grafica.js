@@ -236,5 +236,7 @@ r("function matchHTML(m){",fs.readFileSync(D+'flashpref.js','utf8')+"function ma
 r("view==='fav'?['all']:","view==='fav'?['all',...(flServe()?['flfav@'+current()]:[])]:");
 r("async function fetchLeague(slug,k){\n","async function fetchLeague(slug,k){\n  if(slug.startsWith('flfav@'))return flPreferite(slug.slice(6));\n");
 r("mt:o.mt||{}};for(const s of mine.slips)","mt:o.mt||{}};mine.leagues.forEach(flLega);for(const s of mine.slips)");
+// Stella sulla singola partita.
+r("aria-label=\"Chiudi\">×</button>${backButton()}<p class=\"lega\">","aria-label=\"Chiudi\">×</button>${trail.length||m.old?backButton():starGame(m)}<p class=\"lega\">");
 fs.writeFileSync('index.html',s);
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');

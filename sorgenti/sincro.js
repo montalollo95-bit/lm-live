@@ -4,7 +4,7 @@ let sy={key:'',gist:'',ok:0,err:'',busy:false,again:false},last=null,pushT;
 try{sy.key=localStorage.getItem('chiave')||'';sy.gist=localStorage.getItem('gist')||''}catch{}
 const bare=s=>({id:s.id,name:s.name,picks:s.picks.map(p=>({uid:p.uid,text:p.text,market:p.market,odd:p.odd,home:p.home,away:p.away,k:p.k,id:p.id,manual:p.manual||''}))});
 // Ogni cosa ha la sua voce e l'ora dell'ultima modifica: vince la più recente, e anche le cancellazioni passano.
-const flat=o=>new Map([['l',JSON.stringify(o.leagues)],['o',JSON.stringify(o.order)],...Object.entries(o.teams).map(([k,n])=>['t:'+k,n]),...o.slips.map(s=>['s:'+s.id,JSON.stringify(bare(s))])]);
+const flat=o=>new Map([['l',JSON.stringify(o.leagues)],['o',JSON.stringify(o.order)],...Object.entries(o.teams).map(([k,n])=>['t:'+k,n]),...Object.entries(o.games||{}).map(([k,n])=>['g:'+k,n]),...o.slips.map(s=>['s:'+s.id,JSON.stringify(bare(s))])]);
 const has=(f,k)=>k==='l'||k==='o'?f.get(k)!=='[]':f.has(k);
 function stamp(){
   const f=flat(mine);let ch=false;mine.mt??={};
@@ -20,6 +20,7 @@ function mergeMine(far,first){
     if(R.get(k)===L.get(k)){if(r)b[k]=r;continue}
     got=true;b[k]=r;
     if(k==='l')mine.leagues=far.leagues;else if(k==='o')mine.order=far.order;
+    else if(k[0]==='g'){const g=k.slice(2);if(R.has(k))mine.games[g]=far.games[g];else delete mine.games[g]}
     else if(k[0]==='t'){const t=k.slice(2);if(R.has(k))mine.teams[t]=far.teams[t];else delete mine.teams[t]}
     else{
       const id=k.slice(2),old=mine.slips.find(s=>s.id===id),s=far.slips.find(s=>s.id===id);mine.slips=mine.slips.filter(s=>s.id!==id);
@@ -35,7 +36,7 @@ async function gh(path,method='GET',body){
   if(r.ok)return r.json();
   const e=new GhError('GitHub '+r.status);e.code=r.status===403&&r.headers.get('x-ratelimit-remaining')==='0'?429:r.status;throw e;
 }
-const cloud=()=>JSON.stringify({v:1,l:mine.leagues,o:mine.order,t:mine.teams,s:mine.slips.map(bare),mt:mine.mt||{}});
+const cloud=()=>JSON.stringify({v:1,l:mine.leagues,o:mine.order,t:mine.teams,g:mine.games,s:mine.slips.map(bare),mt:mine.mt||{}});
 const setGist=id=>{sy.gist=id;try{id?localStorage.setItem('gist',id):localStorage.removeItem('gist')}catch{}};
 async function syncNow(){
   if(!sy.key)return;if(sy.busy){sy.again=true;return}

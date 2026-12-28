@@ -1,7 +1,7 @@
 // ---- Rotella dei Preferiti: squadre e campionati insieme, con una sola ricerca ----
 const CERCA='https://site.web.api.espn.com/apis/common/v3/search?type=team&sport=soccer&limit=12&query=';
 const ROTELLA='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.6-1.5L14 2.5h-4L9.6 5A7.6 7.6 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 2.6-1.5l2.4 1 2-3.4Z"/></svg>';
-const mia=m=>!!(m.mia||mine.teams[m.home.id]||mine.teams[m.away.id]);
+const mia=m=>!!(m.mia||mine.games[m.id]||mine.teams[m.home.id]||mine.teams[m.away.id]);
 const prCache=new Map(),prNomi=new Map();let prQ='',prTrovate=null,prGiro=0,prTimer=0;
 const prStemma=(id,nome)=>id.startsWith('fl-')?crest({name:nome}):crest({logo:`https://a.espncdn.com/i/teamlogos/soccer/500/${encodeURIComponent(id)}.png`});
 const prRiga=(tipo,id,nome,sotto,img,on)=>`<li data-pr="${tipo}" data-id="${esc(id)}">${img}<span class="n">${esc(nome)}${sotto?`<small>${esc(sotto)}</small>`:''}</span><button type="button" class="stella" aria-pressed="${on}" aria-label="${on?'Togli':'Aggiungi'} ${esc(nome)}">${STAR}</button></li>`;
@@ -12,7 +12,7 @@ function prLista(){
   const q=plain(prQ);let h;
   if(q.length<2){
     const sq=Object.entries(mine.teams).sort((a,b)=>a[1].localeCompare(b[1])),le=[...mine.leagues].filter(s=>NAMES[s]).sort(byPri);
-    h=prGruppo('Le mie squadre',sq.map(([id,n])=>prSquadra(id,n,flNomeSq(n)?.terra)),'Nessuna. Scrivi un nome qui sopra per aggiungerla.')
+    h=prGruppo('Le mie partite',Object.entries(mine.games).sort((a,b)=>a[1]<b[1]?-1:1).map(([id,v])=>prRiga('g',id,v.slice(11),short(v.slice(0,10)),'',true)))+prGruppo('Le mie squadre',sq.map(([id,n])=>prSquadra(id,n,flNomeSq(n)?.terra)),'Nessuna. Scrivi un nome qui sopra per aggiungerla.')
       +prGruppo('I miei campionati',le.map(prLega),'Nessuno.')+(le.length>1?'<div class="barraSel"><button type="button" data-prordina>Ordina i campionati</button></div>':'')
       +prGruppo('Campionati principali da aggiungere',MAIN.filter(s=>!mine.leagues.includes(s)).map(prLega));
   }else{
@@ -58,6 +58,7 @@ async function prCerca(q){
     if(e.target.closest('[data-prordina]')){d.close();drawOrder();return $('ordina').showModal()}
     const r=e.target.closest('[data-pr]');if(!r)return;const id=r.dataset.id;
     if(r.dataset.pr==='l')mine.leagues=mine.leagues.includes(id)?mine.leagues.filter(x=>x!==id):[...mine.leagues,id];
+    else if(r.dataset.pr==='g')delete mine.games[id];
     else if(mine.teams[id])delete mine.teams[id];else mine.teams[id]=prNomi.get(id)||r.querySelector('.n').firstChild.textContent;
     save();prLista();render();if(view==='fav'){askedAt.delete('flfav@'+current());load()}
   });

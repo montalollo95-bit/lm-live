@@ -1,6 +1,8 @@
 // ---- Preferiti, ordine dei campionati e schedine: tutto resta memorizzato in questo browser ----
-let mine={leagues:[],order:[],teams:{},slips:[]},view='tutte';
-function readMine(){try{const o=JSON.parse(localStorage.getItem('mio')||'{}');mine={leagues:o.leagues||[],order:o.order||[],teams:o.teams||{},slips:o.slips||[],mt:o.mt||{}};for(const s of mine.slips)for(const p of s.picks)if(p.m)p.m.date=new Date(p.m.date)}catch{}last=flat(mine)}
+// games: singole partite preferite, id -> "AAAA-MM-GG|Casa - Ospite". Dopo una settimana spariscono da sole.
+const partiteBuone=g=>Object.fromEntries(Object.entries(g&&typeof g==='object'?g:{}).filter(([id,v])=>/^[\w-]{1,40}$/.test(id)&&/^\d{4}-\d\d-\d\d\|/.test(v)&&v.slice(0,10)>=plus(today(),-7)).slice(-300).map(([id,v])=>[id,String(v).slice(0,100)]));
+let mine={leagues:[],order:[],teams:{},games:{},slips:[]},view='tutte';
+function readMine(){try{const o=JSON.parse(localStorage.getItem('mio')||'{}');mine={leagues:o.leagues||[],order:o.order||[],teams:o.teams||{},games:partiteBuone(o.games),slips:o.slips||[],mt:o.mt||{}};for(const s of mine.slips)for(const p of s.picks)if(p.m)p.m.date=new Date(p.m.date)}catch{}last=flat(mine)}
 function save(){const ch=stamp();write();if(ch)soonPush()}
 function write(){try{localStorage.setItem('mio',JSON.stringify(mine))}catch{toast('Memoria del browser piena o bloccata: non riesco a salvare.')}}
 try{const v=localStorage.getItem('vista');if(['fav','sel','news'].includes(v))view=v}catch{}
@@ -19,21 +21,24 @@ const worldOrder=()=>{
   for(const s of f)if(!out.includes(s)){let i=out.length;while(i&&land(out[i-1])!==land(s))i--;out.splice(i||out.length,0,s)}
   return out;
 };
-const isFav=m=>!!m.mia||mine.leagues.includes(m.comp)||!!mine.teams[m.home.id]||!!mine.teams[m.away.id];
+const isFav=m=>!!m.mia||!!mine.games[m.id]||mine.leagues.includes(m.comp)||!!mine.teams[m.home.id]||!!mine.teams[m.away.id];
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9Z"/></svg>';
 const star=s=>`<button class="star" data-star="${esc(s)}" aria-pressed="${mine.leagues.includes(s)}" aria-label="Preferito: ${esc(NAMES[s])}">${STAR}</button>`;
 const starTeam=t=>t.id?`<button class="star" data-team="${esc(t.id)}" data-name="${esc(t.name)}" aria-pressed="${!!mine.teams[t.id]}" aria-label="Preferita: ${esc(t.name)}">${STAR}</button>`:'';
+const starGame=m=>`<button class="star preferita" data-game="${esc(m.id)}" data-g="${esc(key(m.date)+'|'+m.home.name+' - '+m.away.name)}" aria-pressed="${!!mine.games[m.id]}" aria-label="Partita preferita">${STAR}</button>`;
 function setView(v){view=v;try{localStorage.setItem('vista',v)}catch{}closeCard();nzTutte=false;load(true);nzCarica()}
 function toggleStar(e){
-  const l=e.target.closest('[data-star]'),t=e.target.closest('[data-team]');if(!l&&!t)return;
+  const l=e.target.closest('[data-star]'),t=e.target.closest('[data-team]'),g=e.target.closest('[data-game]');if(!l&&!t&&!g)return;
   if(l){const s=l.dataset.star;mine.leagues=mine.leagues.includes(s)?mine.leagues.filter(x=>x!==s):[...mine.leagues,s]}
+  else if(g){const id=g.dataset.game;if(mine.games[id])delete mine.games[id];else{mine.games[id]=g.dataset.g;toast('Aggiunta a Preferiti, in "Le mie partite".')}}
   else if(mine.teams[t.dataset.team])delete mine.teams[t.dataset.team];else mine.teams[t.dataset.team]=t.dataset.name;
   save();render();
 }
 // Preferiti: prima le partite delle mie squadre (in corso, poi le altre), sotto quelle dei campionati.
 function favSopra(tutte,grid){
-  const vuoto=!mine.leagues.length&&!Object.keys(mine.teams).length;
-  return`<div class="wrap rest sopra"><div class="barraSel"><button data-rotella>${ROTELLA}Scegli preferiti</button>${syncBtn()}</div>${vuoto?'<div class="msg"><p>Tocca la rotella e scegli le tue squadre e i tuoi campionati: li ritrovi qui.</p></div>':flAvviso()+(tutte.length?`<section><h2>Le mie squadre</h2>${grid(tutte)}</section>`:'')}</div>`;
+  const vuoto=!mine.leagues.length&&!Object.keys(mine.teams).length&&!Object.keys(mine.games).length;
+  const una=tutte.filter(m=>mine.games[m.id]),sq=tutte.filter(m=>!mine.games[m.id]),altre=Object.values(mine.games).filter(v=>v.slice(0,10)>=today()&&v.slice(0,10)!==current()).sort();
+  return`<div class="wrap rest sopra"><div class="barraSel"><button data-rotella>${ROTELLA}Scegli preferiti</button>${syncBtn()}</div>${vuoto?'<div class="msg"><p>Tocca la rotella e scegli le tue squadre e i tuoi campionati: li ritrovi qui. Per una partita sola, aprila e tocca la stella in alto.</p></div>':flAvviso()+(una.length||altre.length?`<section><h2>Le mie partite</h2>${una.length?grid(una):''}${altre.map(v=>`<button class="altroGiorno" data-go="${v.slice(0,10)}">${esc(short(v.slice(0,10))+' · '+v.slice(11))}</button>`).join('')}</section>`:'')+(sq.length?`<section><h2>Le mie squadre</h2>${grid(sq)}</section>`:'')}</div>`;
 }
 function favHTML(rest,grid){
   let h='';for(const s of[...mine.leagues].sort(byPri)){const ms=rest.filter(m=>m.comp===s&&!mia(m));if(ms.length)h+=`<section><h2>${logo(s)}${esc(NAMES[s])}<small>${esc(land(s))}</small>${star(s)}</h2>${grid(ms)}</section>`}

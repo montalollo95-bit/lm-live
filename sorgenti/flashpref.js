@@ -24,13 +24,13 @@ const flUlt=new Map(); // giornata -> ultimo elenco dato; flTenute: giornata e s
 const flTenute=new Map(),FLPASSO=300000;
 // Una sola chiamata ogni 5 minuti per tutte le partite; se non si gioca niente si aspetta di più. Quelle anche in schedina seguono la regola delle schedine (20 secondi).
 async function flPreferiteOra(k){
-  const leghe=mine.leagues.filter(flLega),sq=await flSquadre();if(!fl.key||!leghe.length&&!sq.length)return[];
-  const firma=JSON.stringify([k,leghe,sq]),ora=Date.now(),o=flTenute.get(firma);let l=o?.l;
+  const leghe=mine.leagues.filter(flLega),sq=await flSquadre(),una=Object.keys(mine.games).filter(id=>isFl(id)&&mine.games[id].startsWith(k));if(!fl.key||!leghe.length&&!sq.length&&!una.length)return[];
+  const firma=JSON.stringify([k,leghe,sq,una]),ora=Date.now(),o=flTenute.get(firma);let l=o?.l;
   const gioca=o&&o.l.some(m=>m.state==='in'||m.state==='pre'&&m.date-ora<60000&&ora-m.date<4*36e5);
   if(!o||ora-o.at>=(gioca?FLPASSO:36e5)){
     try{
       const tutte=await flGiorno(k,gioca?FLPASSO-2000:6e5),espn=data.get('all')||await dayMatches(k).catch(()=>[]);
-      l=tutte.filter(m=>key(m.date)===k).map(m=>({m,s:flMia(m,sq),c:leghe.find(s=>s===`fl:${m.terra}|${m.lega}`)})).filter(x=>x.c||x.s)
+      l=tutte.filter(m=>key(m.date)===k).map(m=>({m,s:flMia(m,sq),c:leghe.find(s=>s===`fl:${m.terra}|${m.lega}`)})).filter(x=>x.c||x.s||una.includes(x.m.id))
         .filter(({m})=>!espn.some(e=>Math.abs(e.date-m.date)<9e5&&flSimile(m.home.name,e.home)>.6&&flSimile(m.away.name,e.away)>.6))
         .map(({m,s,c})=>({...m,comp:c||m.comp,mia:s}));
       flTenute.set(firma,{at:flGiorni.get(k)?.at||ora,l});
@@ -47,7 +47,7 @@ async function flPreferite(k){
   if(tardi)p.then(l=>{if(view==='fav'&&current()===k){data.set('flfav@'+k,l);compare(l);render();schedule()}}).catch(()=>{});
   return structuredClone(r);
 }
-const flServe=()=>(mine.leagues.some(flLega)||Object.keys(mine.teams).length>0);
+const flServe=()=>(Object.keys(mine.games).some(isFl)||mine.leagues.some(flLega)||Object.keys(mine.teams).length>0);
 // Avviso quando servirebbe FlashScore ma manca la chiave, o la chiave ha un problema.
 function flAvviso(){
   const f=Object.entries(mine.teams).filter(([id])=>id.startsWith('fl-')||flFuoriMemo[id]?.p).map(([,n])=>n).concat(mine.leagues.filter(flLega).map(s=>NAMES[s]));

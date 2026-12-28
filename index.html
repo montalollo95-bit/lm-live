@@ -669,6 +669,9 @@ body:not(.tasti) :focus-visible:not(input,textarea,select){outline:none!importan
 .sopra{padding-bottom:0!important;margin-bottom:0!important;min-height:0}.sopra section{margin-bottom:10px}.sopra+#live{margin-top:0}.sopra+.rest{padding-top:0!important;margin-top:0!important}
 .sopra .match.live:not(.rete){background:#fff}.sopra .match.live:not(.rete) .when{background:var(--live);color:#fff;font-weight:800}
 .sopra .barraSel{flex-wrap:nowrap;margin-bottom:8px}@media(max-width:560px){.sopra .barraSel button{padding:0 6px;font-size:12.5px;white-space:nowrap}}
+/* Stella della singola partita e partite preferite di altri giorni */
+#card .head .preferita{position:absolute;z-index:2;top:8px;left:8px;width:40px;height:40px;margin:0}#card .head .preferita svg{width:21px;height:21px}
+.altroGiorno{display:block;width:100%;min-height:34px;margin-top:5px;padding:6px 12px;border:0;border-radius:10px;background:#e9efff;color:var(--deep);font-size:13px;font-weight:650;text-align:left}
 </style>
 </head>
 <body>
@@ -919,7 +922,7 @@ function cronoHTML(m){
 function cardHTML(m){
   const side=t=>`<div class="side"><span class="plate">${crest(t)}</span><span class="nomeSq">${esc(t.name)}${starTeam(t)}</span></div>`;
   const pens=m.home.pens!=null?`<small>rigori ${esc(m.home.pens)} - ${esc(m.away.pens)}</small>`:'';
-  return`<div class="head"><button id="shut" aria-label="Chiudi">×</button>${backButton()}<p class="lega">${[...new Set([land(m.comp),NAMES[m.comp]])].map(esc).join(' › ')}<span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',...(m.old?{year:'numeric'}:{})}))}, ${hm(m.date)}</span></p><div class="duel">${side(m.home)}<div class="mid">${played(m)?`${m.home.score} - ${m.away.score}${pens}<small${m.state==='in'?` class="on${/^\d/.test(when(m))?' minuto':''}"`:''}>${esc(when(m))}</small>`:esc(when(m))}</div>${side(m.away)}</div></div>${isFl(m.id)?'':tabsHTML()}
+  return`<div class="head"><button id="shut" aria-label="Chiudi">×</button>${trail.length||m.old?backButton():starGame(m)}<p class="lega">${[...new Set([land(m.comp),NAMES[m.comp]])].map(esc).join(' › ')}<span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',...(m.old?{year:'numeric'}:{})}))}, ${hm(m.date)}</span></p><div class="duel">${side(m.home)}<div class="mid">${played(m)?`${m.home.score} - ${m.away.score}${pens}<small${m.state==='in'?` class="on${/^\d/.test(when(m))?' minuto':''}"`:''}>${esc(when(m))}</small>`:esc(when(m))}</div>${side(m.away)}</div></div>${isFl(m.id)?'':tabsHTML()}
     ${tab==='forma'?lineupHTML(m):tab==='stat'?statsHTML(m):tab==='ultime'?lastHTML(m):tab==='testa'?h2hHTML(m):tab==='classifica'?tableHTML(m):(cronoHTML(m)||`<p class="none">${noEvents(m)}</p>`)}`;
 }
 // Formazioni: si chiedono solo quando si apre una partita, e ogni minuto se è in corso.
@@ -1236,8 +1239,10 @@ function toggleMore(b){
   const n=c.querySelector('[data-piu="'+w+'"]');if(less&&n)c.scrollTop+=n.getBoundingClientRect().top-y;
 }
 // ---- Preferiti, ordine dei campionati e schedine: tutto resta memorizzato in questo browser ----
-let mine={leagues:[],order:[],teams:{},slips:[]},view='tutte';
-function readMine(){try{const o=JSON.parse(localStorage.getItem('mio')||'{}');mine={leagues:o.leagues||[],order:o.order||[],teams:o.teams||{},slips:o.slips||[],mt:o.mt||{}};mine.leagues.forEach(flLega);for(const s of mine.slips)for(const p of s.picks)if(p.m){p.m.date=new Date(p.m.date);flNome(p.m)}}catch{}last=flat(mine)}
+// games: singole partite preferite, id -> "AAAA-MM-GG|Casa - Ospite". Dopo una settimana spariscono da sole.
+const partiteBuone=g=>Object.fromEntries(Object.entries(g&&typeof g==='object'?g:{}).filter(([id,v])=>/^[\w-]{1,40}$/.test(id)&&/^\d{4}-\d\d-\d\d\|/.test(v)&&v.slice(0,10)>=plus(today(),-7)).slice(-300).map(([id,v])=>[id,String(v).slice(0,100)]));
+let mine={leagues:[],order:[],teams:{},games:{},slips:[]},view='tutte';
+function readMine(){try{const o=JSON.parse(localStorage.getItem('mio')||'{}');mine={leagues:o.leagues||[],order:o.order||[],teams:o.teams||{},games:partiteBuone(o.games),slips:o.slips||[],mt:o.mt||{}};mine.leagues.forEach(flLega);for(const s of mine.slips)for(const p of s.picks)if(p.m){p.m.date=new Date(p.m.date);flNome(p.m)}}catch{}last=flat(mine)}
 function save(){const ch=stamp();write();if(ch)soonPush()}
 function write(){try{localStorage.setItem('mio',JSON.stringify(mine))}catch{toast('Memoria del browser piena o bloccata: non riesco a salvare.')}}
 try{const v=localStorage.getItem('vista');if(['fav','sel','news'].includes(v))view=v}catch{}
@@ -1256,21 +1261,24 @@ const worldOrder=()=>{
   for(const s of f)if(!out.includes(s)){let i=out.length;while(i&&land(out[i-1])!==land(s))i--;out.splice(i||out.length,0,s)}
   return out;
 };
-const isFav=m=>!!m.mia||mine.leagues.includes(m.comp)||!!mine.teams[m.home.id]||!!mine.teams[m.away.id];
+const isFav=m=>!!m.mia||!!mine.games[m.id]||mine.leagues.includes(m.comp)||!!mine.teams[m.home.id]||!!mine.teams[m.away.id];
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9Z"/></svg>';
 const star=s=>`<button class="star" data-star="${esc(s)}" aria-pressed="${mine.leagues.includes(s)}" aria-label="Preferito: ${esc(NAMES[s])}">${STAR}</button>`;
 const starTeam=t=>t.id?`<button class="star" data-team="${esc(t.id)}" data-name="${esc(t.name)}" aria-pressed="${!!mine.teams[t.id]}" aria-label="Preferita: ${esc(t.name)}">${STAR}</button>`:'';
+const starGame=m=>`<button class="star preferita" data-game="${esc(m.id)}" data-g="${esc(key(m.date)+'|'+m.home.name+' - '+m.away.name)}" aria-pressed="${!!mine.games[m.id]}" aria-label="Partita preferita">${STAR}</button>`;
 function setView(v){view=v;try{localStorage.setItem('vista',v)}catch{}closeCard();nzTutte=false;load(true);nzCarica()}
 function toggleStar(e){
-  const l=e.target.closest('[data-star]'),t=e.target.closest('[data-team]');if(!l&&!t)return;
+  const l=e.target.closest('[data-star]'),t=e.target.closest('[data-team]'),g=e.target.closest('[data-game]');if(!l&&!t&&!g)return;
   if(l){const s=l.dataset.star;mine.leagues=mine.leagues.includes(s)?mine.leagues.filter(x=>x!==s):[...mine.leagues,s]}
+  else if(g){const id=g.dataset.game;if(mine.games[id])delete mine.games[id];else{mine.games[id]=g.dataset.g;toast('Aggiunta a Preferiti, in "Le mie partite".')}}
   else if(mine.teams[t.dataset.team])delete mine.teams[t.dataset.team];else mine.teams[t.dataset.team]=t.dataset.name;
   save();render();
 }
 // Preferiti: prima le partite delle mie squadre (in corso, poi le altre), sotto quelle dei campionati.
 function favSopra(tutte,grid){
-  const vuoto=!mine.leagues.length&&!Object.keys(mine.teams).length;
-  return`<div class="wrap rest sopra"><div class="barraSel"><button data-rotella>${ROTELLA}Scegli preferiti</button>${syncBtn()}</div>${vuoto?'<div class="msg"><p>Tocca la rotella e scegli le tue squadre e i tuoi campionati: li ritrovi qui.</p></div>':flAvviso()+(tutte.length?`<section><h2>Le mie squadre</h2>${grid(tutte)}</section>`:'')}</div>`;
+  const vuoto=!mine.leagues.length&&!Object.keys(mine.teams).length&&!Object.keys(mine.games).length;
+  const una=tutte.filter(m=>mine.games[m.id]),sq=tutte.filter(m=>!mine.games[m.id]),altre=Object.values(mine.games).filter(v=>v.slice(0,10)>=today()&&v.slice(0,10)!==current()).sort();
+  return`<div class="wrap rest sopra"><div class="barraSel"><button data-rotella>${ROTELLA}Scegli preferiti</button>${syncBtn()}</div>${vuoto?'<div class="msg"><p>Tocca la rotella e scegli le tue squadre e i tuoi campionati: li ritrovi qui. Per una partita sola, aprila e tocca la stella in alto.</p></div>':flAvviso()+(una.length||altre.length?`<section><h2>Le mie partite</h2>${una.length?grid(una):''}${altre.map(v=>`<button class="altroGiorno" data-go="${v.slice(0,10)}">${esc(short(v.slice(0,10))+' · '+v.slice(11))}</button>`).join('')}</section>`:'')+(sq.length?`<section><h2>Le mie squadre</h2>${grid(sq)}</section>`:'')}</div>`;
 }
 function favHTML(rest,grid){
   let h='';for(const s of[...mine.leagues].sort(byPri)){const ms=rest.filter(m=>m.comp===s&&!mia(m));if(ms.length)h+=`<section><h2>${logo(s)}${esc(NAMES[s])}<small>${esc(land(s))}</small>${star(s)}</h2>${grid(ms)}</section>`}
@@ -1561,8 +1569,8 @@ function statsHTML(m){
 // ---- Passare preferiti e schedine a un altro dispositivo: i dati stanno dentro il link, dopo il #, e non vanno a nessun server ----
 const zip=async(d,s)=>new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(s)).arrayBuffer());
 async function sendMine(){
-  if(!mine.slips.length&&!mine.leagues.length&&!mine.order.length&&!Object.keys(mine.teams).length)return toast('Non c\'è ancora niente da passare.');
-  const o={l:mine.leagues,o:mine.order,t:mine.teams,s:mine.slips.map(s=>({...s,picks:s.picks.map(({m,...p})=>p)}))};
+  if(!mine.slips.length&&!mine.leagues.length&&!mine.order.length&&!Object.keys(mine.teams).length&&!Object.keys(mine.games).length)return toast('Non c\'è ancora niente da passare.');
+  const o={l:mine.leagues,o:mine.order,t:mine.teams,g:mine.games,s:mine.slips.map(s=>({...s,picks:s.picks.map(({m,...p})=>p)}))};
   const b=await zip(JSON.stringify(o),new CompressionStream('deflate-raw'));
   const url=location.href.split('#')[0]+'#mio='+btoa(Array.from(b,c=>String.fromCharCode(c)).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   if(matchMedia('(pointer:coarse)').matches&&navigator.share)try{return await navigator.share({title:'LM LIVE',url})}catch(e){if(e.name==='AbortError')return}
@@ -1573,9 +1581,9 @@ function cleanMine(o){
   const txt=(x,n=80)=>String(x??'').slice(0,n),code=x=>txt(x,40).replace(/[^\w-]/g,'');
   const slips=(o.s||[]).slice(0,300).map(s=>({id:code(s.id)||uid(),name:txt(s.name,40)||'Schedina',shut:!!s.shut,picks:(s.picks||[]).slice(0,60).map(p=>({uid:code(p.uid)||uid(),text:txt(p.text),market:txt(p.market),odd:Number(p.odd)||null,home:txt(p.home),away:txt(p.away),k:/^\d{4}-\d\d-\d\d$/.test(p.k)?p.k:'',id:code(p.id),m:null,manual:['si','no','nulla'].includes(p.manual)?p.manual:undefined}))}));
   const leagues=(o.l||[]).filter(s=>flLega(s)||Object.hasOwn(NAMES,s)),teams=Object.fromEntries(Object.entries(o.t||{}).slice(0,500).map(([k,v])=>[code(k),txt(v)]));
-  const mt=Object.fromEntries(Object.entries(o.mt||{}).filter(([k,v])=>/^(l|o|[ts]:[\w-]+)$/.test(k)&&Number.isFinite(v)).slice(0,5000));
+  const mt=Object.fromEntries(Object.entries(o.mt||{}).filter(([k,v])=>/^(l|o|[tsg]:[\w-]+)$/.test(k)&&Number.isFinite(v)).slice(0,5000));
   const order=(Array.isArray(o.o)?o.o:[]).filter(s=>typeof s==='string'&&Object.hasOwn(NAMES,s.replace(/^w:/,'')));
-  return{slips,leagues,order,teams,mt};
+  return{slips,leagues,order,teams,games:partiteBuone(o.g),mt};
 }
 // Dal link aperto nel browser, oppure incollato nella finestra Sincronizza.
 const inLink=t=>String(t).match(/#mio=([\w-]+)/);
@@ -1584,10 +1592,10 @@ async function takeMine(text){
   if(!text)history.replaceState(null,'',location.pathname+location.search);
   try{
     const o=JSON.parse(new TextDecoder().decode(await zip(Uint8Array.from(atob(h[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)),new DecompressionStream('deflate-raw'))));
-    const {slips,leagues,order,teams}=cleanMine(o);
+    const {slips,leagues,order,teams,games}=cleanMine(o);
     if(!confirm(`Aggiungo a questo dispositivo ${slips.length===1?'1 schedina':slips.length+' schedine'}, ${leagues.length===1?"1 campionato":leagues.length+" campionati"} e ${Object.keys(teams).length===1?"1 squadra preferita":Object.keys(teams).length+" squadre preferite"}?`))return;
     const ids=new Set(slips.map(s=>s.id));
-    mine={mt:mine.mt,order:[...order,...mine.order.filter(x=>!order.includes(x))],leagues:[...leagues,...mine.leagues.filter(x=>!leagues.includes(x))],teams:{...mine.teams,...teams},slips:[...slips,...mine.slips.filter(s=>!ids.has(s.id))]};
+    mine={mt:mine.mt,order:[...order,...mine.order.filter(x=>!order.includes(x))],leagues:[...leagues,...mine.leagues.filter(x=>!leagues.includes(x))],teams:{...mine.teams,...teams},games:{...mine.games,...games},slips:[...slips,...mine.slips.filter(s=>!ids.has(s.id))]};
     save();setView(slips.length?'sel':'fav');toast('Fatto: preferiti e schedine aggiunti.');
   }catch(e){console.warn(e);toast('Questo link è incompleto o rovinato. Copialo di nuovo dall\'altro dispositivo.')}
 }
@@ -1597,7 +1605,7 @@ let sy={key:'',gist:'',ok:0,err:'',busy:false,again:false},last=null,pushT;
 try{sy.key=localStorage.getItem('chiave')||'';sy.gist=localStorage.getItem('gist')||''}catch{}
 const bare=s=>({id:s.id,name:s.name,picks:s.picks.map(p=>({uid:p.uid,text:p.text,market:p.market,odd:p.odd,home:p.home,away:p.away,k:p.k,id:p.id,manual:p.manual||''}))});
 // Ogni cosa ha la sua voce e l'ora dell'ultima modifica: vince la più recente, e anche le cancellazioni passano.
-const flat=o=>new Map([['l',JSON.stringify(o.leagues)],['o',JSON.stringify(o.order)],...Object.entries(o.teams).map(([k,n])=>['t:'+k,n]),...o.slips.map(s=>['s:'+s.id,JSON.stringify(bare(s))])]);
+const flat=o=>new Map([['l',JSON.stringify(o.leagues)],['o',JSON.stringify(o.order)],...Object.entries(o.teams).map(([k,n])=>['t:'+k,n]),...Object.entries(o.games||{}).map(([k,n])=>['g:'+k,n]),...o.slips.map(s=>['s:'+s.id,JSON.stringify(bare(s))])]);
 const has=(f,k)=>k==='l'||k==='o'?f.get(k)!=='[]':f.has(k);
 function stamp(){
   const f=flat(mine);let ch=false;mine.mt??={};
@@ -1613,6 +1621,7 @@ function mergeMine(far,first){
     if(R.get(k)===L.get(k)){if(r)b[k]=r;continue}
     got=true;b[k]=r;
     if(k==='l')mine.leagues=far.leagues;else if(k==='o')mine.order=far.order;
+    else if(k[0]==='g'){const g=k.slice(2);if(R.has(k))mine.games[g]=far.games[g];else delete mine.games[g]}
     else if(k[0]==='t'){const t=k.slice(2);if(R.has(k))mine.teams[t]=far.teams[t];else delete mine.teams[t]}
     else{
       const id=k.slice(2),old=mine.slips.find(s=>s.id===id),s=far.slips.find(s=>s.id===id);mine.slips=mine.slips.filter(s=>s.id!==id);
@@ -1628,7 +1637,7 @@ async function gh(path,method='GET',body){
   if(r.ok)return r.json();
   const e=new GhError('GitHub '+r.status);e.code=r.status===403&&r.headers.get('x-ratelimit-remaining')==='0'?429:r.status;throw e;
 }
-const cloud=()=>JSON.stringify({v:1,l:mine.leagues,o:mine.order,t:mine.teams,s:mine.slips.map(bare),mt:mine.mt||{}});
+const cloud=()=>JSON.stringify({v:1,l:mine.leagues,o:mine.order,t:mine.teams,g:mine.games,s:mine.slips.map(bare),mt:mine.mt||{}});
 const setGist=id=>{sy.gist=id;try{id?localStorage.setItem('gist',id):localStorage.removeItem('gist')}catch{}};
 async function syncNow(){
   if(!sy.key)return;if(sy.busy){sy.again=true;return}
@@ -1896,7 +1905,7 @@ setTimeout(nzCarica,0); // se l'app si riapre già su Notizie, si parte subito
 // ---- Rotella dei Preferiti: squadre e campionati insieme, con una sola ricerca ----
 const CERCA='https://site.web.api.espn.com/apis/common/v3/search?type=team&sport=soccer&limit=12&query=';
 const ROTELLA='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.6-1.5L14 2.5h-4L9.6 5A7.6 7.6 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 2.6-1.5l2.4 1 2-3.4Z"/></svg>';
-const mia=m=>!!(m.mia||mine.teams[m.home.id]||mine.teams[m.away.id]);
+const mia=m=>!!(m.mia||mine.games[m.id]||mine.teams[m.home.id]||mine.teams[m.away.id]);
 const prCache=new Map(),prNomi=new Map();let prQ='',prTrovate=null,prGiro=0,prTimer=0;
 const prStemma=(id,nome)=>id.startsWith('fl-')?crest({name:nome}):crest({logo:`https://a.espncdn.com/i/teamlogos/soccer/500/${encodeURIComponent(id)}.png`});
 const prRiga=(tipo,id,nome,sotto,img,on)=>`<li data-pr="${tipo}" data-id="${esc(id)}">${img}<span class="n">${esc(nome)}${sotto?`<small>${esc(sotto)}</small>`:''}</span><button type="button" class="stella" aria-pressed="${on}" aria-label="${on?'Togli':'Aggiungi'} ${esc(nome)}">${STAR}</button></li>`;
@@ -1907,7 +1916,7 @@ function prLista(){
   const q=plain(prQ);let h;
   if(q.length<2){
     const sq=Object.entries(mine.teams).sort((a,b)=>a[1].localeCompare(b[1])),le=[...mine.leagues].filter(s=>NAMES[s]).sort(byPri);
-    h=prGruppo('Le mie squadre',sq.map(([id,n])=>prSquadra(id,n,flNomeSq(n)?.terra)),'Nessuna. Scrivi un nome qui sopra per aggiungerla.')
+    h=prGruppo('Le mie partite',Object.entries(mine.games).sort((a,b)=>a[1]<b[1]?-1:1).map(([id,v])=>prRiga('g',id,v.slice(11),short(v.slice(0,10)),'',true)))+prGruppo('Le mie squadre',sq.map(([id,n])=>prSquadra(id,n,flNomeSq(n)?.terra)),'Nessuna. Scrivi un nome qui sopra per aggiungerla.')
       +prGruppo('I miei campionati',le.map(prLega),'Nessuno.')+(le.length>1?'<div class="barraSel"><button type="button" data-prordina>Ordina i campionati</button></div>':'')
       +prGruppo('Campionati principali da aggiungere',MAIN.filter(s=>!mine.leagues.includes(s)).map(prLega));
   }else{
@@ -1953,6 +1962,7 @@ async function prCerca(q){
     if(e.target.closest('[data-prordina]')){d.close();drawOrder();return $('ordina').showModal()}
     const r=e.target.closest('[data-pr]');if(!r)return;const id=r.dataset.id;
     if(r.dataset.pr==='l')mine.leagues=mine.leagues.includes(id)?mine.leagues.filter(x=>x!==id):[...mine.leagues,id];
+    else if(r.dataset.pr==='g')delete mine.games[id];
     else if(mine.teams[id])delete mine.teams[id];else mine.teams[id]=prNomi.get(id)||r.querySelector('.n').firstChild.textContent;
     save();prLista();render();if(view==='fav'){askedAt.delete('flfav@'+current());load()}
   });
@@ -1985,13 +1995,13 @@ const flUlt=new Map(); // giornata -> ultimo elenco dato; flTenute: giornata e s
 const flTenute=new Map(),FLPASSO=300000;
 // Una sola chiamata ogni 5 minuti per tutte le partite; se non si gioca niente si aspetta di più. Quelle anche in schedina seguono la regola delle schedine (20 secondi).
 async function flPreferiteOra(k){
-  const leghe=mine.leagues.filter(flLega),sq=await flSquadre();if(!fl.key||!leghe.length&&!sq.length)return[];
-  const firma=JSON.stringify([k,leghe,sq]),ora=Date.now(),o=flTenute.get(firma);let l=o?.l;
+  const leghe=mine.leagues.filter(flLega),sq=await flSquadre(),una=Object.keys(mine.games).filter(id=>isFl(id)&&mine.games[id].startsWith(k));if(!fl.key||!leghe.length&&!sq.length&&!una.length)return[];
+  const firma=JSON.stringify([k,leghe,sq,una]),ora=Date.now(),o=flTenute.get(firma);let l=o?.l;
   const gioca=o&&o.l.some(m=>m.state==='in'||m.state==='pre'&&m.date-ora<60000&&ora-m.date<4*36e5);
   if(!o||ora-o.at>=(gioca?FLPASSO:36e5)){
     try{
       const tutte=await flGiorno(k,gioca?FLPASSO-2000:6e5),espn=data.get('all')||await dayMatches(k).catch(()=>[]);
-      l=tutte.filter(m=>key(m.date)===k).map(m=>({m,s:flMia(m,sq),c:leghe.find(s=>s===`fl:${m.terra}|${m.lega}`)})).filter(x=>x.c||x.s)
+      l=tutte.filter(m=>key(m.date)===k).map(m=>({m,s:flMia(m,sq),c:leghe.find(s=>s===`fl:${m.terra}|${m.lega}`)})).filter(x=>x.c||x.s||una.includes(x.m.id))
         .filter(({m})=>!espn.some(e=>Math.abs(e.date-m.date)<9e5&&flSimile(m.home.name,e.home)>.6&&flSimile(m.away.name,e.away)>.6))
         .map(({m,s,c})=>({...m,comp:c||m.comp,mia:s}));
       flTenute.set(firma,{at:flGiorni.get(k)?.at||ora,l});
@@ -2008,7 +2018,7 @@ async function flPreferite(k){
   if(tardi)p.then(l=>{if(view==='fav'&&current()===k){data.set('flfav@'+k,l);compare(l);render();schedule()}}).catch(()=>{});
   return structuredClone(r);
 }
-const flServe=()=>(mine.leagues.some(flLega)||Object.keys(mine.teams).length>0);
+const flServe=()=>(Object.keys(mine.games).some(isFl)||mine.leagues.some(flLega)||Object.keys(mine.teams).length>0);
 // Avviso quando servirebbe FlashScore ma manca la chiave, o la chiave ha un problema.
 function flAvviso(){
   const f=Object.entries(mine.teams).filter(([id])=>id.startsWith('fl-')||flFuoriMemo[id]?.p).map(([,n])=>n).concat(mine.leagues.filter(flLega).map(s=>NAMES[s]));
@@ -2259,7 +2269,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
-const VERS=1798499290;
+const VERS=1798499466;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.
