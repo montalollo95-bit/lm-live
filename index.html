@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LM LIVE</title>
 <meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="stemmi/icona192.png">
+<link rel="apple-touch-icon" href="stemmi/icona180.png">
+<meta name="apple-mobile-web-app-title" content="LM LIVE">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a1f8f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&display=swap">
 <style>
@@ -555,11 +562,16 @@ p.half{align-items:center;justify-content:center;margin:0;padding:24px 10px;font
 .finestra{scrollbar-width:none}.finestra::-webkit-scrollbar{display:none}
 #modifica label:has([name=odd]),#modifica label:has([name=manual]){display:inline-block;width:calc(50% - 7px);vertical-align:top}#modifica label:has([name=odd]){margin-right:8px}
 #modifica select{margin-top:3px}
+/* Logo completo: a sinistra, con LM LIVE e la data accanto */
+.top{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:18px;align-content:center}.top h1{align-self:end}.top p{align-self:start}
+.marchio{grid-row:1/3;width:auto;height:136px;filter:drop-shadow(0 2px 10px #050f4d80)}
+@media(max-width:560px){.top{column-gap:12px}.marchio{height:104px}}
+.top{padding:16px 0 20px}@media(max-width:560px){.top{padding:10px 0 14px}#day{display:block}#day::after{content:none}#status{margin-left:0}}
 </style>
 </head>
 <body>
 <header><div class="wrap">
-  <div class="top"><h1><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.6" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M12 8 15.8 10.8 14.4 15.2H9.6L8.2 10.8Z" fill="#fff"/><path d="M12 8V4.6M8.5 2.4 12 4.6 15.5 2.4M15.8 10.8 19 9.7M20 5.7 19 9.7 22.2 12.4M14.4 15.2 16.3 18M20.5 17.7 16.3 18 14.8 21.8M9.6 15.2 7.7 18M9.2 21.8 7.7 18 3.5 17.7M8.2 10.8 5 9.7M1.8 12.4 5 9.7 4 5.7" fill="none" stroke="#fff" stroke-width="1.4"/></svg><span>LM <em>LIVE</em></span></h1><p><span id="day"></span><span id="status">Caricamento…</span><span id="clock" aria-hidden="true"></span></p></div>
+  <div class="top"><img class="marchio" src="stemmi/lmlive.png" width="308" height="400" alt="Diretta Risultati Live"><h1><span>LM <em>LIVE</em></span></h1><p><span id="day"></span><span id="status">Caricamento…</span><span id="clock" aria-hidden="true"></span></p></div>
   <nav id="viste" aria-label="Sezioni"><button data-v="tutte">Partite</button><button data-v="fav">Preferiti</button><button data-v="sel">Selezionate</button></nav>
   <div class="days">
     <button class="arrow" id="prev" aria-label="Giorno precedente">‹</button>
