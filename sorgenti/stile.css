@@ -657,8 +657,8 @@ body:not(.tasti) :focus-visible:not(input,textarea,select){outline:none!importan
 .altroGiorno{display:block;width:100%;min-height:34px;margin-top:5px;padding:6px 12px;border:0;border-radius:10px;background:#e9efff;color:var(--deep);font-size:13px;font-weight:650;text-align:left}
 .sopra .cerco{margin:0 2px 8px;color:#fff;font-size:12.5px}
 /* Righe delle partite un po' più grandi sul telefono */
-@media(max-width:560px){.match{grid-template-columns:46px minmax(0,1fr) auto auto minmax(0,1fr);min-height:38px;border-radius:9px}.giocata .match{border-radius:0}
-.when{font-size:12px}.when.big{font-size:14px}.match.live .when.big{font-size:16.5px}.match .crest{width:21px;height:21px}.match .team{font-size:13.5px}.match .score{min-width:19px;font-size:15px}
-.match.rete .score,.match.rete .score.scorer{font-size:15px}.altroGiorno{min-height:38px}}
-@media(max-width:385px){.match .team{gap:4px;padding-inline:5px 2px;font-size:12.5px}.match>:nth-child(4){padding:0 5px 0 2px}.match .crest{width:19px;height:19px}}
+@media(max-width:560px){.match{grid-template-columns:46px minmax(0,1fr) auto auto minmax(0,1fr);min-height:42px;border-radius:10px}.giocata .match{border-radius:0}
+.when{font-size:12.5px}.when.big{font-size:14.5px}.match.live .when.big{font-size:17px}.match .crest{width:23px;height:23px}.match .team{font-size:14px}.match .score{min-width:19px;font-size:16px}
+.match.rete .score,.match.rete .score.scorer{font-size:16px}.altroGiorno{min-height:42px}}
+@media(max-width:385px){.match .team{gap:4px;padding-inline:5px 2px;font-size:12.5px}.match>:nth-child(4){padding:0 5px 0 2px}.match .crest{width:20px;height:20px}}
 main .bet:focus-visible{outline-color:var(--blue);outline-offset:-3px}

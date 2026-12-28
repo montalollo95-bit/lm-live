@@ -674,10 +674,10 @@ body:not(.tasti) :focus-visible:not(input,textarea,select){outline:none!importan
 .altroGiorno{display:block;width:100%;min-height:34px;margin-top:5px;padding:6px 12px;border:0;border-radius:10px;background:#e9efff;color:var(--deep);font-size:13px;font-weight:650;text-align:left}
 .sopra .cerco{margin:0 2px 8px;color:#fff;font-size:12.5px}
 /* Righe delle partite un po' più grandi sul telefono */
-@media(max-width:560px){.match{grid-template-columns:46px minmax(0,1fr) auto auto minmax(0,1fr);min-height:38px;border-radius:9px}.giocata .match{border-radius:0}
-.when{font-size:12px}.when.big{font-size:14px}.match.live .when.big{font-size:16.5px}.match .crest{width:21px;height:21px}.match .team{font-size:13.5px}.match .score{min-width:19px;font-size:15px}
-.match.rete .score,.match.rete .score.scorer{font-size:15px}.altroGiorno{min-height:38px}}
-@media(max-width:385px){.match .team{gap:4px;padding-inline:5px 2px;font-size:12.5px}.match>:nth-child(4){padding:0 5px 0 2px}.match .crest{width:19px;height:19px}}
+@media(max-width:560px){.match{grid-template-columns:46px minmax(0,1fr) auto auto minmax(0,1fr);min-height:42px;border-radius:10px}.giocata .match{border-radius:0}
+.when{font-size:12.5px}.when.big{font-size:14.5px}.match.live .when.big{font-size:17px}.match .crest{width:23px;height:23px}.match .team{font-size:14px}.match .score{min-width:19px;font-size:16px}
+.match.rete .score,.match.rete .score.scorer{font-size:16px}.altroGiorno{min-height:42px}}
+@media(max-width:385px){.match .team{gap:4px;padding-inline:5px 2px;font-size:12.5px}.match>:nth-child(4){padding:0 5px 0 2px}.match .crest{width:20px;height:20px}}
 main .bet:focus-visible{outline-color:var(--blue);outline-offset:-3px}
 </style>
 </head>
@@ -867,7 +867,7 @@ function shield(t){
   const [R,G,B]=[0,2,4].map(i=>parseInt(c.slice(i,i+2),16)),text=R*.299+G*.587+B*.114>150?'#0d1730':'#fff';
   return`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2h20v11c0 5-5 8-10 10C7 21 2 18 2 13Z" fill="#${c}"/><text x="12" y="13.5" text-anchor="middle" fill="${text}">${esc((t.abbr||t.name).slice(0,3).toUpperCase())}</text></svg>`;
 }
-const crest=t=>`<span class="crest">${t.logo?`<img src="${esc(t.logo)}" alt="">`:shield(t)}</span>`;
+const crest=t=>`<span class="crest">${t.logo?`<img src="${esc(flGrande(t.logo))}" alt="">`:shield(t)}</span>`;
 const NOLOGO=new Set(); // loghi che non esistono: non si richiedono più
 // Loghi forniti a mano, salvati in stemmi/.
 const own=s=>s==='eng.5'?'nationalleague':land(s)==='Mondo'?'mondo':'';
@@ -926,11 +926,54 @@ function cronoHTML(m){
     :`<li class="${e.w}"><b class="min">${esc(e.min)}</b><i class="ic">${e.kind==='sub'?CAMBIO:e.kind==='miss'?NOGOL:ICON[e.kind]}</i>${e.kind==='goal'&&ok?`<b class="ris">${e.ris}</b>`:''}<span class="chi"><strong>${esc(e.who)}</strong>${e.di?` <small>${esc(e.di)}</small>`:''}</span></li>`;
   return`<ul class="crono" aria-label="Cronologia">${m.home.pens!=null?`<li class="tempo"><span>Rigori <b>${esc(m.home.pens)} - ${esc(m.away.pens)}</b></span></li>`:''}${f.reverse().map(riga).join('')}</ul>`;
 }
+// ---- Partite di FlashScore: Ultime, Testa a testa e Classifica. Una richiesta sola quando si tocca la scheda, poi si tiene un'ora ----
+const FLTABS=['partita','ultime','testa','classifica'];
+function flVecchia(x){
+  const s=x.scores||{},rig=x.status==='AFTER_PENALTIES'&&s.home_penalties!=null,terra=PAESI[x.country_name]||x.country_name||'Mondo',nome=String(x.tournament_name||'Altra competizione').replace(/[|<>]/g,' '),slug=`fl:${terra}|${nome}`;
+  if(!/^(FINISHED|AFTER_)/.test(x.status)||s.home==null||s.away==null)return null;flLega(slug);
+  const side=w=>{const t=x[w+'_team']||{};return{id:String(t.team_id||''),name:t.name||'?',abbr:'',color:'',logo:flLogo(t.image_path),score:Number((rig?s[w+'_full_time']:null)??s[w]),pens:rig?s[w+'_penalties']:undefined}};
+  return{id:'fs-'+x.match_id,date:new Date(x.timestamp*1000),comp:nome,slug,code:rig?'STATUS_FINAL_PEN':x.status==='FINISHED'?'STATUS_FULL_TIME':'STATUS_FINAL_AET',home:side('home'),away:side('away')};
+}
+// Codice della squadra tra quelle ricevute: prima il nome identico, poi il più simile.
+function flChi(t,squadre){
+  const v=squadre.map(x=>[x.name===t.name?2:flSimile(t.name,x),x.id]).sort((a,b)=>b[0]-a[0])[0];return v&&v[0]>.7?v[1]:'';
+}
+async function flPrecedenti(m){
+  const j=await flGet('h2h?match_id='+m.id.slice(3)),l=joinGames((Array.isArray(j)?j:[]).map(flVecchia)).filter(g=>g.date<m.date),sq=l.flatMap(g=>[g.home,g.away]);
+  return{l,home:flChi(m.home,sq),away:flChi(m.away,sq)};
+}
+async function flTabella(m){
+  const j=await flGet(`standings?match_id=${m.id.slice(3)}&type=overall`);
+  const rows=(Array.isArray(j)?j:[]).map(r=>{const [f,s]=String(r.goals||'').split(':');return{gr:r.group||'',id:String(r.team_id),name:r.name||'?',abbr:'',color:'',logo:flLogo(r.small_image_path||r.image_path),zone:flZona(r.promotion),pos:r.rank,g:r.matches_played,v:r.wins,n:r.draws,p:r.losses,f:f||'',s:s||'',dr:r.goal_difference>0?'+'+r.goal_difference:r.goal_difference,pt:r.points}});
+  return[...Map.groupBy(rows,r=>r.gr)].map(([name,rows])=>({name,rows}));
+}
+function flZona(d){
+  if(!d)return null;
+  if(/play ?-?out|relegation.*play ?-?offs?/i.test(d))return['Spareggi salvezza','#ff9aa3'];
+  if(/play ?-?offs?/i.test(d))return['Spareggi promozione','#7fa2ff'];
+  return zone(d.replace(/^Promotion - (?=.*(champions league|europa league|conference league))/i,''));
+}
+function flScheda(m){
+  if(!fl.key)return wait('Serve la chiave FlashScore: si mette in "Passa a un altro dispositivo".');
+  const con=(home,away)=>({...m,home:{...m.home,id:home},away:{...m.away,id:away}});
+  if(tab==='classifica'){
+    const f=facts.get('c|'+m.comp),r=f?.val?.flatMap(g=>g.rows)||[];return tableHTML(con(flChi(m.home,r)||'-',flChi(m.away,r)||'-'));
+  }
+  const k='fl|'+m.id;fact(k,36e5,()=>flPrecedenti(m));
+  const f=facts.get(k),v=f?.val;if(!v)return wait(f?.err?LATE:'Carico le partite…');
+  const x=con(v.home||'casa',v.away||'fuori');
+  // Le schede sono le stesse di ESPN: trovano già pronte le partite di FlashScore e non chiedono altro.
+  for(const w of['home','away']){const p={at:Infinity,val:v.l.filter(g=>[g.home.id,g.away.id].includes(x[w].id))};facts.set(pastKey(x,w),p);facts.set(pastKey(x,w)+'|altre',p)}
+  if(!lineups.has(m.id))lineups.set(m.id,{at:Date.now(),series:[]});
+  return tab==='testa'?h2hHTML(x):lastHTML(x);
+}
 function cardHTML(m){
-  const side=t=>`<div class="side"><span class="plate">${crest(t)}</span><span class="nomeSq">${esc(t.name)}${starTeam(t)}</span></div>`;
+  if(isFl(m.id)&&!FLTABS.includes(tab))tab='partita';
+  if(isFl(m.id))flNitido(m);
+  const side=t=>`<div class="side"><span class="plate">${crest(t)}</span><span class="nomeSq">${esc(t.name)}${isFl(m.id)?'':starTeam(t)}</span></div>`;
   const pens=m.home.pens!=null?`<small>rigori ${esc(m.home.pens)} - ${esc(m.away.pens)}</small>`:'';
-  return`<div class="head"><button id="shut" aria-label="Chiudi">×</button>${trail.length||m.old?backButton():starGame(m)}<p class="lega">${[...new Set([land(m.comp),NAMES[m.comp]])].map(esc).join(' › ')}<span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',...(m.old?{year:'numeric'}:{})}))}, ${hm(m.date)}</span></p><div class="duel">${side(m.home)}<div class="mid">${played(m)?`${m.home.score} - ${m.away.score}${pens}<small${m.state==='in'?` class="on${/^\d/.test(when(m))?' minuto':''}"`:''}>${esc(when(m))}</small>`:esc(when(m))}</div>${side(m.away)}</div></div>${isFl(m.id)?'':tabsHTML()}
-    ${tab==='forma'?lineupHTML(m):tab==='stat'?statsHTML(m):tab==='ultime'?lastHTML(m):tab==='testa'?h2hHTML(m):tab==='classifica'?tableHTML(m):(cronoHTML(m)||`<p class="none">${noEvents(m)}</p>`)}`;
+  return`<div class="head"><button id="shut" aria-label="Chiudi">×</button>${trail.length||m.old?backButton():starGame(m)}<p class="lega">${[...new Set([land(m.comp),NAMES[m.comp]])].map(esc).join(' › ')}<span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',...(m.old?{year:'numeric'}:{})}))}, ${hm(m.date)}</span></p><div class="duel">${side(m.home)}<div class="mid">${played(m)?`${m.home.score} - ${m.away.score}${pens}<small${m.state==='in'?` class="on${/^\d/.test(when(m))?' minuto':''}"`:''}>${esc(when(m))}</small>`:esc(when(m))}</div>${side(m.away)}</div></div>${tabsHTML(isFl(m.id))}
+    ${isFl(m.id)&&tab!=='partita'?flScheda(m):tab==='forma'?lineupHTML(m):tab==='stat'?statsHTML(m):tab==='ultime'?lastHTML(m):tab==='testa'?h2hHTML(m):tab==='classifica'?tableHTML(m):(cronoHTML(m)||`<p class="none">${noEvents(m)}</p>`)}`;
 }
 // Formazioni: si chiedono solo quando si apre una partita, e ogni minuto se è in corso.
 const lineups=new Map(); // id partita -> {at, state, teams} (teams: null se la richiesta non è riuscita)
@@ -1094,7 +1137,7 @@ async function getTable(slug){
 }
 function tableHTML(m){
   if(!/^[a-z]/.test(m.comp))return wait('Questa competizione non ha una classifica.');
-  const k='c|'+m.comp;fact(k,3e5,()=>getTable(m.comp));
+  const k='c|'+m.comp;fact(k,3e5,()=>isFl(m.id)?flTabella(m):getTable(m.comp));
   const f=facts.get(k);if(!f?.val)return wait(f?.err?LATE:'Carico la classifica…');
   if(!f.val.length)return wait('Questa competizione non ha una classifica.');
   const ours=[m.home.id,m.away.id],mine=f.val.filter(g=>g.rows.some(r=>ours.includes(r.id)));
@@ -1104,7 +1147,7 @@ function tableHTML(m){
     return`${f.val.length>1?`<h4 class="sq"><span>${esc(g.name.replace(/^Group /,'Girone '))}</span></h4>`:''}<table class="tab"><thead><tr><th scope="col"><abbr title="Posizione">#</abbr></th><th scope="col">Squadra</th>${[['G','Giocate'],['V','Vinte'],['N','Pareggiate'],['P','Perse'],['Gol','Gol fatti e subiti'],['DR','Differenza reti'],['Pt','Punti']].map(([a,t])=>`<th scope="col"${a==='Gol'?' class="gol"':''}><abbr title="${t}">${a}</abbr></th>`).join('')}</tr></thead><tbody>${
       g.rows.map((r,i)=>`<tr${ours.includes(r.id)?' class="noi"':''}><td${r.zone?` style="box-shadow:inset 4px 0 ${r.zone[1]}"`:''}>${r.pos||i+1}</td><th scope="row"><span class="nm">${crest(r)}<span>${esc(r.name)}</span></span></th><td>${esc(r.g)}</td><td>${esc(r.v)}</td><td>${esc(r.n)}</td><td>${esc(r.p)}</td><td class="gol">${esc(r.f)}:${esc(r.s)}</td><td>${esc(r.dr)}</td><td><b>${esc(r.pt)}</b></td></tr>`).join('')}</tbody></table>${zs.size?`<p class="zone">${[...zs].map(([n,c])=>`<span><i style="background:${c}"></i>${esc(n)}</span>`).join('')}</p>`:''}`}).join('')+(key(m.date)<today()?'<p class="note oggi">È la classifica di oggi, non quella del giorno della partita.</p>':'');
 }
-const tabsHTML=()=>`<nav class="tabs" aria-label="Sezioni della partita">${Object.entries(TABS).map(([k,n])=>`<button data-tab="${k}"${tab===k?' aria-current="true"':''}>${n}</button>`).join('')}</nav>`;
+const tabsHTML=solo=>`<nav class="tabs" aria-label="Sezioni della partita">${Object.entries(TABS).filter(([k])=>!solo||FLTABS.includes(k)).map(([k,n])=>`<button data-tab="${k}"${tab===k?' aria-current="true"':''}>${n}</button>`).join('')}</nav>`;
 
 // ---- Sul computer la partita sta di fianco all'elenco, su schermi stretti resta un banner sopra la pagina ----
 const wide=matchMedia('(min-width:980px)');
@@ -1726,6 +1769,7 @@ async function flGet(path){
   if(flConta()>=FLMAX){fl.err='Raggiunto il limite di richieste di oggi: riprende domani.';fl.fino=Date.now()+600000;throw Error('limite')}
   let r;try{r=await fetch(FLU+path,{cache:'no-store',headers:{'x-rapidapi-key':fl.key,'x-rapidapi-host':FLH},signal:AbortSignal.timeout(path.startsWith('list')?40000:15000)})}catch(e){fl.err='FlashScore non risponde. Riprovo da solo tra poco.';fl.fino=Date.now()+10000;throw e}
   if(!r.ok){
+    if(/^(h2h|standings)/.test(path)&&[400,404,422].includes(r.status))return[]; // manca solo quella scheda: il resto continua
     fl.err=r.status===401||r.status===403?'La chiave non è valida, oppure il piano FlashScore non è attivo.':r.status===429?'Richieste finite per oggi, o troppe insieme. Riprovo più tardi.':'FlashScore non risponde. Riprovo da solo tra poco.';
     fl.fino=Date.now()+(r.status===429||r.status<404?600000:60000);throw Error('FlashScore '+r.status);
   }
@@ -1735,9 +1779,22 @@ const TERRA={}; // Paese dei campionati di FlashScore, in italiano
 const PAESI={England:'Inghilterra',Scotland:'Scozia',Wales:'Galles','Northern Ireland':'Irlanda del Nord',World:'Mondo'};
 try{const it=new Intl.DisplayNames('it',{type:'region',fallback:'none'}),en=new Intl.DisplayNames('en',{type:'region',fallback:'none'});for(let i=0;i<676;i++){const c=String.fromCharCode(65+(i/26|0),65+i%26),a=it.of(c),b=en.of(c);if(a&&b)PAESI[b]??=a}}catch{}
 const flNome=m=>{if(m?.lega){NAMES[m.comp]??=m.lega;TERRA[m.comp]??=m.terra}return m};
+// Stemmi: gli elenchi li danno a 30 punti (sfocati), il dettaglio di una partita a 100. L'app ricorda quello grande: inizio del nome del file piccolo -> file grande.
+const flLogo=u=>/^https:\/\/static\.flashscore\.com\/[\w./-]+$/.test(u)?u:'',flSigla=u=>String(u).split('/').pop().split('-')[0];
+let flGrandi={};try{flGrandi=JSON.parse(localStorage.getItem('flStemmi')||'{}')||{}}catch{}
+const flGrande=u=>u&&u.startsWith('https://static.flashscore.com/')?flLogo(flGrandi[flSigla(u)])||u:u;
+function flImpara(t){
+  const g=flLogo(t?.image_path),p=flLogo(t?.small_image_path),k=flSigla(p);if(!g||!p||flSigla(g)===k||flGrandi[k]===g)return;
+  flGrandi=Object.fromEntries([...Object.entries(flGrandi).filter(([x])=>x!==k),[k,g]].slice(-1500));try{localStorage.setItem('flStemmi',JSON.stringify(flGrandi))}catch{}
+}
+// Aprendo una partita con lo stemma ancora piccolo si chiede quello grande, una volta sola.
+function flNitido(m){
+  if(fl.key&&!m.old&&[m.home,m.away].some(t=>t.logo&&flGrande(t.logo)===t.logo))fact('st|'+m.id,864e5,async()=>{const x=await flGet('details?match_id='+m.id.slice(3));flImpara(x.home_team);flImpara(x.away_team);return 1});
+}
 function flPartita(x,torneo,paese){
+  flImpara(x.home_team);flImpara(x.away_team);
   const s=x.match_status||{},g=x.scores||{},st=String(s.stage||''),fine=s.is_finished||/^(finished|after|awarded)/i.test(st);
-  const side=(t,w)=>({id:'',name:t?.name||'?',full:'',logo:/^https:\/\/static\.flashscore\.com\//.test(t?.small_image_path)?t.small_image_path:'',abbr:t?.short_name||'',color:'',score:Number(g[w])||0,pens:g[w+'_penalties']??undefined,win:false,events:[]});
+  const side=(t,w)=>({id:'',name:t?.name||'?',full:'',logo:flLogo(t?.small_image_path),abbr:t?.short_name||'',color:'',score:Number(g[w])||0,pens:g[w+'_penalties']??undefined,win:false,events:[]});
   const code=s.is_postponed?'STATUS_POSTPONED':s.is_cancelled?'STATUS_CANCELED':/abandon/i.test(st)?'STATUS_ABANDONED':/interrupt|suspend/i.test(st)?'STATUS_SUSPENDED':s.is_finished_after_penalties?'STATUS_FINAL_PEN':s.is_finished_after_extra_time?'STATUS_FINAL_AET':fine?'STATUS_FULL_TIME':/half.?time/i.test(st)?'STATUS_HALFTIME':/penalt/i.test(st)?'STATUS_SHOOTOUT':/extra/i.test(st)?'STATUS_EXTRA_TIME':s.is_in_progress?'STATUS_IN_PROGRESS':'STATUS_SCHEDULED';
   const state=fine||/POSTPONED|CANCEL|ABANDON/.test(code)?'post':s.is_in_progress?'in':'pre',t=String(s.live_time??'').match(/^(\d+)(?:\+(\d+))?/);
   return flNome({id:'fs-'+x.match_id,comp:'fs.'+torneo.id,lega:torneo.nome,terra:PAESI[paese]||paese||'Altre competizioni',date:new Date(x.timestamp*1000),state,code,clock:t?t[1]+"'"+(t[2]?`+${t[2]}'`:''):'',per:s.period_number||0,home:side(x.home_team,'home'),away:side(x.away_team,'away')});
@@ -2288,7 +2345,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
-const VERS=1798501276;
+const VERS=1798501844;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.
