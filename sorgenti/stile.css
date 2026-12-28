@@ -629,3 +629,7 @@ body:not(.tasti) :focus-visible:not(input,textarea,select){outline:none!importan
 .tools>button[aria-pressed=true],.tools>button[aria-pressed=true]:hover,.barraSel button.forte:hover{background:#fff;color:var(--deep)}
 .finestra .barraSel button.forte:hover{background:var(--blue);color:#fff}
 @media(hover:none){.tools>button:not([aria-pressed=true]):hover,.tools>input:hover,.arrow:hover,.barraSel button:not(.forte):hover{background:#0a2499d9}.finestra .barraSel button:not(.forte):hover{background:var(--tile)}}
+/* Loghi alti o larghi: sempre interi dentro il loro riquadro */
+.logo{grid-template:minmax(0,1fr)/minmax(0,1fr)}.logo img{min-width:0;min-height:0;max-width:100%;max-height:100%}
+/* Finestra dell'ordine sul telefono: nomi più stretti, mai sotto le frecce */
+#ordina li .n{min-width:0}@media(max-width:560px){#ordina li{gap:5px}#ordina li .n{font-size:12.5px;font-stretch:80%}#ordina li button{min-width:0}}
