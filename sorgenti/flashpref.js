@@ -12,8 +12,8 @@ const flFuoriNota=(id,p)=>{flFuoriMemo[id]={at:Date.now(),p};try{localStorage.se
 async function flFuori(id){
   const o=flFuoriMemo[id];if(o&&Date.now()-o.at<3*864e5)return o.p;
   try{
-    const t=(await ask(`${API}all/teams/${id}`)).team||{},s=t.defaultLeague?.slug||'';let p='';
-    if(NAZ.test(s)&&PLACE[s]&&!NAZ.test(t.nextEvent?.[0]?.league?.slug||'')){const l=await prElenco(s);if(l.size&&!l.has(id))p=land(s)}
+    const s=(await ask(`${CORE}teams/${id}`)).defaultLeague?.$ref?.match(/leagues\/([\w.]+)/)?.[1]||'';let p='';
+    if(NAZ.test(s)&&PLACE[s]){const l=await prElenco(s);if(l.size&&!l.has(id)&&!await prProssima(id))p=land(s)}
     flFuoriNota(id,p);return p;
   }catch{if(!o)flDubbio=true;return o?.p||''}
 }
@@ -57,7 +57,7 @@ const flServe=()=>(Object.keys(mine.games).some(isFl)||mine.leagues.some(flLega)
 function flAvviso(){
   const f=Object.entries(mine.teams).filter(([id])=>id.startsWith('fl-')||flFuoriMemo[id]?.p).map(([,n])=>n).concat(mine.leagues.filter(flLega).map(s=>NAMES[s]));
   if(fl.key&&flInCorso.has(current())&&!flUlt.has(current())&&(f.length||flDubbio))return`<p class="cerco" role="status">Cerco su FlashScore le altre partite…</p>`;
-  if(fl.key&&!fl.err&&flDubbio)return'<p class="warn">Linea debole: non riesco a controllare tutte le tue squadre. Riprovo da solo tra poco.</p>';
+  if(fl.key&&!fl.err&&flDubbio)return'<p class="warn">ESPN non risponde: non riesco a controllare tutte le tue squadre. Riprovo da solo tra poco.</p>';
   return!f.length||fl.key&&!fl.err?'':`<p class="warn">${esc(fl.key?'FlashScore: '+fl.err:`Per le partite di ${f.slice(0,3).join(', ')} serve la chiave FlashScore: si mette in "${!sy.key?'Passa a un altro dispositivo':'Sincronizzato'}".`)}</p>`;
 }
 // Elenco per la ricerca: squadre e campionati visti nelle giornate vicine. Si rifà al massimo una volta a settimana, e solo se si cerca.

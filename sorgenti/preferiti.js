@@ -29,12 +29,14 @@ function prApri(){
   prLista();$('preferiti').showModal();$('preferiti').scrollTop=0;
 }
 // Nella ricerca ESPN il campionato può essere quello di anni fa: si controlla che la squadra sia davvero nell'elenco di quest'anno, altrimenti si guarda la prossima partita.
+// Attenzione: ESPN non permette dal sito (CORS) gli indirizzi "…/teams" e "…/teams/<id>" di site.api; questi di sports.core e il calendario sì.
+const CORE='https://sports.core.api.espn.com/v2/sports/soccer/',prProssima=async id=>((await ask(`${API}all/teams/${id}/schedule?fixture=true`)).events||[]).map(e=>e.league?.slug||'').find(s=>NAZ.test(s));
 const prElenchi=new Map(),prCamp=new Map(),NAZ=/^[a-z]{3}\.\d+$/,dovE=s=>NAMES[s]?[NAMES[s],land(s)].filter(Boolean).join(' · '):'';
-function prElenco(s){if(!prElenchi.has(s)){const p=ask(`${API}${s}/teams?limit=200`).then(j=>new Set(j.sports[0].leagues[0].teams.map(t=>t.team.id)));prElenchi.set(s,p);p.catch(()=>prElenchi.delete(s))}return prElenchi.get(s)}
+function prElenco(s){if(!prElenchi.has(s)){const p=ask(`${CORE}leagues/${s}/teams?limit=200`).then(j=>new Set((j.items||[]).map(t=>t.$ref?.match(/teams\/(\d+)/)?.[1]).filter(Boolean)));prElenchi.set(s,p);p.catch(()=>prElenchi.delete(s))}return prElenchi.get(s)}
 async function prCampionato(id,s){
   if(!NAZ.test(s))return dovE(s);
   const l=await prElenco(s);if(!l.size||l.has(id)){flFuoriNota(id,'');return dovE(s)}
-  const v=(await ask(`${API}all/teams/${id}`)).team?.nextEvent?.[0]?.league?.slug;
+  const v=await prProssima(id);
   const su=NAZ.test(v||'')&&NAMES[v];flFuoriNota(id,su?'':land(s));
   return su?dovE(v):(land(s)||'')+(fl.key?' · partite da FlashScore':' · campionato non presente su ESPN');
 }
