@@ -617,6 +617,26 @@ body:not(.tasti) :focus-visible:not(input,textarea,select){outline:none!importan
 #strip.tira{scroll-snap-type:none;cursor:grabbing}#strip.tira .date{pointer-events:none}
 @media(max-width:560px){#strip{scroll-padding-inline:3px}#strip .date{flex-basis:calc((100% - 16px)/5)}}
 .cal{touch-action:pan-y}
+/* Cronologia nel banner della partita */
+#card .crono{margin:12px 12px 0;padding:6px 10px}
+#card .crono li{display:flex;align-items:center;gap:8px;min-height:27px;padding:0;font-size:13px}
+#card .crono li.away{flex-direction:row-reverse;text-align:right}
+#card .crono .min{flex:none;min-width:34px;color:var(--deep);font-size:12.5px;font-weight:750;font-stretch:90%}
+#card .crono .ic{flex:none;display:grid;place-items:center;width:18px;font-style:normal}
+#card .crono .ic svg{display:block;width:16px;height:16px;margin:0}
+#card .crono .chi{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#card .crono strong{font-weight:700}#card .crono small{color:var(--soft);font-size:12px;font-weight:550}
+#card .crono .away .chi{display:flex;flex-direction:row-reverse;gap:5px}#card .crono .away strong{flex:none}#card .crono .away small{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#card .crono .ris{flex:none;padding:2px 8px;border-radius:8px;background:var(--blue);color:#fff;font-size:12.5px;font-weight:800;font-stretch:100%;white-space:nowrap}
+#card .crono .tempo{justify-content:center;gap:10px;color:var(--soft);font-size:12px;font-weight:650}#card .crono .tempo b{color:var(--deep);font-weight:800}
+#card .crono .tempo::before,#card .crono .tempo::after{content:"";flex:1;height:1px;background:var(--line)}
+.cambio,.nogol{fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.cambio .e{stroke:#0f9d58}.cambio .u{stroke:#e5173f}.nogol{stroke:#e5173f}
+@media(max-width:560px){#card .crono{margin:9px 8px 0;padding:5px 8px}#card .crono li{gap:6px;min-height:26px;font-size:12.5px}#card .crono .min{min-width:32px;font-size:12px}#card .crono small{font-size:11.5px}}
+#card .crono li:not(.away) small{margin-left:3px}
+/* Sei schede: stanno tutte in larghezza anche sul telefono */
+.tabs+.lab{margin-top:12px}#card .crono{margin-bottom:12px}
+.tabs button{padding:0 4px;font-size:12.5px;font-stretch:92%}
+@media(max-width:560px){.tabs button{padding:0 2px;font-size:11.5px;font-stretch:80%;letter-spacing:-.01em}}
 </style>
 </head>
 <body>
@@ -823,41 +843,78 @@ const logo=(k,white)=>{
   return`<span class="logo sc${no?' filo':''}"><img src="${no?std:std.replace('/500/','/500-dark/')}" alt="" loading="lazy"></span>`;
 };
 const ICON={goal:BALL,yellow:'<span class="yc" role="img" aria-label="Ammonito"></span>',red:'<span class="rc" role="img" aria-label="Espulso"></span>'};
+// ---- Cronologia della partita: gol con punteggio e assist, cartellini, cambi, intervallo. In alto l'ultimo evento ----
+const CAMBIO='<svg class="cambio" viewBox="0 0 24 24" role="img" aria-label="Cambio"><path class="e" d="M3 8h17M15.5 3.5 20 8l-4.5 4.5"/><path class="u" d="M21 16H4m4.5 4.5L4 16l4.5-4.5"/></svg>',NOGOL='<svg class="nogol" viewBox="0 0 24 24" role="img" aria-label="Rigore sbagliato"><circle cx="12" cy="12" r="9.5"/><path d="m8 8 8 8m0-8-8 8"/></svg>';
+const MOTIVI=[[/bad foul|foul/,'fallo'],[/hand ?ball/,'fallo di mano'],[/dissent|arguing/,'proteste'],[/time wast/,'perdita di tempo'],[/celebrat/,'esultanza'],[/div(e|ing)|simulat/,'simulazione'],[/violent/,'condotta violenta'],[/dangerous/,'gioco pericoloso'],[/unsporting/,'comportamento antisportivo']];
+// ESPN scrive 45', 90' e 105' per ciò che accade appena si riparte: è già il minuto dopo.
+const minuto=k=>{const t=k.clock?.displayValue||'',r={2:"45'",3:"90'",4:"105'"}[k.period?.number];return r&&t===r?parseInt(t)+1+"'":t};
+const conta=t=>{const [a,b]=String(t).match(/\d+/g)||[0];return+a+(+b||0)/100};
+function readFlow(j){
+  const nomi=new Map((j.rosters||[]).flatMap(t=>t.roster||[]).map(p=>[String(p.athlete?.id),p.athlete?.shortName||p.athlete?.displayName]));
+  const nome=p=>p?.athlete?nomi.get(String(p.athlete.id))||p.athlete.shortName||p.athlete.displayName||'':'';
+  return(j.keyEvents||[]).map((k,i)=>{
+    const t=k.type?.type||'',ps=k.participants||[],testo=(k.text||'').toLowerCase(),e={i,per:k.period?.number||1,min:minuto(k),raw:k.clock?.displayValue||'',team:String(k.team?.id||''),pid:String(ps[0]?.athlete?.id||''),who:nome(ps[0])||'Giocatore non indicato',di:''};
+    if(k.shootout||e.per>4&&!/^(start-shootout|end-match)$/.test(t))return null;
+    if(/^(halftime|end-regular-time|halftime-extra-time|end-extra-time)$/.test(t))return{...e,kind:'fine',t};
+    if(t==='substitution')return{...e,kind:'sub',di:nome(ps[1])};
+    if(/red-card/.test(t))return{...e,kind:'red',di:/second yellow/.test(testo)?'doppia ammonizione':MOTIVI.find(([r])=>r.test(testo.split(' for ')[1]||''))?.[1]||''};
+    if(/yellow-card/.test(t))return{...e,kind:'yellow',di:MOTIVI.find(([r])=>r.test(testo.split(' for ')[1]||''))?.[1]||''};
+    if(k.scoringPlay)return{...e,kind:'goal',di:/own-goal/.test(t)?'autogol':/penalty/.test(t)?'rigore':ps[1]?'assist '+nome(ps[1]):/free-kick/.test(t)?'punizione':''};
+    if(/^penalty---/.test(t))return{...e,kind:'miss',di:/saved/.test(t)?'rigore parato':'rigore sbagliato'};
+    return null;
+  }).filter(Boolean);
+}
+function cronoHTML(m){
+  const f=(lineups.get(m.id)?.flow||[]).map(e=>({...e,w:e.team===m.home.id?'home':e.team===m.away.id?'away':''})).filter(e=>e.w||e.kind==='fine');
+  // I risultati arrivano ogni 10 secondi, la cronologia un po' dopo: quello che manca si prende dai risultati.
+  for(const w of['home','away'])for(const kind of['goal','yellow','red']){
+    const a=f.filter(e=>e.w===w&&e.kind===kind),b=m[w].events.filter(e=>e.kind===kind);let n=b.length-a.length;if(n<=0)continue;
+    for(const e of b){const i=a.findIndex(x=>x.raw===e.min&&(!e.pid||!x.pid||x.pid===e.pid));if(i>=0){a.splice(i,1);continue}
+      if(n-->0){const q=conta(e.min);f.push({kind,w,min:e.min,who:e.who.replace(/ \((aut|rig)\.\)$/,''),di:/\(aut\.\)$/.test(e.who)?'autogol':/\(rig\.\)$/.test(e.who)?'rigore':'',i:1e3,per:q<46?1:q<91?2:q<106?3:4})}}
+  }
+  if(!f.some(e=>e.kind!=='fine'))return'';
+  f.sort((a,b)=>a.per-b.per||(a.kind==='fine')-(b.kind==='fine')||conta(a.min)-conta(b.min)||a.i-b.i);
+  const r={home:0,away:0};for(const e of f){if(e.kind==='goal')r[e.w]++;e.ris=r.home+' - '+r.away}
+  const ok=r.home===m.home.score&&r.away===m.away.score,oltre=f.some(e=>e.per>2)||/AET|EXTRA|PEN|SHOOT/.test(m.code); // se manca qualche gol, niente punteggi parziali
+  const NOMI={halftime:'Intervallo','end-regular-time':oltre?"Fine 90'":'Finita','halftime-extra-time':'Intervallo supplementari','end-extra-time':'Fine supplementari'};
+  const riga=e=>e.kind==='fine'?`<li class="tempo"><span>${NOMI[e.t]}${ok?` <b>${e.ris}</b>`:''}</span></li>`
+    :`<li class="${e.w}"><b class="min">${esc(e.min)}</b><i class="ic">${e.kind==='sub'?CAMBIO:e.kind==='miss'?NOGOL:ICON[e.kind]}</i>${e.kind==='goal'&&ok?`<b class="ris">${e.ris}</b>`:''}<span class="chi"><strong>${esc(e.who)}</strong>${e.di?` <small>${esc(e.di)}</small>`:''}</span></li>`;
+  return`<ul class="crono" aria-label="Cronologia">${m.home.pens!=null?`<li class="tempo"><span>Rigori <b>${esc(m.home.pens)} - ${esc(m.away.pens)}</b></span></li>`:''}${f.reverse().map(riga).join('')}</ul>`;
+}
 function cardHTML(m){
   const side=t=>`<div class="side"><span class="plate">${crest(t)}</span><span class="nomeSq">${esc(t.name)}${starTeam(t)}</span></div>`;
-  const list=t=>`<ul aria-label="${esc(t.name)}">${t.events.map(e=>`<li>${ICON[e.kind]}<span>${esc(e.who)}</span><b>${esc(e.min)}</b></li>`).join('')}</ul>`;
   const pens=m.home.pens!=null?`<small>rigori ${esc(m.home.pens)} - ${esc(m.away.pens)}</small>`:'';
-  const any=m.home.events.length+m.away.events.length;
   return`<div class="head"><button id="shut" aria-label="Chiudi">×</button>${backButton()}<p class="lega">${[...new Set([land(m.comp),NAMES[m.comp]])].map(esc).join(' › ')}<span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',...(m.old?{year:'numeric'}:{})}))}, ${hm(m.date)}</span></p><div class="duel">${side(m.home)}<div class="mid">${played(m)?`${m.home.score} - ${m.away.score}${pens}<small${m.state==='in'?` class="on${/^\d/.test(when(m))?' minuto':''}"`:''}>${esc(when(m))}</small>`:esc(when(m))}</div>${side(m.away)}</div></div>${tabsHTML()}
-    ${tab==='stat'?statsHTML(m):tab==='ultime'?lastHTML(m):tab==='testa'?h2hHTML(m):tab==='classifica'?tableHTML(m):(any?`<div class="cols">${list(m.home)}${list(m.away)}</div>`:`<p class="none">${noEvents(m)}</p>`)+lineupHTML(m)}`;
+    ${tab==='forma'?lineupHTML(m):tab==='stat'?statsHTML(m):tab==='ultime'?lastHTML(m):tab==='testa'?h2hHTML(m):tab==='classifica'?tableHTML(m):(cronoHTML(m)||`<p class="none">${noEvents(m)}</p>`)}`;
 }
 // Formazioni: si chiedono solo quando si apre una partita, e ogni minuto se è in corso.
 const lineups=new Map(); // id partita -> {at, state, teams} (teams: null se la richiesta non è riuscita)
 const sub=v=>v===true||!!v?.didSub; // ESPN usa sì/no oppure {didSub}
+const segnoDi=m=>[m.state,m.home.score,m.away.score,m.home.events.length,m.away.events.length].join();
 async function loadLineup(m){
   const old=lineups.get(m.id);
-  if(old&&(old.busy||(old.state==='post'&&old.teams)||Date.now()-old.at<(old.teams?55000:5000)))return;
+  if(old&&(old.busy||(old.state==='post'&&old.teams)||Date.now()-old.at<(old.teams&&(old.segno===segnoDi(m)||m.old)?55000:5000)))return; // un gol o un cartellino nuovo: si rilegge subito
   lineups.set(m.id,{...old,busy:true});
-  let teams=null,series=old?.series,stats=old?.stats;
+  let teams=null,series=old?.series,stats=old?.stats,flow=old?.flow;const segno=segnoDi(m);
   try{
     const res=await fetch(`${API}all/summary?event=${m.id}`,{signal:AbortSignal.timeout(12000)});
     if(!res.ok)throw Error('HTTP '+res.status);
     const j=await res.json(),into={},off={};
     series=(j.seasonseries||[]).flatMap(x=>x.events||[]).map(oldGame).filter(Boolean);
-    for(const k of j.keyEvents||[])if(k.type?.type==='substitution'){const [a,b]=k.participants||[],t=k.clock?.displayValue||'';if(a)into[a.athlete?.id]=t;if(b)off[b.athlete?.id]=t}
+    for(const k of j.keyEvents||[])if(k.type?.type==='substitution'){const [a,b]=k.participants||[],t=minuto(k);if(a)into[a.athlete?.id]=t;if(b)off[b.athlete?.id]=t}
     if(m.old)fillOld(m,j);
-    stats=readStats(j);
+    stats=readStats(j);flow=readFlow(j);
     teams={};
     for(const t of j.rosters||[]){
       const ps=(t.roster||[]).map(p=>({id:String(p.athlete?.id||''),pos:p.position?.abbreviation||'',n:p.jersey||'',who:p.athlete?.shortName||p.athlete?.displayName||'?',start:!!p.starter,in:sub(p.subbedIn)?into[p.athlete?.id]??'':null,out:sub(p.subbedOut)?off[p.athlete?.id]??'':null}));
       if(ps.some(p=>p.start))teams[t.homeAway]={module:t.formation||'',ps};
     }
   }catch{teams=old?.teams??null}
-  lineups.set(m.id,{at:Date.now(),state:m.state,teams,series,stats});
+  lineups.set(m.id,{at:Date.now(),state:m.state,teams,series,stats,flow,segno});
   if(open===m.id)showCard(m.id);
 }
 function lineupHTML(m){
-  const l=lineups.get(m.id),none=t=>`<h3>Formazioni</h3><p class="none">${t}</p>`;
+  const l=lineups.get(m.id),none=t=>`<p class="none">${t}</p>`;
   if(!l||(l.busy&&!l.teams))return none('Carico le formazioni…');
   if(!l.teams)return none('Formazioni non arrivate. Chiudi e riapri la partita per riprovare.');
   if(!l.teams.home&&!l.teams.away)return none(m.state==='pre'?'Non ancora annunciate. Di solito escono circa un\'ora prima della partita.':'Non disponibili per questa partita.');
@@ -875,8 +932,8 @@ function lineupHTML(m){
     return`<div><h4>${start?'Titolari':'Panchina'} ${esc(m[w].name)}</h4>${ps.length?`<ul>${ps.map(p=>`<li><span>${esc(p.n)}</span><span>${esc(p.who)}${marks(p,w)}</span><span>${p.in!=null?`<span class="in" role="img" aria-label="Entrato ${esc(p.in)}">↑ ${esc(p.in)}</span>`:''} ${out(p)}</span></li>`).join('')}</ul>`:`<p>${m.state==='pre'?'Non ancora annunciati.':'Non disponibili.'}</p>`}</div>`};
   const benches=`<div class="cols bench">${list('home',false)}${list('away',false)}</div>`;
   // Prima del via ESPN dà i nomi ma non i ruoli: finché mancano, niente campo.
-  if(Object.values(l.teams).some(t=>t.ps.filter(p=>p.start&&p.pos&&p.pos!=='SUB').length<10))return`<h3>Formazioni</h3><p class="note">Le posizioni in campo non sono ancora indicate.</p><div class="cols bench">${list('home',true)}${list('away',true)}</div>${benches}`;
-  return`<h3>Formazioni</h3>${lab('home')}<div class="pitch"><i class="a"></i><i class="b"></i><i class="m"></i><i class="c"></i>${half('home')}${half('away')}</div>${lab('away')}${benches}`;
+  if(Object.values(l.teams).some(t=>t.ps.filter(p=>p.start&&p.pos&&p.pos!=='SUB').length<10))return`<p class="note">Le posizioni in campo non sono ancora indicate.</p><div class="cols bench">${list('home',true)}${list('away',true)}</div>${benches}`;
+  return`${lab('home')}<div class="pitch"><i class="a"></i><i class="b"></i><i class="m"></i><i class="c"></i>${half('home')}${half('away')}</div>${lab('away')}${benches}`;
 }
 // Divide i titolari in linee secondo il modulo (portiere, difesa, … attacco); ogni linea va da sinistra a destra.
 function lines(t){
@@ -888,7 +945,7 @@ function lines(t){
   let i=0;return[1,...n].map(k=>ps.slice(i,i+=k).sort((a,b)=>wide(a.pos)-wide(b.pos)));
 }
 // ---- Ultime partite, testa a testa e classifica: si chiedono solo quando si apre la loro scheda ----
-const TABS={partita:'Partita',stat:'Statistiche',ultime:'Ultime',testa:'Testa a testa',classifica:'Classifica'};
+const TABS={partita:'Partita',forma:'Formazioni',stat:'Statistiche',ultime:'Ultime',testa:'Testa a testa',classifica:'Classifica'};
 let tab='partita',fil={ultime:'tutte',testa:'tutte'};
 const badge=t=>({name:t.shortDisplayName||t.displayName||'?',abbr:t.abbreviation||'',color:t.color,logo:[t.logo,t.logos?.[0]?.href].find(u=>/^https:\/\/a\.espncdn\.com\//.test(u))||(SAVED.has(String(t.id))?`stemmi/${t.id}.png`:'')});
 const facts=new Map(); // chiave -> {at, val, busy, err}
@@ -1820,7 +1877,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
-const VERS=1798487102;
+const VERS=1798487652;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.
