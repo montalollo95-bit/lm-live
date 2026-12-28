@@ -507,6 +507,23 @@ p.half{align-items:center;justify-content:center;margin:0;padding:24px 10px;font
 #card .lab2{padding:0 16px}#card .stat{padding:0 16px 14px}
 .v-fav .pick{display:none}.v-fav .tools>input{flex:1}
 .giocata .match.live .when{background:var(--live);color:#fff}
+
+/* Computer: ogni partita su una riga (casa, punteggio, ospite). Due colonne se c'è posto; quella spaiata prende tutta la larghezza. */
+@media(min-width:561px){
+  .grid,.schedina .grid{grid-template-columns:minmax(0,1fr);gap:5px 8px}
+  .match{grid-template-columns:54px minmax(0,1fr) auto auto minmax(0,1fr);min-height:36px;border-radius:9px}
+  .when{grid-row:auto;padding:2px}
+  .team,.team:nth-of-type(2){min-height:36px;padding:0 4px 0 10px}
+  .team span+span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .score{min-width:30px;justify-content:center;padding:0 7px}
+  .match>:nth-child(4){order:4;flex-direction:row-reverse;padding:0 12px 0 4px;text-align:right}
+  .match>:nth-child(5){order:3;flex-direction:row-reverse}
+  .match>:nth-child(5) .ball{margin:0 0 0 7px}
+}
+@media(min-width:860px){
+  body:not(.side) .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body:not(.side) .grid>:last-child:nth-child(odd){grid-column:1/-1}
+}
 </style>
 </head>
 <body>
