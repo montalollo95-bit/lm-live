@@ -1,5 +1,15 @@
 // ---- Notizie delle squadre preferite: titoli di TuttoMercatoWeb raccolti da GitHub (raccogli-notizie.js). La scelta delle squadre avviene solo qui, sul dispositivo ----
-const NOTIZIE='https://raw.githubusercontent.com/montalollo95-bit/lm-live/notizie/notizie.json';
+// Tre strade per gli stessi file: se la rete del telefono ne blocca una si passa alla successiva, e si riparte da quella che ha funzionato.
+const nzRepo='montalollo95-bit/lm-live',nzStrade=[f=>`https://raw.githubusercontent.com/${nzRepo}/notizie/${f}?t=${Math.floor(Date.now()/300000)}`,f=>`https://api.github.com/repos/${nzRepo}/contents/${f}?ref=notizie`,f=>`https://cdn.jsdelivr.net/gh/${nzRepo}@notizie/${f}`];
+let nzVia=0,nzPerche='';
+async function nzFile(f,ok){
+  const no=[];
+  for(let i=0;i<nzStrade.length;i++){
+    const n=(nzVia+i)%nzStrade.length;
+    try{const r=await fetch(nzStrade[n](f),{headers:{accept:'application/vnd.github.raw+json'},signal:AbortSignal.timeout(7000)});if(!r.ok)throw Error(r.status);const j=await r.json();if(!ok(j))throw Error('dati');nzVia=n;return j}catch(e){no.push(/^\d+$/.test(e.message)?e.message:e.name==='TimeoutError'?'lenta':'bloccata')}
+  }
+  nzPerche=no.join(', ');throw Error(nzPerche);
+}
 let nz={n:null,at:0,letto:0,err:false,busy:false},nzTutte=false;
 // Come i giornali italiani chiamano le squadre, quando il nome di ESPN è diverso.
 const NOMI_IT={internazionale:'Inter',inter:'Inter','inter milan':'Inter','ac milan':'Milan',milan:'Milan',juventus:'Juventus|Juve','as roma':'Roma',roma:'Roma','hellas verona':'Hellas Verona|Verona|Hellas',verona:'Hellas Verona|Verona|Hellas',
@@ -18,10 +28,16 @@ function nzCerca(nome){
   const re=new RegExp(`(^|[^A-Za-z0-9])(${nomi.join('|')})(?![A-Za-z0-9])`),suoi=senza(v);
   return x=>re.test(senza(x).replace(NON_LORO,z=>suoi.split('|').includes(z)?z:' '));
 }
+const nzMetti=j=>{nz.n=j.n.filter(x=>/^https:\/\/([\w-]+\.)*tuttomercatoweb\.com\//.test(x.u));nz.at=j.at*1000};
+try{const j=JSON.parse(localStorage.getItem('notizie')||'null');if(Array.isArray(j?.n))nzMetti(j)}catch{} // ultime notizie ricevute: si vedono subito, anche senza rete
 async function nzCarica(){
-  if(view!=='news'||nz.busy||Date.now()-nz.letto<(nz.err?20000:300000))return;
+  if(view!=='news'||nz.busy||Date.now()-nz.letto<(nz.err?10000:300000))return;
   nz.busy=true;
-  try{const j=await ask(NOTIZIE+'?t='+Math.floor(Date.now()/300000));if(!Array.isArray(j.n))throw Error('dati');nz.n=j.n.filter(x=>/^https:\/\/([\w-]+\.)*tuttomercatoweb\.com\//.test(x.u));nz.at=j.at*1000;nz.err=false}catch{nz.err=true}
+  try{
+    const j=await nzFile('notizie.json',j=>Array.isArray(j.n));
+    if(j.at*1000>=nz.at){nzMetti(j);try{localStorage.setItem('notizie',JSON.stringify({at:j.at,n:j.n.slice(0,1500)}))}catch{}}
+    nz.err=false;
+  }catch{nz.err=true}
   nz.busy=false;nz.letto=Date.now();if(view==='news')render();
 }
 const nzQuando=t=>{const m=Math.floor((Date.now()-t)/60000),k=key(new Date(t)),o=hm(new Date(t));return m<1?'adesso':m<60?m+' min fa':k===today()?'oggi '+o:k===plus(today(),-1)?'ieri '+o:short(k)+' '+o};
@@ -29,7 +45,7 @@ function nzHTML(){
   const sq=Object.entries(mine.teams).map(([id,name])=>({id,name,logo:`https://a.espncdn.com/i/teamlogos/soccer/500/${encodeURIComponent(id)}.png`,ok:nzCerca(name)}));
   const msg=t=>`<div class="wrap rest"><div class="msg"><p>${t}</p></div></div>`;
   if(!sq.length)return msg('Non hai ancora squadre preferite. Vai in Preferiti, tocca la rotella e scegli le tue: qui trovi le loro notizie.');
-  if(!nz.n)return msg(nz.err?'Notizie non arrivate. Riprovo da solo tra poco.':'Carico le notizie…');
+  if(!nz.n)return msg(nz.err?`Notizie non arrivate. Riprovo da solo tra poco.<br><small>Collegamenti provati: ${esc(nzPerche)}</small>`:'Carico le notizie…');
   // Conta il titolo; il sommario solo se il titolo non nomina già un'altra squadra preferita.
   const l=[],visti=new Set();
   for(const n of nz.n){let di=sq.filter(q=>q.ok(n.t));if(!di.length)di=sq.filter(q=>q.ok(n.s));if(di.length&&!visti.has(n.t)){visti.add(n.t);l.push([n,di])}}
@@ -50,7 +66,7 @@ async function nzApri(id){
   const n=nz.n?.find(x=>x.i===id);if(!n||!/^[0-9a-f]{12}$/.test(id))return;
   const d=$('notizia');nzAperta=id;nzDisegna(n,nzTesti.get(id));if(!d.open)d.showModal();d.scrollTop=0;
   if(nzTesti.has(id))return;let t;
-  try{t=await ask(NOTIZIE.replace('notizie.json',`a/${id}.json`));if(!Array.isArray(t.p))throw Error('dati');nzTesti.set(id,t)}catch{t={err:true}}
+  try{t=await nzFile(`a/${id}.json`,t=>Array.isArray(t.p));nzTesti.set(id,t)}catch{t={err:true}}
   if(nzAperta===id&&d.open)nzDisegna(n,t);
 }
 document.addEventListener('click',e=>{
@@ -60,3 +76,4 @@ document.addEventListener('click',e=>{
 });
 setInterval(()=>{if(!document.hidden)nzCarica()},15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)nzCarica()});
+setTimeout(nzCarica,0); // se l'app si riapre già su Notizie, si parte subito
