@@ -198,7 +198,10 @@ function keepSnaps(){
   if(ch)save();
 }
 let sure='';
+// Dentro la schedina le partite si vedono per giorno e ora; quelle senza data in fondo. L'ordine salvato non cambia.
+const quando=p=>{const m=liveOf(p);return m?+m.date:p.k?+parse(p.k)+864e5-1:Infinity};
 function slipHTML(s){
+  const ore=new Map(s.picks.map(p=>[p,quando(p)]));s={...s,picks:[...s.picks].sort((a,b)=>ore.get(a)===ore.get(b)?0:ore.get(a)-ore.get(b))};
   const rs=s.picks.map(p=>outcome(p,liveOf(p))),n=x=>rs.filter(r=>r===x).length,won=n('si')+n('nulla'),odd=s.picks.reduce((a,p,i)=>a*(rs[i]==='nulla'?1:p.odd||1),1);
   const st=!s.picks.length?['','Vuota']:n('no')?['no','Persa']:won===s.picks.length?['si','Vinta']:['corso',`${n('si')} su ${s.picks.length} prese`];
   return`<section class="schedina ${st[0]}"><h2><button class="fold" data-piega="${s.id}" aria-expanded="${!s.shut}"><span class="nome">${esc(s.name)}</span><small>${s.picks.length===1?'1 partita':s.picks.length+' partite'}${odd>1?` · quota ${odd.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})}`:''}</small><b class="st ${st[0]}">${st[1]}</b><span class="chev"></span></button></h2>${s.shut?'':`
