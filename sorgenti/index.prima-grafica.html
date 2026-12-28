@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Risultati in diretta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff,#0b1633);--ink:light-dark(#0d1730,#eef3ff);--soft:light-dark(#52607d,#a9b7d8);
+  --line:light-dark(#d9e0ee,#26365f);--band:light-dark(#0b57d0,#0a3f9c);--live:light-dark(#d01235,#ff6b81)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.score,.when{font-family:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid light-dark(#0b57d0,#9dc0ff);outline-offset:2px}
+header{background:var(--band);color:#fff}
+header :focus-visible{outline-color:#fff}
+.wrap{max-width:1160px;margin:auto;padding-inline:max(16px,3vw)}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px;padding-top:24px}
+h1{margin:0;font-size:clamp(32px,5vw,46px);line-height:1.05}
+#status{margin:0;font-size:15px}
+.days{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-block:18px 14px}
+.days button,.days input,#menuBtn{min-height:44px;border:1px solid #ffffff80;border-radius:6px;background:transparent;color:#fff;padding:0 14px}
+.days input{color-scheme:dark;font-size:16px}
+#day{font-size:20px;font-weight:600;flex:1 1 180px}
+.days .arrow{width:44px;padding:0;font-size:22px;line-height:1}
+.pick{position:relative;padding-bottom:20px}
+#menuBtn{display:flex;align-items:center;justify-content:space-between;gap:12px;width:min(440px,100%);background:#fff;color:#0a3f9c;font-weight:600;text-align:left}
+.chev{flex:none;width:10px;height:10px;margin:-4px 4px 0 0;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#menu{position:absolute;z-index:5;top:50px;left:0;width:min(440px,100%);max-height:min(70vh,560px);overflow-y:auto;overscroll-behavior:contain;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);box-shadow:0 10px 30px rgb(11 63 156/.3)}
+#menu :focus-visible{outline-color:light-dark(#0b57d0,#9dc0ff);outline-offset:-2px}
+#menu summary,#menu button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:6px 12px;border:0;border-radius:6px;background:transparent;text-align:left;cursor:pointer;list-style:none}
+#menu summary::-webkit-details-marker{display:none}
+#menu summary:hover,#menu button:hover{background:light-dark(#e8f0fd,#1a2c5c)}
+#menu .cont>summary{font-size:18px;font-weight:600}
+#menu .cont[open]>summary{background:var(--band);color:#fff}
+#menu .cont>div{padding:4px 0 8px 14px}
+#menu .land[open]>summary{font-weight:600;color:light-dark(#0b57d0,#9dc0ff)}
+#menu .land>div{margin-left:12px;padding-left:8px;border-left:2px solid light-dark(#0b57d0,#9dc0ff)}
+#menu details[open]>summary .chev{transform:rotate(225deg);margin-top:6px}
+#menu [aria-current=true]{background:var(--band)!important;color:#fff;font-weight:600}
+h3{font-size:18px;line-height:1.25;margin:16px 0 4px;font-weight:600}
+#live{margin-top:20px;padding:14px 18px 6px;border-radius:10px;background:light-dark(#eef4ff,#101d42)}
+#live h2{display:flex;align-items:center;gap:10px;color:var(--live)}
+#live h2::before{content:"";width:11px;height:11px;border-radius:50%;background:currentColor}
+#live h2 small{margin-left:0}
+h2 small{margin-left:8px;font-size:17px;font-weight:600;color:var(--soft)}
+[aria-pressed=true]{background:#fff!important;color:#0a3f9c!important;font-weight:600}
+main{padding-block:12px 56px}
+section{margin-top:24px}
+h2{font-size:24px;line-height:1.2;margin:0 0 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));column-gap:40px}
+.match{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:2px 12px;padding:14px 0;border-top:1px solid var(--line);align-content:start}
+.when{grid-row:1/3;font-size:18px;font-weight:600;color:var(--soft);line-height:1.2;align-self:center}
+.live .when,.live .score{color:var(--live)}
+.team{display:flex;align-items:center;gap:10px;font-size:17px}
+.crest{width:24px;height:24px;flex:none}
+.crest svg{display:block;width:100%;height:100%;font:700 9.5px "Barlow Semi Condensed","Arial Narrow",sans-serif}
+.crest img{display:block;width:100%;height:100%;object-fit:contain}
+.win{font-weight:600}
+.score{font-size:24px;font-weight:700;line-height:1.2;text-align:right;font-variant-numeric:tabular-nums}
+.pens{font-size:16px}
+.match{cursor:pointer}
+.match:hover .team span+span{text-decoration:underline;text-underline-offset:3px}
+.team.scorer,.score.scorer{background:var(--band);color:#fff;font-weight:600;padding-block:3px}
+.team.scorer{margin:0 -12px 0 -8px;padding-left:8px;border-radius:5px 0 0 5px}
+.score.scorer{margin-right:-8px;padding-right:8px;border-radius:0 5px 5px 0;font-weight:700}
+.ball{width:22px;height:22px;margin-right:10px;vertical-align:-3px;color:var(--band)}
+.msg{padding:40px 0;max-width:60ch}
+.msg p{margin:0 0 16px;font-size:18px}
+.msg button{margin:0 10px 10px 0}
+.msg button,.warn button{min-height:44px;padding:0 18px;border:0;border-radius:6px;background:var(--band);color:#fff;font-weight:600}
+.warn{margin:16px 0 0;color:var(--live)}
+#toast{position:fixed;left:16px;right:16px;bottom:16px;margin:auto;max-width:460px;background:var(--band);color:#fff;padding:14px 18px;border-radius:6px;font-size:18px;font-weight:600}
+#toast:empty{display:none}
+#card{width:min(620px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:0;border:0;border-radius:10px;background:var(--bg);color:var(--ink)}
+#card::backdrop{background:rgb(11 63 156/.45)}
+#card .head{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4px 16px;padding:44px 20px 18px;background:var(--band);color:#fff;text-align:center;align-items:start}
+#card .side{display:grid;justify-items:center;gap:8px;font-size:18px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+#card .plate{display:grid;place-items:center;width:64px;height:64px;border-radius:8px;background:#fff}
+#card .plate .crest{width:46px;height:46px}
+#card .mid{align-self:center;font:700 40px/1.1 "Barlow Semi Condensed","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}
+#card .mid small{display:block;font-size:17px;font-weight:600}
+#shut{position:absolute;top:0;right:0;width:44px;height:44px;border:0;background:transparent;color:#fff;font-size:26px;line-height:1}
+#shut:focus-visible{outline-color:#fff;outline-offset:-4px}
+#card .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#card ul{list-style:none;margin:0;padding:16px 20px 22px}
+#card ul+ul{border-left:1px solid var(--line)}
+#card li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;line-height:1.25}
+#card li b{font-weight:600;color:var(--soft)}
+#card li .ball{display:block;margin:0}
+.yc,.rc{justify-self:center;width:13px;height:18px;border-radius:2px;background:#f7c600}
+.rc{background:#d01235}
+#card .none{margin:0;padding:20px;text-align:center;color:var(--soft)}
+#card h3{margin:0;padding:12px 20px;background:light-dark(#eef4ff,#101d42);text-align:center}
+#card .team11{padding:14px 20px 20px;min-width:0}
+#card .team11+.team11{border-left:1px solid var(--line)}
+#card .team11 h4{margin:0 0 6px;font-size:16px;font-weight:600}
+#card .team11 h4:not(:first-child){margin-top:16px}
+#card .team11 ul{padding:0;border:0}
+#card .team11 li{grid-template-columns:24px minmax(0,1fr) auto;padding:4px 0}
+#card .team11 li>:first-child{text-align:right;color:var(--soft);font-variant-numeric:tabular-nums}
+#card .team11 li>:nth-child(2){overflow-wrap:anywhere}
+.in,.out{white-space:nowrap;font-size:14px;font-weight:600}
+.in{color:light-dark(#0b57d0,#9dc0ff)}
+.out{color:var(--live)}
+@media(max-width:480px){#card .team11{padding-inline:12px}#card ul{padding-inline:12px}#card li{gap:7px;font-size:15px}#card .head{padding-inline:12px;gap:4px 10px}}
+footer{color:var(--soft);font-size:14px;padding-block:0 32px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><h1>Risultati in diretta</h1><p id="status">Caricamento…</p></div>
+  <div class="days">
+    <button class="arrow" id="prev" aria-label="Giorno precedente">‹</button>
+    <button class="arrow" id="next" aria-label="Giorno successivo">›</button>
+    <span id="day"></span>
+    <button id="today">Oggi</button>
+    <input type="date" id="pick" aria-label="Scegli una data">
+    <button id="only" aria-pressed="false">Solo in corso</button>
+  </div>
+  <div class="pick">
+    <button id="menuBtn" aria-expanded="false" aria-controls="menu"><span id="menuTxt"></span><span class="chev"></span></button>
+    <nav id="menu" aria-label="Campionati" hidden></nav>
+  </div>
+</div></header>
+<main class="wrap" id="main"></main>
+<footer class="wrap">Dati dal feed pubblico di ESPN, non ufficiale. Possono arrivare con qualche secondo di ritardo rispetto al campo. Orari nel fuso del tuo dispositivo.</footer>
+<dialog id="card" aria-label="Dettaglio partita"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="stemmi/elenco.js"></script>
+<script>
+{
+const API='https://site.api.espn.com/apis/site/v2/sports/soccer/';
+// Menù: continente > Paese (in ordine alfabetico) > campionati dal più importante, poi coppe e femminile.
+// Ogni riga è "codice ESPN|nome". Le voci "Coppe e nazionali" stanno sempre in cima al continente.
+const MENU={
+'Africa':{
+  'Coppe e nazionali':['caf.champions|Champions League CAF','caf.confed|Coppa della Confederazione CAF','caf.nations|Coppa d\'Africa','caf.nations_qual|Coppa d\'Africa, qualificazioni','fifa.worldq.caf|Mondiali, qualificazioni Africa','caf.championship|Campionato delle nazioni africane','caf.cosafa|Coppa COSAFA','caf.w.nations|Coppa d\'Africa femminile'],
+  'Sudafrica':['rsa.1|Premiership']},
+'Asia':{
+  'Coppe e nazionali':['afc.champions|Champions League Elite AFC','afc.champions_qual|Champions League Elite AFC, qualificazioni','afc.cup|Champions League Two AFC','afc.cup_qual|Champions League Two AFC, qualificazioni','afc.asian.cup|Coppa d\'Asia','afc.cupq|Coppa d\'Asia, qualificazioni','fifa.worldq.afc|Mondiali, qualificazioni Asia','global.gulf_cup|Coppa del Golfo','aff.championship|Campionato ASEAN','afc.saff.championship|Campionato SAFF','afc.w.asian.cup|Coppa d\'Asia femminile'],
+  'Arabia Saudita':['ksa.1|Saudi Pro League','ksa.kings.cup|Coppa del Re'],
+  'Cina':['chn.1|Super League'],
+  'Giappone':['jpn.1|J.League'],
+  'India':['ind.1|Indian Super League','ind.2|Indian Football League']},
+'Europa':{
+  'Coppe e nazionali':['uefa.champions|Champions League','uefa.champions_qual|Champions League, qualificazioni','uefa.europa|Europa League','uefa.europa_qual|Europa League, qualificazioni','uefa.europa.conf|Conference League','uefa.europa.conf_qual|Conference League, qualificazioni','uefa.super_cup|Supercoppa UEFA','uefa.euro|Europei','uefa.euroq|Europei, qualificazioni','uefa.nations|Nations League','fifa.worldq.uefa|Mondiali, qualificazioni Europa','uefa.euro_u21|Europei Under 21','uefa.euro_u21_qual|Europei Under 21, qualificazioni','uefa.euro.u19|Europei Under 19','uefa.wchampions|Champions League femminile','uefa.wchampions_qual|Champions League femminile, qualificazioni','uefa.w.europa|Europa Cup femminile','uefa.weuro|Europei femminili','uefa.w.nations|Nations League femminile','fifa.wworldq.uefa|Mondiali femminili, qualificazioni Europa'],
+  'Austria':['aut.1|Bundesliga austriaca'],
+  'Belgio':['bel.1|Pro League'],
+  'Danimarca':['den.1|Superliga'],
+  'Francia':['fra.1|Ligue 1','fra.2|Ligue 2','fra.coupe_de_france|Coppa di Francia','fra.super_cup|Supercoppa di Francia','fra.w.1|Première Ligue femminile'],
+  'Germania':['ger.1|Bundesliga','ger.2|2. Bundesliga','ger.dfb_pokal|Coppa di Germania','ger.super_cup|Supercoppa di Germania'],
+  'Grecia':['gre.1|Super League'],
+  'Inghilterra':['eng.1|Premier League','eng.2|Championship','eng.3|League One','eng.4|League Two','eng.5|National League','eng.fa|FA Cup','eng.fa_qual|FA Cup, qualificazioni','eng.league_cup|Coppa di Lega','eng.trophy|EFL Trophy','eng.charity|Community Shield','eng.w.1|Super League femminile','eng.w.fa|FA Cup femminile','eng.w.league_cup|Coppa di Lega femminile'],
+  'Italia':['ita.1|Serie A','ita.2|Serie B','ita.coppa_italia|Coppa Italia','ita.super_cup|Supercoppa italiana'],
+  'Norvegia':['nor.1|Eliteserien'],
+  'Paesi Bassi':['ned.1|Eredivisie','ned.2|Eerste Divisie','ned.cup|Coppa d\'Olanda','ned.supercup|Supercoppa d\'Olanda','ned.w.1|Eredivisie femminile','ned.w.knvb_cup|Coppa d\'Olanda femminile'],
+  'Portogallo':['por.1|Primeira Liga','por.taca.portugal|Coppa di Portogallo'],
+  'Russia':['rus.1|Premier League russa'],
+  'Scozia':['sco.1|Premiership','sco.2|Championship','sco.tennents|Coppa di Scozia','sco.tennents_qual|Coppa di Scozia, qualificazioni','sco.cis|Coppa di Lega','sco.challenge|Challenge Cup'],
+  'Spagna':['esp.1|Liga','esp.2|Segunda División','esp.copa_del_rey|Coppa del Re','esp.super_cup|Supercoppa di Spagna','esp.w.1|Liga F femminile','esp.copa_de_la_reina|Coppa della Regina'],
+  'Svezia':['swe.1|Allsvenskan'],
+  'Turchia':['tur.1|Süper Lig']},
+'Nord e Centro America':{
+  'Coppe e nazionali':['concacaf.champions|Champions Cup Concacaf','concacaf.leagues.cup|Leagues Cup','campeones.cup|Campeones Cup','concacaf.central.american.cup|Coppa Centroamericana','concacaf.gold|Gold Cup','concacaf.gold_qual|Gold Cup, qualificazioni','concacaf.nations.league|Nations League Concacaf','fifa.worldq.concacaf|Mondiali, qualificazioni Nord e Centro America','concacaf.w.champions_cup|Champions Cup femminile','concacaf.womens.championship|Campionato Concacaf femminile','concacaf.w.gold|Gold Cup femminile'],
+  'Canada':['can.w.nsl|Northern Super League femminile'],
+  'Costa Rica':['crc.1|Primera División'],
+  'El Salvador':['slv.1|Primera División'],
+  'Guatemala':['gua.1|Liga Nacional'],
+  'Honduras':['hon.1|Liga Nacional'],
+  'Messico':['mex.1|Liga MX','mex.2|Liga de Expansión MX','mex.campeon|Campeón de Campeones','mex.w.1|Liga MX femminile'],
+  'Stati Uniti':['usa.1|MLS','usa.usl.1|USL Championship','usa.usl.l1|USL League One','usa.open|U.S. Open Cup','usa.usl.l1.cup|USL Cup','usa.nwsl|NWSL femminile','usa.w.usl.1|USL Super League femminile','usa.nwsl.cup|NWSL Challenge Cup femminile','usa.ncaa.m.1|NCAA maschile','usa.ncaa.w.1|NCAA femminile']},
+'Oceania':{
+  'Coppe e nazionali':['fifa.worldq.ofc|Mondiali, qualificazioni Oceania'],
+  'Australia':['aus.1|A-League','aus.w.1|A-League femminile']},
+'Sud America':{
+  'Coppe e nazionali':['conmebol.libertadores|Copa Libertadores','conmebol.sudamericana|Copa Sudamericana','conmebol.recopa|Recopa Sudamericana','conmebol.america|Copa América','fifa.worldq.conmebol|Mondiali, qualificazioni Sud America','conmebol.america.femenina|Copa América femminile'],
+  'Argentina':['arg.1|Liga Profesional','arg.2|Primera Nacional','arg.3|Primera B','arg.copa|Copa Argentina','arg.trofeo_de_la_campeones|Trofeo de Campeones','arg.supercopa|Supercopa Argentina','arg.supercopa.internacional|Supercopa Internacional'],
+  'Bolivia':['bol.1|Liga Profesional','bol.copa|Copa Bolivia'],
+  'Brasile':['bra.1|Série A','bra.2|Série B','bra.copa_do_brazil|Copa do Brasil','bra.supercopa_do_brazil|Supercopa Rei','bra.camp.paulista|Campionato Paulista','bra.camp.carioca|Campionato Carioca','bra.camp.mineiro|Campionato Mineiro','bra.camp.gaucho|Campionato Gaúcho'],
+  'Cile':['chi.1|Primera División','chi.copa_chi|Copa Chile','chi.super_cup|Supercopa'],
+  'Colombia':['col.1|Primera A','col.copa|Copa Colombia','col.superliga|Superliga'],
+  'Ecuador':['ecu.1|LigaPro'],
+  'Paraguay':['par.1|Primera División','par.1.supercopa|Supercopa'],
+  'Perù':['per.1|Liga 1'],
+  'Uruguay':['uru.1|Liga AUF'],
+  'Venezuela':['ven.1|Primera División']},
+'Mondiali e amichevoli':{
+  'Nazionali':['fifa.world|Mondiali','fifa.wcq.ply|Mondiali, spareggi','global.finalissima|Finalissima','fifa.olympics|Olimpiadi','fifa.friendly|Amichevoli','fifa.world.u20|Mondiali Under 20','fifa.world.u17|Mondiali Under 17','fifa.friendly_u21|Amichevoli Under 21','nonfifa|Amichevoli non FIFA'],
+  'Nazionali femminili':['fifa.wwc|Mondiali femminili','fifa.wwcq.ply|Mondiali femminili, spareggi','fifa.w.olympics|Olimpiadi femminili','fifa.friendly.w|Amichevoli femminili','fifa.shebelieves|SheBelieves Cup','global.pinatar_cup|Pinatar Cup','fifa.wworld.u17|Mondiali femminili Under 17'],
+  'Club':['fifa.cwc|Mondiale per club','fifa.intercontinental_cup|Coppa Intercontinentale','fifa.w.champions_cup|Champions Cup femminile','global.u20.intercontinental_cup|Intercontinentale Under 20','club.friendly|Amichevoli tra club','esp.joan_gamper|Trofeo Joan Gamper','friendly.emirates_cup|Emirates Cup']}
+};
+// Campionati mostrati insieme nella voce "Principali".
+const MAIN=['ita.1','ita.2','ita.coppa_italia','uefa.champions','uefa.europa','uefa.europa.conf','eng.1','esp.1','ger.1','fra.1','por.1','ned.1'];
+const NAMES={all:'Tutto il mondo'},PLACE={}; // PLACE: codice -> [continente, Paese]
+// Spareggi e tornei fuori dal menù: servono solo a dare un titolo alle loro partite in "Tutto il mondo".
+const EXTRA={
+'Africa':{},'Asia':{'Cina':['chn.1.promotion.relegation|Spareggi Super League'],'Giappone':['jpn.world_challenge|J.League World Challenge'],'Coppe e nazionali':['fifa.intercontinental.cup|Intercontinental Cup (India)']},
+'Europa':{'Belgio':['bel.promotion.relegation|Spareggi Pro League'],'Francia':['fra.1.promotion.relegation|Spareggi Ligue 1'],'Germania':['ger.playoff.relegation|Spareggi Bundesliga','ger.2.promotion.relegation|Spareggi 2. Bundesliga'],'Inghilterra':['eng.w.promotion.relegation|Spareggi Super League femminile','global.arnold.clark_cup|Arnold Clark Cup'],'Norvegia':['nor.1.promotion.relegation|Spareggi Eliteserien'],'Paesi Bassi':['ned.playoff.relegation|Spareggi Eredivisie','ned.3.promotion.relegation|Spareggi Tweede Divisie'],'Portogallo':['por.1.promotion.relegation|Spareggi Primeira Liga'],'Russia':['rus.1.promotion.relegation|Spareggi Premier League russa'],'Scozia':['sco.1.promotion.relegation|Spareggi Premiership','sco.2.promotion.relegation|Spareggi Championship'],'Svezia':['swe.1.promotion.relegation|Spareggi Allsvenskan']},
+'Nord e Centro America':{'Coppe e nazionali':['concacaf.champions_cup|Champions Cup Concacaf','concacaf.confederations_playoff|Concacaf Cup','concacaf.u23|Torneo Under 23 Concacaf','fifa.concacaf.olympicsq|Olimpiadi, qualificazioni','fifa.w.concacaf.olympicsq|Olimpiadi femminili, qualificazioni']},
+'Sud America':{'Coppe e nazionali':['fifa.conmebol.olympicsq|Olimpiadi, qualificazioni'],'Argentina':['arg.copa_de_la_superliga|Copa de la Superliga'],'Bolivia':['bol.ply.rel|Spareggi Liga Profesional'],'Cile':['chi.1.promotion.relegation|Spareggi Primera División'],'Uruguay':['uru.2|Segunda División']},
+'Mondiali e amichevoli':{'Club':['global.club_challenge|Club Challenge'],'Nazionali femminili':['global.w.finalissima|Finalissima femminile']}
+};
+// Numero del campionato nei dati ESPN -> codice: in "Tutto il mondo" ogni partita porta solo il numero.
+const IDS=Object.fromEntries('606:fifa.world 620:bol.1 630:bra.1 640:chi.1 650:col.1 660:ecu.1 670:per.1 680:uru.1 700:eng.1 710:fra.1 715:por.1 720:ger.1 725:ned.1 730:ita.1 735:sco.1 740:esp.1 745:arg.1 750:jpn.1 760:mex.1 770:usa.1 775:uefa.champions 776:uefa.europa 780:conmebol.america 781:uefa.euro 782:fifa.intercontinental.cup 783:conmebol.libertadores 786:fifa.worldq.uefa 787:fifa.worldq.conmebol 788:fifa.worldq.concacaf 789:fifa.worldq.afc 790:fifa.worldq.caf 792:fifa.worldq.ofc 795:fifa.wwc 2265:bra.camp.carioca 2272:bra.camp.gaucho 2391:caf.champions 2395:uefa.nations 2466:afc.cup 3901:bel.1 3902:afc.champions 3903:arg.2 3904:arg.3 3906:aus.1 3907:aut.1 3908:caf.nations 3911:concacaf.u23 3913:den.1 3914:eng.2 3915:eng.3 3916:eng.4 3917:eng.5 3918:eng.fa 3920:eng.league_cup 3921:esp.2 3922:fifa.friendly 3923:fifa.friendly.w 3924:fifa.olympics 3925:fifa.w.olympics 3926:fra.2 3927:ger.2 3928:gua.1 3929:hon.1 3931:ita.2 3932:mex.2 3933:ned.2 3934:par.1 3937:rsa.1 3939:rus.1 3940:sco.2 3943:slv.1 3945:swe.1 3946:tur.1 3947:uefa.euroq 3948:uru.2 3949:ven.1 3951:esp.copa_del_rey 3952:fra.coupe_de_france 3954:ger.dfb_pokal 3955:gre.1 3956:ita.coppa_italia 3957:ned.cup 3959:sco.tennents 3960:nor.1 4002:usa.usl.1 4004:concacaf.gold 4005:crc.1 4007:bra.2 5329:eng.charity 5330:sco.cis 5331:sco.challenge 5337:usa.open 5342:fifa.w.concacaf.olympicsq 5454:conmebol.sudamericana 5462:uefa.super_cup 5487:usa.ncaa.m.1 5499:usa.ncaa.w.1 5501:fifa.cwc 5662:afc.cupq 5672:aff.championship 5692:concacaf.champions_cup 5693:uefa.euro_u21 5694:fifa.world.u20 5697:fifa.world.u17 5698:uefa.euro.u19 5699:concacaf.champions 8097:eng.w.1 8101:ger.super_cup 8102:esp.super_cup 8103:ita.super_cup 8107:arg.copa 8207:bra.camp.paulista 8301:usa.nwsl 8304:ger.playoff.relegation 8305:ned.playoff.relegation 8306:bra.copa_do_brazil 8312:chi.copa_chi 8313:col.copa 8315:caf.nations_qual 8316:ind.1 8333:conmebol.recopa 8346:arg.supercopa 8357:fra.super_cup 8360:concacaf.confederations_playoff 8364:chi.super_cup 8365:caf.championship 8376:chn.1 10749:ned.supercup 10872:bra.camp.mineiro 11108:friendly.emirates_cup 17893:mex.campeon 17915:uefa.weuro 17929:esp.joan_gamper 17931:jpn.world_challenge 18000:caf.confed 18481:eng.trophy 18505:ind.2 18771:campeones.cup 18914:afc.saff.championship 18969:concacaf.womens.championship 18992:aus.w.1 19112:col.superliga 19264:arg.copa_de_la_superliga 19267:concacaf.nations.league 19425:concacaf.leagues.cup 19483:uefa.wchampions 19705:arg.trofeo_de_la_campeones 19721:bra.supercopa_do_brazil 19725:nonfifa 19727:fifa.conmebol.olympicsq 19728:fifa.shebelieves 19778:concacaf.gold_qual 19831:fifa.concacaf.olympicsq 19834:club.friendly 19868:usa.nwsl.cup 19871:ger.2.promotion.relegation 19874:uefa.champions_qual 19887:uefa.europa_qual 19915:usa.usl.l1 19945:ned.w.1 19948:chn.1.promotion.relegation 19968:swe.1.promotion.relegation 19989:nor.1.promotion.relegation 20114:uefa.euro_u21_qual 20115:ned.w.knvb_cup 20116:bel.promotion.relegation 20132:fifa.friendly_u21 20133:sco.1.promotion.relegation 20134:sco.2.promotion.relegation 20159:fra.1.promotion.relegation 20186:por.1.promotion.relegation 20219:afc.asian.cup 20220:caf.cosafa 20221:uefa.europa.conf_qual 20226:eng.w.fa 20296:uefa.europa.conf 20381:esp.copa_de_la_reina 20524:chi.1.promotion.relegation 20525:bol.ply.rel 20526:par.1.supercopa 20566:global.arnold.clark_cup 20571:global.pinatar_cup 20649:fifa.wworldq.uefa 20703:conmebol.america.femenina 20704:global.finalissima 20731:rus.1.promotion.relegation 20798:ned.3.promotion.relegation 20865:fifa.wworld.u17 20922:por.taca.portugal 20955:fra.w.1 20956:esp.w.1 21191:global.w.finalissima 21211:fifa.wwcq.ply 21231:ksa.1 21597:global.club_challenge 22057:ksa.kings.cup 22059:usa.usl.l1.cup 22060:concacaf.w.gold 22781:global.u20.intercontinental_cup 22902:fifa.intercontinental_cup 22946:concacaf.w.champions_cup 22947:concacaf.central.american.cup 23088:uefa.w.nations 23107:global.gulf_cup 23284:bol.copa 23286:can.w.nsl 23348:arg.supercopa.internacional 23390:eng.w.league_cup 23449:fifa.wcq.ply 23480:eng.fa_qual 23523:caf.w.nations 23537:afc.w.asian.cup 23541:mex.w.1 23633:usa.w.usl.1 24079:uefa.w.europa 24081:fifa.w.champions_cup 24405:eng.w.promotion.relegation 24452:afc.champions_qual 24455:afc.cup_qual 24457:sco.tennents_qual 24458:uefa.wchampions_qual'.split(' ').map(x=>x.split(':')));
+const RANK={}; // ordine di importanza: la posizione nel menù, poi gli spareggi
+for(const set of [MENU,EXTRA])for(const [c,lands] of Object.entries(set))for(const [p,ls] of Object.entries(lands))for(const l of ls){const [k,n]=l.split('|');NAMES[k]=n;PLACE[k]=[c,p];RANK[k]=Object.keys(RANK).length}
+// Titolo del gruppo: il Paese, oppure il continente per le sue coppe, oppure "Mondo".
+const land=s=>{const p=PLACE[s];return!p?'Altre competizioni':p[0]==='Mondiali e amichevoli'?'Mondo':p[1]==='Coppe e nazionali'?p[0]:p[1]};
+const byLand=(a,b)=>(!PLACE[a]-!PLACE[b])||land(a).localeCompare(land(b),'it')||(RANK[a]??1e4)-(RANK[b]??1e4)||a.localeCompare(b,'it');
+const FAST=20000,SLOW=120000,GOAL_MS=60000;
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>key(new Date());
+const long=k=>parse(k).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
+const hm=d=>d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+
+const SAVED=new Set(window.STEMMI||[]); // stemmi salvati nella cartella "stemmi"
+let open=null;           // partita aperta nel banner
+let day=null;            // null = segue sempre la data di oggi
+let league='main',only=false,run=0,timer,toastTimer,lastOk=null,failed=[];
+let data=new Map(),calendars=new Map(),goals=new Map(),scores=new Map(),loadedDay='';
+try{const s=localStorage.getItem('league');if(s==='main'||NAMES[s])league=s}catch{}
+
+const current=()=>day??today();
+const slugs=()=>league==='main'?MAIN:[league];
+
+// Unico punto che conosce ESPN: per cambiare fonte basta riscrivere questa funzione.
+async function fetchLeague(slug,k){
+  const r=await fetch(`${API}${slug}/scoreboard?dates=${k.replaceAll('-','')}&limit=1000`,{signal:AbortSignal.timeout(12000)});
+  if(!r.ok)throw Error('HTTP '+r.status);
+  const j=await r.json(),cal=j.leagues?.[0]?.calendar;
+  if(typeof cal?.[0]==='string')calendars.set(slug,cal.map(d=>d.slice(0,10)));
+  else if(!j.events?.length&&league!=='main'&&!calendars.has(slug)){
+    // Le coppe non hanno un calendario per giorni: chiedo la giornata più vicina.
+    const n=await fetch(`${API}${slug}/scoreboard`,{signal:AbortSignal.timeout(12000)}).then(r=>r.json()).catch(()=>null);
+    if(n)calendars.set(slug,(n.events||[]).map(e=>key(new Date(e.date))));
+  }
+  return (j.events||[]).map(e=>{
+    const c=e.competitions[0],t=e.status.type;
+    const side=w=>{const x=c.competitors.find(t=>t.homeAway===w)||{},m=x.team||{};
+      const ev=(c.details||[]).filter(d=>!d.shootout&&String(d.team?.id)===String(m.id));
+      return{name:m.shortDisplayName||m.displayName||'?',logo:/^https:\/\/a\.espncdn\.com\//.test(m.logo)?m.logo:SAVED.has(String(m.id))?`stemmi/${m.id}.png`:'',abbr:m.abbreviation||'',color:m.color,score:Number(x.score)||0,pens:x.shootoutScore,win:!!x.winner,
+        events:ev.filter(d=>d.scoringPlay||d.redCard||d.yellowCard).map(d=>({kind:d.scoringPlay?'goal':d.redCard?'red':'yellow',at:d.clock?.value||0,min:d.clock?.displayValue||'',who:(d.athletesInvolved?.[0]?.shortName||'Giocatore non indicato')+(d.scoringPlay&&d.ownGoal?' (aut.)':d.scoringPlay&&d.penaltyKick?' (rig.)':'')})).sort((a,b)=>a.at-b.at)}};
+    const l=e.uid?.match(/l:(\d+)/)?.[1],comp=slug!=='all'?slug:IDS[l]||'?'+l;
+    NAMES[comp]??=c.altGameNote?.split(',')[0]||'Altra competizione';
+    return{id:e.id,comp,date:new Date(e.date),state:t.state,code:t.name,clock:e.status.displayClock,home:side('home'),away:side('away')};
+  });
+}
+
+function when(m){
+  const c=m.code;
+  if(/POSTPONED/.test(c))return'Rinviata';
+  if(/CANCEL/.test(c))return'Annullata';
+  if(/ABANDON|SUSPEND/.test(c))return'Sospesa';
+  if(/DELAY/.test(c))return'In ritardo';
+  if(m.state==='pre')return hm(m.date);
+  if(m.state==='post')return/PEN/.test(c)?'Finita ai rigori':/AET|EXTRA/.test(c)?'Finita d.t.s.':'Finita';
+  if(/HALFTIME/.test(c))return'Intervallo';
+  if(/SHOOTOUT|PENALT/.test(c))return'Rigori';
+  return m.clock||'In corso';
+}
+const played=m=>m.state!=='pre'&&!/POSTPONED|CANCEL/.test(m.code);
+
+const BALL='<svg class="ball" viewBox="0 0 24 24" role="img" aria-label="Gol"><circle cx="12" cy="12" r="10.6" fill="#fff" stroke="currentColor" stroke-width="1.8"/><path d="M12.0,8.0L15.8,10.8L14.4,15.2L9.6,15.2L8.2,10.8Z" fill="currentColor"/><path d="M12.0,8.0L12.0,4.6M8.5,2.4L12.0,4.6L15.5,2.4M15.8,10.8L19.0,9.7M20.0,5.7L19.0,9.7L22.2,12.4M14.4,15.2L16.3,18.0M20.5,17.7L16.3,18.0L14.8,21.8M9.6,15.2L7.7,18.0M9.2,21.8L7.7,18.0L3.5,17.7M8.2,10.8L5.0,9.7M1.8,12.4L5.0,9.7L4.0,5.7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
+// Scudetto con la sigla, per le poche squadre di cui non si trova lo stemma.
+function shield(t){
+  const c=/^[0-9a-f]{6}$/i.test(t.color)&&!/^(0{6}|f{6})$/i.test(t.color)?t.color:'52607d';
+  const [R,G,B]=[0,2,4].map(i=>parseInt(c.slice(i,i+2),16)),text=R*.299+G*.587+B*.114>150?'#0d1730':'#fff';
+  return`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2h20v11c0 5-5 8-10 10C7 21 2 18 2 13Z" fill="#${c}"/><text x="12" y="13.5" text-anchor="middle" fill="${text}">${esc((t.abbr||t.name).slice(0,3).toUpperCase())}</text></svg>`;
+}
+const crest=t=>`<span class="crest">${t.logo?`<img src="${esc(t.logo)}" alt="">`:shield(t)}</span>`;
+const ICON={goal:BALL,yellow:'<span class="yc" role="img" aria-label="Ammonito"></span>',red:'<span class="rc" role="img" aria-label="Espulso"></span>'};
+function cardHTML(m){
+  const side=t=>`<div class="side"><span class="plate">${crest(t)}</span>${esc(t.name)}</div>`;
+  const list=t=>`<ul aria-label="${esc(t.name)}">${t.events.map(e=>`<li>${ICON[e.kind]}<span>${esc(e.who)}</span><b>${esc(e.min)}</b></li>`).join('')}</ul>`;
+  const pens=m.home.pens!=null?`<small>rigori ${esc(m.home.pens)} - ${esc(m.away.pens)}</small>`:'';
+  const any=m.home.events.length+m.away.events.length;
+  return`<div class="head"><button id="shut" aria-label="Chiudi">×</button>${side(m.home)}<div class="mid">${played(m)?`${m.home.score} - ${m.away.score}${pens}<small>${esc(when(m))}</small>`:esc(when(m))}</div>${side(m.away)}</div>
+    ${any?`<div class="cols">${list(m.home)}${list(m.away)}</div>`:`<p class="none">${m.state==='pre'?'La partita non è ancora iniziata.':'Nessun gol o cartellino segnalato.'}</p>`}${lineupHTML(m)}`;
+}
+// Formazioni: si chiedono solo quando si apre una partita, e ogni minuto se è in corso.
+const lineups=new Map(); // id partita -> {at, state, teams} (teams: null se la richiesta non è riuscita)
+async function loadLineup(m){
+  const old=lineups.get(m.id);
+  if(old&&(old.busy||(old.state==='post'&&old.teams)||Date.now()-old.at<(old.teams?55000:5000)))return;
+  lineups.set(m.id,{...old,busy:true});
+  let teams=null;
+  try{
+    const res=await fetch(`${API}all/summary?event=${m.id}`,{signal:AbortSignal.timeout(12000)});
+    if(!res.ok)throw Error('HTTP '+res.status);
+    const j=await res.json(),into={},off={};
+    for(const k of j.keyEvents||[])if(k.type?.type==='substitution'){const [a,b]=k.participants||[],t=k.clock?.displayValue||'';if(a)into[a.athlete?.id]=t;if(b)off[b.athlete?.id]=t}
+    teams={};
+    for(const t of j.rosters||[]){
+      const ps=(t.roster||[]).map(p=>({n:p.jersey||'',who:p.athlete?.shortName||p.athlete?.displayName||'?',start:!!p.starter,in:p.subbedIn?into[p.athlete?.id]??'':null,out:p.subbedOut?off[p.athlete?.id]??'':null}));
+      if(ps.some(p=>p.start))teams[t.homeAway]={module:t.formation||'',ps};
+    }
+  }catch{teams=old?.teams??null}
+  lineups.set(m.id,{at:Date.now(),state:m.state,teams});
+  if(open===m.id)showCard(m.id);
+}
+function lineupHTML(m){
+  const l=lineups.get(m.id),none=t=>`<h3>Formazioni</h3><p class="none">${t}</p>`;
+  if(!l||(l.busy&&!l.teams))return none('Carico le formazioni…');
+  if(!l.teams)return none('Formazioni non arrivate. Chiudi e riapri la partita per riprovare.');
+  if(!l.teams.home&&!l.teams.away)return none(m.state==='pre'?'Non ancora annunciate. Di solito escono circa un\'ora prima della partita.':'Non disponibili per questa partita.');
+  const li=p=>`<li><span>${esc(p.n)}</span><span>${esc(p.who)}</span><span>${p.in!=null?`<span class="in" role="img" aria-label="Entrato ${esc(p.in)}">↑ ${esc(p.in)}</span>`:''} ${p.out!=null?`<span class="out" role="img" aria-label="Uscito ${esc(p.out)}">↓ ${esc(p.out)}</span>`:''}</span></li>`;
+  const col=w=>{const t=l.teams[w];if(!t)return'<div class="team11"><h4>Non disponibile</h4></div>';
+    const bench=t.ps.filter(p=>!p.start).sort((a,b)=>(b.in!=null)-(a.in!=null));
+    return`<div class="team11"><h4>Titolari${t.module?' '+esc(t.module):''}</h4><ul>${t.ps.filter(p=>p.start).map(li).join('')}</ul>${bench.length?`<h4>Panchina</h4><ul>${bench.map(li).join('')}</ul>`:''}</div>`};
+  return`<h3>Formazioni</h3><div class="cols">${col('home')}${col('away')}</div>`;
+}
+const find=id=>[...data.values()].flat().find(m=>m.id===id);
+function showCard(id){
+  const m=find(id);if(!m)return;
+  const c=$('card'),y=open===id?c.scrollTop:0,x=document.activeElement?.id==='shut';open=id;
+  c.innerHTML=cardHTML(m);if(!c.open)c.showModal();
+  if(x)$('shut').focus({preventScroll:true});c.scrollTop=y;
+  loadLineup(m);
+}
+function matchHTML(m){
+  const g=goals.get(m.id),fresh=g?.until>Date.now();
+  const row=(t,w)=>`<div class="team${t.win?' win':''}${fresh&&g[w]?' scorer':''}">${crest(t)}<span>${esc(t.name)}</span></div>
+    <div class="score${fresh&&g[w]?' scorer':''}">${fresh&&g[w]?BALL:''}${played(m)?t.score+(t.pens!=null?` <span class="pens">(${esc(t.pens)})</span>`:''):''}</div>`;
+  return`<article class="match${m.state==='in'?' live':''}" data-id="${esc(m.id)}" role="button" tabindex="0" aria-haspopup="dialog"><div class="when">${esc(when(m))}</div>${row(m.home,'home')}${row(m.away,'away')}</article>`;
+}
+
+function nearDays(){
+  const c=[...new Set(slugs().flatMap(s=>calendars.get(s)||[]))].sort();
+  return[c.filter(d=>d<current()).at(-1),c.find(d=>d>current())];
+}
+
+function render(){
+  const k=current(),order={in:0,pre:1,post:2};
+  $('day').textContent=long(k);$('pick').value=k;
+  $('today').setAttribute('aria-pressed',day===null);$('only').setAttribute('aria-pressed',only);
+  const at=PLACE[league];
+  $('menuTxt').textContent=league==='main'?'Campionati principali':at?[...at,NAMES[league]].filter(x=>x!=='Coppe e nazionali').join(' › '):NAMES[league];
+  for(const b of $('menu').querySelectorAll('[data-l]'))b.setAttribute('aria-current',b.dataset.l===league);
+  let html='',live=0,total=0;
+  if(failed.length)html+=`<p class="warn">Aggiornamento non riuscito per ${esc(failed.map(s=>NAMES[s]).join(', '))}. Riprovo da solo tra poco.</p>`;
+  const all=[...data.values()].flat().sort((a,b)=>order[a.state]-order[b.state]||a.date-b.date);
+  const now=all.filter(m=>m.state==='in'),rest=only?[]:all.filter(m=>m.state!=='in');
+  total=all.length;live=now.length;
+  // Divide le partite per competizione: Paesi in ordine alfabetico, poi per importanza ("Campionati principali" tiene il suo ordine).
+  const split=ms=>[...Map.groupBy(ms,m=>m.comp)].sort(([a],[b])=>league==='main'?MAIN.indexOf(a)-MAIN.indexOf(b):byLand(a,b));
+  const grid=ms=>`<div class="grid">${ms.map(matchHTML).join('')}</div>`;
+  if(live)html+=`<section id="live"><h2>Live <small>${live===1?'1 partita':live+' partite'}</small></h2>${split(now).map(([s,ms])=>`<h3>${esc(land(s))} › ${esc(NAMES[s])}</h3>${grid(ms)}`).join('')}</section>`;
+  if(league==='all')for(const [p,cs] of Map.groupBy(split(rest),([s])=>land(s)))html+=`<section><h2>${esc(p)}</h2>${cs.map(([s,ms])=>`<h3>${esc(NAMES[s])}</h3>${grid(ms)}`).join('')}</section>`;
+  else for(const [s,ms] of split(rest))html+=`<section><h2>${esc(NAMES[s])}<small>${esc(land(s))}</small></h2>${grid(ms)}</section>`;
+  if(!data.size&&!failed.length)html='<div class="msg"><p>Carico le partite…</p></div>';
+  else if(data.size&&only&&!live)html+='<div class="msg"><p>Nessuna partita in corso in questo momento.</p></div>';
+  else if(data.size&&!total){
+    const [p,n]=nearDays();
+    html+=`<div class="msg"><p>Nessuna partita in programma ${day===null?'oggi':'in questa data'}.</p>${p?`<button data-go="${p}">Giornata precedente: ${long(p)}</button>`:''}${n?`<button data-go="${n}">Prossima giornata: ${long(n)}</button>`:''}</div>`;
+  }
+  const focus=document.activeElement?.dataset?.id;
+  $('main').innerHTML=html;
+  if(focus)[...document.querySelectorAll('.match')].find(a=>a.dataset.id===focus)?.focus({preventScroll:true});
+  if(open)showCard(open);
+  $('status').textContent=lastOk?`${live===1?'1 partita in corso':live+' partite in corso'}, aggiornato alle ${lastOk.toLocaleTimeString('it-IT')}`:failed.length?'Dati non disponibili':'Caricamento…';
+  document.title=live?`(${live}) Risultati in diretta`:'Risultati in diretta';
+}
+
+function toast(t){$('toast').textContent=t;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('toast').textContent=''},8000)}
+
+function compare(ms){
+  const out=[];
+  for(const m of ms){
+    const old=scores.get(m.id),h=m.home.score,a=m.away.score;
+    if(old&&(h>old[0]||a>old[1])){goals.set(m.id,{until:Date.now()+GOAL_MS,home:h>old[0],away:a>old[1]});out.push(`Gol! ${m.home.name} ${h} - ${a} ${m.away.name}`)}
+    else if(old&&(h<old[0]||a<old[1])){goals.delete(m.id);out.push(`Gol annullato: ${m.home.name} ${h} - ${a} ${m.away.name}`)}
+    scores.set(m.id,[h,a]);
+  }
+  return out;
+}
+
+async function load(fresh){
+  clearTimeout(timer);
+  const id=++run,k=current(),list=slugs();
+  if(k!==loadedDay)fresh=true;
+  if(fresh){data=new Map();failed=[];lastOk=null;loadedDay=k;render()}
+  // Dopo il primo caricamento richiede solo i campionati con partite non finite, o non ancora arrivati.
+  const ask=list.filter(s=>!data.has(s)||data.get(s).some(m=>m.state!=='post'));
+  const res=await Promise.allSettled(ask.map(s=>fetchLeague(s,k)));
+  if(id!==run)return;
+  const news=[];failed=[];
+  res.forEach((r,i)=>{if(r.status==='fulfilled'){data.set(ask[i],r.value);news.push(...compare(r.value))}else failed.push(ask[i])});
+  if(failed.length<ask.length)lastOk=new Date();
+  render();
+  if(news.length)toast(news.join(' · '));
+  schedule();
+}
+
+function schedule(){
+  clearTimeout(timer);
+  if(document.hidden)return;
+  const now=Date.now(),ms=[...data.values()].flat();
+  const hot=failed.length||ms.some(m=>m.state==='in'||(m.state==='pre'&&Math.abs(m.date-now)<15*60000));
+  if(hot||day===null||current()===today())timer=setTimeout(()=>load(),hot?FAST:SLOW);
+}
+
+function go(k){day=k===today()?null:k;load(true)}
+function shift(n){const d=parse(current());d.setDate(d.getDate()+n);go(key(d))}
+$('prev').onclick=()=>shift(-1);
+$('next').onclick=()=>shift(1);
+$('today').onclick=()=>go(today());
+$('pick').onchange=e=>e.target.value&&go(e.target.value);
+$('only').onclick=()=>{only=!only;render()};
+function showMenu(on){
+  $('menu').hidden=!on;$('menuBtn').setAttribute('aria-expanded',on);
+  if(!on)return;
+  const at=PLACE[league];
+  for(const d of $('menu').querySelectorAll('details'))d.open=!!at&&d.dataset.c===at[0]&&(!d.dataset.p||d.dataset.p===at[1]);
+  $('menu').querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'});
+}
+// Aprendo una voce in basso, scorre il menù quanto serve per vederne il contenuto.
+$('menu').addEventListener('toggle',e=>{
+  const d=e.target,m=$('menu').getBoundingClientRect(),b=d.getBoundingClientRect();
+  if(d.open&&b.bottom>m.bottom)$('menu').scrollTop+=Math.min(b.bottom-m.bottom+8,b.top-m.top-8);
+},true);
+$('menuBtn').onclick=()=>showMenu($('menu').hidden);
+$('menu').onclick=e=>{const l=e.target.closest('[data-l]')?.dataset.l;if(!l)return;league=l;try{localStorage.setItem('league',l)}catch{}showMenu(false);$('menuBtn').focus({preventScroll:true});load(true)};
+document.addEventListener('pointerdown',e=>{if(!$('menu').hidden&&!e.target.closest('.pick'))showMenu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('menu').hidden){showMenu(false);$('menuBtn').focus()}});
+$('main').onclick=e=>{const k=e.target.dataset.go;if(k)return go(k);const a=e.target.closest('.match');if(a)showCard(a.dataset.id)};
+$('main').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.match')){e.preventDefault();showCard(e.target.dataset.id)}};
+$('card').onclick=e=>{if(e.target===$('card')||e.target.id==='shut')$('card').close()};
+$('card').onclose=()=>{if($('card').open)return;const id=open;open=null;[...document.querySelectorAll('.match')].find(a=>a.dataset.id===id)?.focus({preventScroll:true})};
+{
+  const item=(k,n)=>`<button data-l="${k}">${esc(n)}</button>`,sum=t=>`<summary>${esc(t)}<span class="chev"></span></summary>`;
+  $('menu').innerHTML=item('main','Campionati principali')+item('all','Tutto il mondo')+Object.entries(MENU).map(([c,lands])=>`<details class="cont" name="continente" data-c="${esc(c)}">${sum(c)}<div>${
+    Object.entries(lands).map(([p,ls])=>`<details class="land" name="paese" data-c="${esc(c)}" data-p="${esc(p)}">${sum(p)}<div>${ls.map(l=>item(...l.split('|'))).join('')}</div></details>`).join('')}</div></details>`).join('');
+}
+document.addEventListener('visibilitychange',()=>document.hidden?clearTimeout(timer):load());
+load(true);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,201 @@
+const fs=require('fs'),D=process.argv[2]+'/';let s=fs.readFileSync(D+'index.prima-grafica.html','utf8').replace(/\r\n/g,'\n');
+const r=(a,b)=>{const n=s.split(a).length;if(n!==2)throw Error('match '+(n-1)+': '+a.slice(0,90));s=s.replace(a,()=>b)};
+const cut=(a,z,b)=>{const i=s.indexOf(a),j=s.indexOf(z,i);if(i<0||j<0)throw Error('cut '+a);s=s.slice(0,i)+b+s.slice(j)};
+cut('<style>','</style>','<style>\n'+fs.readFileSync(D+'stile.css','utf8'));
+r('family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap','family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&display=swap');
+cut('<header>','<footer',fs.readFileSync(D+'testata.html','utf8'));
+const logos=Object.entries(JSON.parse(fs.readFileSync(D+'loghi.json','utf8'))).map(([k,u])=>[k,u.match(/leaguelogos\/soccer\/500\/(\d+)\.png/)?.[1]]).filter(x=>x[1]);
+console.log('loghi',logos.length);
+r("const FAST=20000","// Numero del logo di ogni campionato su ESPN.\nconst LOGO=Object.fromEntries('"+logos.map(x=>x.join(':')).join(' ')+"'.split(' ').map(x=>x.split(':')));\nconst FAST=20000");
+r("const ICON={goal","const logo=s=>LOGO[s]?`<span class=\"logo\"><img src=\"https://a.espncdn.com/i/leaguelogos/soccer/500/${LOGO[s]}.png\" alt=\"\" loading=\"lazy\" onerror=\"this.parentNode.remove()\"></span>`:'';\nconst STADIUM='<svg class=\"stadium\" aria-hidden=\"true\"><use href=\"#stadium\"/></svg>';\nconst ICON={goal");
+r("min:d.clock?.displayValue||'',who:","min:d.clock?.displayValue||'',pid:d.ownGoal?null:String(d.athletesInvolved?.[0]?.id||''),who:");
+r("return`<div class=\"head\"><button id=\"shut\" aria-label=\"Chiudi\">×</button>${side(m.home)}","return`<div class=\"head\">${STADIUM}<button id=\"shut\" aria-label=\"Chiudi\">×</button><div class=\"duel\">${side(m.home)}");
+r("${pens}<small>${esc(when(m))}</small>`","${pens}<small${m.state==='in'?' class=\"on\"':''}>${esc(when(m))}</small>`");
+r("${side(m.away)}</div>\n","${side(m.away)}</div></div>\n");
+// formazioni in campo
+r("ps=(t.roster||[]).map(p=>({n:","ps=(t.roster||[]).map(p=>({id:String(p.athlete?.id||''),pos:p.position?.abbreviation||'',n:");
+cut("  const li=p=>`<li><span>${esc(p.n)}","const find=id=>",`  const out=p=>p.out!=null?\`<span class="out" role="img" aria-label="Uscito \${esc(p.out)}">↓ \${esc(p.out)}</span>\`:'';
+  const marks=(p,w)=>m[w].events.filter(e=>e.pid&&e.pid===p.id).map(e=>ICON[e.kind]).join('');
+  const player=(p,w)=>\`<div class="pl" role="listitem"><span class="n">\${esc(p.n)}<span class="mk">\${marks(p,w)}</span></span><span class="w" title="\${esc(p.who)}">\${esc(p.who.replace(/^\\S{1,2}\\. /,''))}</span>\${out(p)}</div>\`;
+  const half=w=>{const t=l.teams[w];if(!t)return\`<p class="half">Formazione non disponibile</p>\`;
+    // La squadra di casa attacca verso il basso: portiere in alto, e la sua sinistra è la destra di chi guarda.
+    const rows=lines(t).map(r=>w==='home'?r:[...r].reverse()).map(r=>w==='home'?[...r].reverse():[...r].reverse());
+    if(w==='away')rows.reverse();
+    return\`<div class="half \${w}" role="list" aria-label="Titolari \${esc(m[w].name)}">\${rows.map(r=>\`<div class="row" role="presentation">\${r.map(p=>player(p,w)).join('')}</div>\`).join('')}</div>\`};
+  const lab=w=>\`<div class="lab">\${crest(m[w])}\${esc(m[w].name)}<b>\${esc(l.teams[w]?.module)}</b></div>\`;
+  const bench=w=>{const ps=(l.teams[w]?.ps||[]).filter(p=>!p.start).sort((a,b)=>(b.in!=null)-(a.in!=null));
+    return\`<div><h4>Panchina \${esc(m[w].name)}</h4>\${ps.length?\`<ul>\${ps.map(p=>\`<li><span>\${esc(p.n)}</span><span>\${esc(p.who)}\${marks(p,w)}</span><span>\${p.in!=null?\`<span class="in" role="img" aria-label="Entrato \${esc(p.in)}">↑ \${esc(p.in)}</span>\`:''} \${out(p)}</span></li>\`).join('')}</ul>\`:'Non disponibile'}</div>\`};
+  return\`<h3>Formazioni</h3>\${lab('home')}<div class="pitch"><i class="a"></i><i class="b"></i><i class="m"></i><i class="c"></i>\${half('home')}\${half('away')}</div>\${lab('away')}<div class="cols bench">\${bench('home')}\${bench('away')}</div>\`;
+}
+// Divide i titolari in linee secondo il modulo (portiere, difesa, … attacco); ogni linea va da sinistra a destra.
+function lines(t){
+  const deep=a=>a==='G'?0:/^(CD|LB|RB)/.test(a)?1:a==='SW'?1.5:/^(DM|LWB|RWB)/.test(a)?2:a==='M'||a==='RCF'||a==='LCF'?4.5:/^AM/.test(a)?4:/^(CM|LM|RM)/.test(a)?3:a==='F'?5.2:5;
+  const wide=a=>/-L$/.test(a)?1:/-R$/.test(a)?3:/^L/.test(a)?0:/^R/.test(a)?4:2;
+  const ps=t.ps.filter(p=>p.start).sort((a,b)=>deep(a.pos)-deep(b.pos));
+  let n=t.module.split('-').map(Number);
+  if(ps.length!==11||n.reduce((a,b)=>a+b,0)!==10)n=[...Map.groupBy(ps.slice(1),p=>Math.floor(deep(p.pos))).values()].map(x=>x.length);
+  let i=0;return[1,...n].map(k=>ps.slice(i,i+=k).sort((a,b)=>wide(a.pos)-wide(b.pos)));
+}
+`);
+r("rows=lines(t).map(r=>w==='home'?r:[...r].reverse()).map(r=>w==='home'?[...r].reverse():[...r].reverse());","rows=lines(t);\n    if(w==='home')for(const r of rows)r.reverse();");
+r("<div class=\"when\">${esc(when(m))}</div>","<div class=\"when${/^\\d/.test(when(m))?' big':''}\">${esc(when(m))}</div>");
+// pagina
+r("  $('day').textContent=long(k);","  $('day').textContent=long(k);strip(k);");
+r("<section id=\"live\"><h2>Live <small>","<section id=\"live\"><div class=\"wrap\"><h2><span>Live</span> <small>");
+r("<h3>${esc(land(s))} › ","<h3>${logo(s)}${esc(land(s))} › ");
+r("${grid(ms)}`).join('')}</section>`;\n  if(league","${grid(ms)}`).join('')}</div></section>`;\n  html+='<div class=\"wrap rest\">';\n  if(league");
+r("<h3>${esc(NAMES[s])}</h3>","<h3>${logo(s)}${esc(NAMES[s])}</h3>");
+r("<section><h2>${esc(NAMES[s])}<small>","<section><h2>${logo(s)}${esc(NAMES[s])}<small>");
+r("  let html='',live=0,total=0;\n","  let html='',live=0,total=0,warn='';\n");
+r("if(failed.length)html+=`<p","if(failed.length)warn=`<p");
+r("html+='<div class=\"wrap rest\">';","html+='<div class=\"wrap rest\">'+warn;");
+r("html='<div class=\"msg\"><p>Carico le partite…</p></div>'","html='<div class=\"wrap\"><div class=\"msg\"><p>Carico le partite…</p></div>'");
+r("  const focus=document.activeElement?.dataset?.id;","  html+='</div>';\n  const focus=document.activeElement?.dataset?.id;");
+r("function nearDays(){","// Striscia dei sette giorni: si ridisegna solo quando cambia il giorno scelto.\nlet stripKey='';\nfunction strip(k){\n  const t=today();if(stripKey===k+t)return;stripKey=k+t;\n  const had=$('strip').contains(document.activeElement);\n  $('strip').innerHTML=[-3,-2,-1,0,1,2,3].map(n=>{const d=parse(k);d.setDate(d.getDate()+n);const x=key(d);\n    return`<button class=\"date\" data-go=\"${x}\" aria-label=\"${long(x)}\"${n?'':' aria-current=\"date\"'}>${x===t?'Oggi':d.toLocaleDateString('it-IT',{weekday:'short'})}<b>${d.getDate()}</b></button>`}).join('');\n  if(had)$('strip').querySelector('[aria-current]').focus({preventScroll:true});\n}\n\nfunction nearDays(){");
+r("$('prev').onclick","$('strip').onclick=e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)};\n$('prev').onclick");
+r('<section id="live"><div class="wrap">','<section id="live"><div class="lines" aria-hidden="true">'+['half-way','circle','spot','box l','box r','goal l','goal r','arc a1','arc a2','arc a3','arc a4'].map(c=>'<i class="'+c+'"></i>').join('')+'</div><div class="wrap">');
+r("if(league==='all')for(const [p,cs] of Map.groupBy(split(rest),([s])=>land(s)))html+=`<section><h2>${esc(p)}</h2>","if(league==='all'){\n    const lands=[...Map.groupBy(split(rest),([s])=>land(s))],shut=lands.every(([p])=>closed.has(p));\n    if(lands.length>1)html+=`<button class=\"all\" data-all=\"${shut?'open':'shut'}\">${shut?'Apri tutti i Paesi':'Chiudi tutti i Paesi'}</button>`;\n    for(const [p,cs] of lands){const off=closed.has(p);html+=`<section${off?' class=\"shutdown\"':''}><h2><button class=\"fold\" data-fold=\"${esc(p)}\" aria-expanded=\"${!off}\">${esc(p)}<small>${cs.reduce((n,[,ms])=>n+ms.length,0)}</small><span class=\"chev\"></span></button></h2>${off?'':");
+r("${grid(ms)}`).join('')}</section>`;\n  else for","${grid(ms)}`).join('')}</section>`}\n  }else for");
+r("${off?'':${cs.map","${off?'':cs.map");
+r("  const focus=document.activeElement?.dataset?.id;","  const focus=document.activeElement?.dataset?.id,fold=document.activeElement?.dataset?.fold,all0=document.activeElement?.dataset?.all;");
+r("  if(open)showCard(open);\n","  if(fold)[...document.querySelectorAll('.fold')].find(a=>a.dataset.fold===fold)?.focus({preventScroll:true});\n  if(all0)document.querySelector('.all')?.focus({preventScroll:true});\n  if(open)showCard(open);\n");
+r("const current=()=>","let closed=new Set();     // Paesi chiusi dall'utente in \"Tutto il mondo\"\ntry{closed=new Set(JSON.parse(localStorage.getItem('closed')||'[]'))}catch{}\nfunction setClosed(ps,on){for(const p of ps)on?closed.add(p):closed.delete(p);try{localStorage.setItem('closed',JSON.stringify([...closed]))}catch{}render()}\n\nconst current=()=>");
+r("if(k)return go(k);const a=","if(k)return go(k);const f=e.target.closest('[data-fold]');if(f)return setClosed([f.dataset.fold],!closed.has(f.dataset.fold));const al=e.target.closest('[data-all]');if(al)return setClosed([...document.querySelectorAll('.fold')].map(x=>x.dataset.fold),al.dataset.all==='shut');const a=");
+s=s.replaceAll('Risultati in diretta','LM LIVE');r('${STADIUM}','');s=s.replace(/const STADIUM=.*\n/,'');
+r("in:p.subbedIn?into","in:sub(p.subbedIn)?into");r("out:p.subbedOut?off","out:sub(p.subbedOut)?off");
+r("async function loadLineup(m){","const sub=v=>v===true||!!v?.didSub; // ESPN usa sì/no oppure {didSub}\nasync function loadLineup(m){");
+r("  const bench=w=>{const ps=(l.teams[w]?.ps||[]).filter(p=>!p.start).sort","  const list=(w,start)=>{const ps=(l.teams[w]?.ps||[]).filter(p=>p.start===start).sort");
+r("return`<div><h4>Panchina ${esc(m[w].name)}</h4>","return`<div><h4>${start?'Titolari':'Panchina'} ${esc(m[w].name)}</h4>");
+r("</ul>`:'Non disponibile'}</div>`};","</ul>`:`<p>${m.state==='pre'?'Non ancora annunciati.':'Non disponibili.'}</p>`}</div>`};\n  const benches=`<div class=\"cols bench\">${list('home',false)}${list('away',false)}</div>`;\n  // Prima del via ESPN dà i nomi ma non i ruoli: finché mancano, niente campo.\n  if(Object.values(l.teams).some(t=>t.ps.filter(p=>p.start&&p.pos&&p.pos!=='SUB').length<10))return`<h3>Formazioni</h3><p class=\"note\">Le posizioni in campo non sono ancora indicate.</p><div class=\"cols bench\">${list('home',true)}${list('away',true)}</div>${benches}`;");
+r("<div class=\"cols bench\">${bench('home')}${bench('away')}</div>`;\n}","${benches}`;\n}");
+s=s.replace('</title>','</title>\n<meta name="robots" content="noindex">');
+r("$('menu').hidden=!on;$('menuBtn').setAttribute('aria-expanded',on);","$('menu').hidden=!on;$('menuBtn').setAttribute('aria-expanded',on);holdPage(on);");
+r("$('menu').addEventListener('toggle',e=>{","// Col menu aperto la pagina sta ferma e il menu, alto al massimo fino al bordo dello schermo, scorre da solo.\nfunction holdPage(on){\n  const h=document.documentElement;\n  if(on){\n    const b=$('menuBtn').getBoundingClientRect();\n    if(!h.classList.contains('hold')){\n      if(b.top<0||innerHeight-b.bottom<300)scrollBy({top:b.top-12,behavior:'instant'});\n      h.style.paddingRight=innerWidth-h.clientWidth+'px';\n    }\n    $('menu').style.maxHeight=Math.max(150,innerHeight-$('menuBtn').getBoundingClientRect().bottom-18)+'px';\n  }else h.style.paddingRight='';\n  h.classList.toggle('hold',on);\n}\naddEventListener('resize',()=>{if(!$('menu').hidden)holdPage(true)});\n$('menu').addEventListener('toggle',e=>{");
+
+r("<span class=\"w\" title=\"${esc(p.who)}\">${esc(p.who.replace(/^\\S{1,2}\\. /,''))}</span>${out(p)}</div>","<span class=\"t\"><span class=\"w\" title=\"${esc(p.who)}\">${esc(p.who.replace(/^\\S{1,2}\\. /,''))}</span>${out(p)}</span></div>");
+r("\">${esc(when(m))}</div>${row(m.home,'home')}","\">${esc(when(m)).replace(/\\+.*/,'<small>$&</small>')}</div>${row(m.home,'home')}");
+r("$('main').innerHTML=html;","morph($('main'),html);");
+r("const logo=s=>LOGO[s]?","const NOLOGO=new Set(); // loghi che non esistono: non si richiedono più\nconst logo=s=>LOGO[s]&&!NOLOGO.has(`https://a.espncdn.com/i/leaguelogos/soccer/500/${LOGO[s]}.png`)?");
+r(" onerror=\"this.parentNode.remove()\"","");
+
+// Aggiornamento: un battito ogni 2 secondi guarda se è ora di richiedere i dati, così nessun intoppo può fermarlo.
+r("FAST=20000,SLOW=120000","FAST=20000,SLOW=30000,IDLE=120000");
+r("run=0,timer,toastTimer","run=0,due=Infinity,toastTimer");
+r("async function load(fresh){\n  clearTimeout(timer);\n","const askedAt=new Map(); // campionato -> ultima richiesta riuscita\nasync function load(fresh){\n  due=Date.now()+SLOW; // se qualcosa va storto si riprova comunque\n");
+r("  // Dopo il primo caricamento richiede solo i campionati con partite non finite, o non ancora arrivati.\n  const ask=list.filter(s=>!data.has(s)||data.get(s).some(m=>m.state!=='post'));","  // I campionati con partite da finire si richiedono sempre, gli altri un po' meno spesso.\n  const ask=list.filter(s=>!data.has(s)||data.get(s).some(m=>m.state!=='post')||Date.now()-(askedAt.get(s)||0)>SLOW-3000);");
+r("data.set(ask[i],r.value);","data.set(ask[i],r.value);askedAt.set(ask[i],Date.now());");
+r("function schedule(){\n  clearTimeout(timer);\n  if(document.hidden)return;\n","function schedule(){\n");
+r("  if(hot||day===null||current()===today())timer=setTimeout(()=>load(),hot?FAST:SLOW);","  due=now+(document.hidden?IDLE:hot?FAST:SLOW);");
+r("document.addEventListener('visibilitychange',()=>document.hidden?clearTimeout(timer):load());","setInterval(()=>{if(Date.now()>=due)load()},2000);\n// Appena si torna sulla pagina, o torna la rete, i dati sono subito freschi.\ndocument.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});\naddEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());");
+// Live senza campo da calcio, minuto che lampeggia
+{const n=s.length;s=s.replace(/<div class="lines" aria-hidden="true">.*?<\/div>/,'');if(s.length===n)throw Error('campo Live non trovato')}
+r("<small${m.state==='in'?' class=\"on\"':''}>","<small${m.state==='in'?` class=\"on${/^\\d/.test(when(m))?' minuto':''}\"`:''}>");
+// Partita di fianco sul computer, ultime partite, testa a testa, classifica (codice in fianco.js)
+{const a=s.indexOf('const find=id=>'),b=s.indexOf('function matchHTML(m){');if(a<0||b<a)throw Error('showCard non trovata');s=s.slice(0,a)+fs.readFileSync(process.argv[2]+'/fianco.js','utf8')+s.slice(b)}
+r("return{name:m.shortDisplayName||m.displayName||'?',","return{id:String(m.id||''),name:m.shortDisplayName||m.displayName||'?',");
+r("lineups.set(m.id,{at:Date.now(),state:m.state,teams});","lineups.set(m.id,{at:Date.now(),state:m.state,teams,series});");
+r("  let teams=null;\n","  let teams=null,series=old?.series;\n");
+r("into={},off={};","into={},off={};\n    series=(j.seasonseries||[]).flatMap(x=>x.events||[]).map(oldGame).filter(Boolean);");
+r("aria-label=\"Chiudi\">×</button><div class=\"duel\">","aria-label=\"Chiudi\">×</button><p class=\"lega\">${[...new Set([land(m.comp),NAMES[m.comp]])].map(esc).join(' › ')}<span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'}))}, ${hm(m.date)}</span></p><div class=\"duel\">");
+r("${side(m.away)}</div></div>\n    ${any?","${side(m.away)}</div></div>${tabsHTML()}\n    ${tab==='ultime'?lastHTML(m):tab==='testa'?h2hHTML(m):tab==='classifica'?tableHTML(m):(any?");
+r("Nessun gol o cartellino segnalato.'}</p>`}${lineupHTML(m)}`;","Nessun gol o cartellino segnalato.'}</p>`)+lineupHTML(m)}`;");
+r("class=\"match${m.state==='in'?' live':''}\"","class=\"match${m.state==='in'?' live':''}${m.id===open?' sel':''}\"");
+r("  if(open)showCard(open);\n  $('status')","  if(open){if(find(open))showCard(open);else if(data.size)closeCard();fitCard()}\n  $('status')");
+r("if(e.key==='Escape'&&!$('menu').hidden){showMenu(false);$('menuBtn').focus()}","if(e.key!=='Escape')return;if(!$('menu').hidden){showMenu(false);$('menuBtn').focus()}else if(open&&document.body.classList.contains('side'))closeCard()");
+r("e.preventDefault();showCard(e.target.dataset.id)","e.preventDefault();showCard(e.target.dataset.id,true)");
+r("$('card').onclick=e=>{","$('card').onclick=e=>{\n  const b=e.target.closest('[data-tab],[data-fil]');\n  if(b){if(b.dataset.tab){tab=b.dataset.tab;for(const [k,f] of facts)if(f.err)facts.delete(k);$('card').scrollTop=0}else fil[b.dataset.set]=b.dataset.fil;return showCard(open)}\n  ");
+r("if($('card').open)return;const id=open;open=null;[...document.querySelectorAll('.match')].find(a=>a.dataset.id===id)?.focus({preventScroll:true})","if(!$('card').open)closeCard()");
+r("e.target.id==='shut')$('card').close()","e.target.id==='shut')closeCard()");
+r("<main id=\"main\"></main>","<div id=\"split\"><main id=\"main\"></main>\n<dialog id=\"card\" aria-label=\"Dettaglio partita\"></dialog></div>");
+r("</footer>\n<dialog id=\"card\" aria-label=\"Dettaglio partita\"></dialog>","</footer>");
+r("const logo=s=>LOGO[s]&&","// Loghi forniti a mano, salvati in stemmi/.\nconst own=s=>s==='eng.5'?'nationalleague':land(s)==='Mondo'?'mondo':'';\nconst logo=s=>own(s)?`<span class=\"logo\"><img src=\"stemmi/${own(s)}.png\" alt=\"\"></span>`:LOGO[s]&&");
+r(", aggiornato alle ${lastOk.toLocaleTimeString('it-IT')}`","`");
+r("setInterval(()=>{if(Date.now()>=due)load()},2000)","// Orologio che scorre: ora attuale e da quanto sono arrivati gli ultimi dati.\nfunction tick(){\n  const s=lastOk?Math.max(0,Math.round((Date.now()-lastOk)/1000)):0;\n  $('clock').innerHTML=`<b>${new Date().toLocaleTimeString('it-IT')}</b>${lastOk?` · aggiornato ${s<3?'adesso':s<100?s+' s fa':Math.round(s/60)+' min fa'}`:''}`;\n}\ntick();setInterval(tick,1000);\nsetInterval(()=>{if(Date.now()>=due)load()},2000)");
+r("FAST=20000,SLOW=30000","LIVE=10000,FAST=20000,SLOW=30000");
+r("// I campionati con partite da finire si richiedono sempre, gli altri un po' meno spesso.","// I campionati con partite in corso (o al fischio d'inizio) si richiedono sempre, gli altri un po' meno spesso.");
+r("data.get(s).some(m=>m.state!=='post')||Date.now()","data.get(s).some(m=>m.state==='in'||soon(m))||Date.now()");
+r("function schedule(){","const soon=m=>m.state==='pre'&&Math.abs(m.date-Date.now())<15*60000;\n// Partite in corso: ogni 10 secondi. Se ESPN dà errore si rallenta a 20 finché non risponde di nuovo.\nfunction schedule(){");
+r("  const hot=failed.length||ms.some(m=>m.state==='in'||(m.state==='pre'&&Math.abs(m.date-now)<15*60000));\n","  const every=failed.length?FAST:ms.some(m=>m.state==='in')?LIVE:ms.some(soon)?FAST:SLOW;\n");
+r("document.hidden?IDLE:hot?FAST:SLOW","document.hidden?IDLE:every");
+r("if(Date.now()>=due)load()},2000)","if(Date.now()>=due)load()},1000)");
+r("  const b=e.target.closest('[data-tab],[data-fil]');\n","  const p=e.target.closest('[data-piu]');if(p)return toggleMore(p);\n  const b=e.target.closest('[data-tab],[data-fil]');\n");
+r("  const p=e.target.closest('[data-piu]');","  const o=e.target.closest('[data-gara]');if(o)return openOld(o.dataset.gara);if(e.target.closest('#indietro'))return goBack();\n  const p=e.target.closest('[data-piu]');");
+r("×</button><p class=\"lega\">","×</button>${backButton()}<p class=\"lega\">");
+r("{weekday:'short',day:'numeric',month:'short'}))}, ${hm","{weekday:'short',day:'numeric',month:'short',...(m.old?{year:'numeric'}:{})}))}, ${hm");
+r("${m.state==='pre'?'La partita non è ancora iniziata.':'Nessun gol o cartellino segnalato.'}","${noEvents(m)}");
+r("    teams={};\n    for(const t of j.rosters||[]){","    if(m.old)fillOld(m,j);\n    teams={};\n    for(const t of j.rosters||[]){");
+// Preferiti, ordine e schedine (codice in scelte.js)
+{const a='function matchHTML(m){';if(s.split(a).length!==2)throw Error('matchHTML');s=s.replace(a,()=>fs.readFileSync(D+'scelte.js','utf8')+a)}
+r("name:m.shortDisplayName||m.displayName||'?',logo:/^","name:m.shortDisplayName||m.displayName||'?',full:m.displayName||'',logo:/^");
+r("async function fetchLeague(slug,k){\n","async function fetchLeague(slug,k){\n  if(slug.includes('@')){const ids=new Set(picks().map(p=>p.id));return(await fetchLeague('all',slug.split('@')[1])).filter(m=>ids.has(m.id))} // giornate delle schedine\n");
+r("const slugs=()=>league==='main'?MAIN:[league];","const slugs=()=>view==='sel'?selKeys():view==='fav'?['all']:league==='main'?MAIN:[league];");
+r("const ask=list.filter(s=>!data.has(s)||","const ask=list.filter(s=>!data.has(s)||!doneKey(s)&&(");
+r("Date.now()-(askedAt.get(s)||0)>SLOW-3000)","Date.now()-(askedAt.get(s)||0)>SLOW-3000))");
+r("if(failed.length<ask.length)lastOk","if(failed.length<ask.length||!ask.length)lastOk");
+r("  const all=[...data.values()].flat().sort(","  if(view==='sel')keepSnaps();\n  document.body.classList.toggle('v-sel',view==='sel');document.body.classList.toggle('v-fav',view==='fav');for(const b of document.querySelectorAll('#viste button'))b.setAttribute('aria-current',b.dataset.v===view);\n  const all=[...data.values()].flat().filter(m=>view!=='fav'||isFav(m)).sort(");
+r("sort(([a],[b])=>league==='main'?MAIN.indexOf(a)-MAIN.indexOf(b):byLand(a,b))","sort(([a],[b])=>(view==='tutte'&&league!=='main'?where.get(a)-where.get(b):0)||byPri(a,b))");
+r("  const split=ms=>","  const where=new Map(worldOrder().map((s,i)=>[s,i]));\n  const split=ms=>");
+r("  if(league==='all'){","  if(view==='fav')html+=favHTML(rest,grid);else if(league==='all'){");
+r("`<h3>${logo(s)}${esc(NAMES[s])}</h3>${grid(ms)}`","`<h3>${logo(s)}${esc(NAMES[s])}${star(s)}</h3>${grid(ms)}`");
+r("<small>${esc(land(s))}</small></h2>${grid(ms)}</section>`;\n  if(!data.size","<small>${esc(land(s))}</small>${star(s)}</h2>${grid(ms)}</section>`;\n  if(!data.size");
+r("  html+='</div>';\n  const focus","  html+='</div>';if(view==='sel')html=slipsHTML();\n  const focus");
+r("  $('day').textContent=long(k);","  $('day').textContent=long(view==='sel'?today():k);");
+r("`<div class=\"side\"><span class=\"plate\">${crest(t)}</span>${esc(t.name)}</div>`","`<div class=\"side\"><span class=\"plate\">${crest(t)}</span><span class=\"nomeSq\">${esc(t.name)}${starTeam(t)}</span></div>`");
+r("const tile=id=>","let lastTile=null; // la stessa partita può stare in più schedine: conta quella premuta\nconst tile=id=>lastTile?.isConnected&&lastTile.dataset.id===id?lastTile:");
+r("const inList=id=>[...data.values()].flat().find(m=>m.id===id);","const inList=id=>[...data.values()].flat().find(m=>m.id===id)||(view==='sel'?picks().find(p=>p.id===id)?.m:undefined);");
+r("  if(open){if(find(open))showCard(open);else if(data.size)closeCard();fitCard()}","  if(open){if(find(open))showCard(open);else if(data.size||view==='sel')closeCard();fitCard()}");
+r("load(true);\n}\n</script>","wireMine();load(true);\n}\n</script>");
+r("<div id=\"toast\"","<dialog id=\"ordina\" class=\"finestra\" aria-label=\"Ordina i campionati\"></dialog>\n<dialog id=\"modifica\" class=\"finestra\" aria-label=\"Giocata\"></dialog>\n<dialog id=\"sincro\" class=\"finestra\" aria-label=\"Sincronizza\"></dialog>\n<input type=\"file\" id=\"screen\" accept=\"image/*\" multiple hidden>\n<div id=\"toast\"");
+// Statistiche e passaggio dei dati a un altro dispositivo
+{const a='function matchHTML(m){';s=s.replace(a,()=>fs.readFileSync(D+'statistiche.js','utf8')+fs.readFileSync(D+'passa.js','utf8')+fs.readFileSync(D+'sincro.js','utf8')+a)}
+r("const TABS={partita:'Partita',ultime:'Ultime partite',","const TABS={partita:'Partita',stat:'Statistiche',ultime:'Ultime',");
+r("${tab==='ultime'?","${tab==='stat'?statsHTML(m):tab==='ultime'?");
+r("let teams=null,series=old?.series;","let teams=null,series=old?.series,stats=old?.stats;");
+r("    if(m.old)fillOld(m,j);\n","    if(m.old)fillOld(m,j);\n    stats=readStats(j);\n");
+r("state:m.state,teams,series});","state:m.state,teams,series,stats});");
+r("<button data-vuota>Schedina a mano</button></div>","<button data-vuota>Schedina a mano</button>${syncBtn()}</div>");
+r("else if('ordina'in d)","else if('ordina'in d)");
+r("wireMine();load(true);","wireMine();load(true);takeMine();wireSync();addEventListener('hashchange',()=>takeMine());");
+r("  html+='<div class=\"wrap rest\">'+warn;","  html+='<div class=\"wrap rest\">'+warn;const ordBtn='<button data-ordina>Ordina i campionati</button>';if(view==='tutte'&&(league==='main'||league==='all')&&data.size)html+=`<div class=\"barraSel comandi\">${ordBtn}${league==='all'?'<!--paesi-->':''}</div>`;");
+r("if(lands.length>1)html+=`<button class=\"all\"","if(lands.length>1)html=html.replace('<!--paesi-->',`<button class=\"all\"");
+r("'Apri tutti i Paesi':'Chiudi tutti i Paesi'}</button>`;","'Apri tutti i Paesi':'Chiudi tutti i Paesi'}</button>`);");
+// Ordine di partenza: prima i grandi Paesi europei, poi gli altri a scalare
+r("const byLand=(a,b)=>(!PLACE[a]-!PLACE[b])||land(a).localeCompare(","const LANDS='Italia,Inghilterra,Spagna,Germania,Francia,Europa,Portogallo,Paesi Bassi,Belgio,Turchia,Scozia,Austria,Grecia,Danimarca,Norvegia,Svezia,Russia,Mondo,Sud America,Brasile,Argentina,Nord e Centro America,Stati Uniti,Messico,Asia,Arabia Saudita,Giappone,Australia,Africa,Uruguay,Colombia,Cile,Ecuador,Paraguay,Perù,Bolivia,Venezuela,Cina,India,Sudafrica,Costa Rica,Honduras,Guatemala,El Salvador,Canada,Oceania'.split(',');\nconst landAt=s=>{const i=LANDS.indexOf(land(s));return i<0?LANDS.length:i};\nconst byLand=(a,b)=>(!PLACE[a]-!PLACE[b])||landAt(a)-landAt(b)||land(a).localeCompare(");
+r("const MAIN=['ita.1','ita.2','ita.coppa_italia','uefa.champions','uefa.europa','uefa.europa.conf','eng.1','esp.1','ger.1','fra.1','por.1','ned.1'];","const MAIN=['ita.1','eng.1','esp.1','ger.1','fra.1','uefa.champions','uefa.europa','uefa.europa.conf','por.1','ned.1','ita.2','ita.coppa_italia'];");
+{const a='function matchHTML(m){';s=s.replace(a,()=>fs.readFileSync(D+'calendario.js','utf8')+a)}
+r("$('pick').value=k;","if($('pick').value!==k){$('pick').value=k;$('pick').innerHTML=CAL+'<span>'+esc(short(k))+'</span>';$('pick').setAttribute('aria-label','Scegli una data: '+short(k))}");
+r("$('pick').onchange=e=>e.target.value&&go(e.target.value);","$('pick').onclick=()=>openCal($('pick'),current(),go);");
+r('<meta name="robots" content="noindex">','<meta name="robots" content="noindex">\n<link rel="manifest" href="manifest.json">\n<link rel="icon" type="image/png" href="stemmi/icona192.png">\n<link rel="apple-touch-icon" href="stemmi/icona180.png">\n<meta name="apple-mobile-web-app-title" content="LM LIVE">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="theme-color" content="#0a1f8f">');
+{const i=s.indexOf('const logo=s=>'),j=s.indexOf('\n',i);if(i<0)throw Error('logo');s=s.slice(0,i)+fs.readFileSync(D+'loghi-scuri.js','utf8').trim()+s.slice(j)}
+r("if(p){NOLOGO.add(e.target.getAttribute('src'));p.remove()}","if(p){const u=e.target.getAttribute('src'),d=u.match(/500-dark\\/(\\d+)/);if(d){NODARK.add(d[1]);p.classList.add('filo');e.target.src=u.replace('500-dark','500')}else{NOLOGO.add(u);p.remove()}}");
+r("<span>${esc(t.name)}</span></div>\n    <div class=\"score","<span>${esc(t.name)}</span>${fresh&&g[w]?'<b class=\"gol\">GOAL</b>':''}</div>\n    <div class=\"score");
+r("<article class=\"match${m.state==='in'?' live':''}","<article class=\"match${m.state==='in'?' live':''}${fresh?' rete':''}");
+// Gol solo per partite in corso (o appena finite mentre erano in corso), non per risultati pubblicati già finiti.
+r("if(old&&(h>old[0]||a>old[1]))","if(old&&(m.state==='in'||old[2])&&(h>old[0]||a>old[1]))");
+r("scores.set(m.id,[h,a]);","scores.set(m.id,[h,a,m.state==='in']);");
+r("wireMine();load(true);takeMine();",fs.readFileSync(process.argv[2]+'/aggiorna.js','utf8').replace('__VERS__',Math.floor(Date.now()/1000))+"wireMine();load(true);takeMine();");
+// Un Paese può comparire in più punti, se i suoi campionati sono stati separati.
+r("const lands=[...Map.groupBy(split(rest),([s])=>land(s))],shut=lands.every(([p])=>closed.has(p));","const lands=[];for(const x of split(rest)){const p=land(x[0]),z=lands.at(-1);if(z?.[0]===p)z[1].push(x);else lands.push([p,[x],lands.some(y=>y[0]===p)?p+'·'+x[0]:p])}const shut=lands.every(([,,q])=>closed.has(q));");
+r("for(const [p,cs] of lands){const off=closed.has(p);","for(const [p,cs,q] of lands){const off=closed.has(q);");
+r('data-fold="${esc(p)}"','data-fold="${esc(q)}"');
+r("(Array.isArray(o.o)?o.o:[]).filter(s=>Object.hasOwn(NAMES,s))","(Array.isArray(o.o)?o.o:[]).filter(s=>typeof s==='string'&&Object.hasOwn(NAMES,s.replace(/^w:/,'')))");
+{const a=s.indexOf('// Striscia dei sette giorni'),b=s.indexOf('function nearDays(){');if(a<0||b<a)throw Error('striscia');s=s.slice(0,a)+fs.readFileSync(process.argv[2]+'/striscia.js','utf8')+s.slice(b)}
+r("function go(k){day=k===today()?null:k;load(true)}","function go(k){day=k===today()?null:k;load(true);centra(true)}");
+// Cronologia al posto dei due riquadri con gol e cartellini.
+r("function cardHTML(m){",fs.readFileSync(process.argv[2]+'/crono.js','utf8')+"function cardHTML(m){");
+r("  const list=t=>`<ul aria-label=\"${esc(t.name)}\">${t.events.map(e=>`<li>${ICON[e.kind]}<span>${esc(e.who)}</span><b>${esc(e.min)}</b></li>`).join('')}</ul>`;\n","");
+r("  const any=m.home.events.length+m.away.events.length;\n","");
+r("(any?`<div class=\"cols\">${list(m.home)}${list(m.away)}</div>`:`<p class=\"none\">${noEvents(m)}</p>`)","(cronoHTML(m)||`<p class=\"none\">${noEvents(m)}</p>`)");
+r("t=k.clock?.displayValue||'';if(a)into","t=minuto(k);if(a)into");
+r("stats=old?.stats;\n","stats=old?.stats,flow=old?.flow;const segno=segnoDi(m);\n");
+r("    stats=readStats(j);\n","    stats=readStats(j);flow=readFlow(j);\n");
+r("teams,series,stats});","teams,series,stats,flow,segno});");
+r("Date.now()-old.at<(old.teams?55000:5000)))return;","Date.now()-old.at<(old.teams&&(old.segno===segnoDi(m)||m.old)?55000:5000)))return; // un gol o un cartellino nuovo: si rilegge subito");
+r("async function loadLineup(m){","const segnoDi=m=>[m.state,m.home.score,m.away.score,m.home.events.length,m.away.events.length].join();\nasync function loadLineup(m){");
+// Formazioni in una scheda propria.
+r("const TABS={partita:'Partita',","const TABS={partita:'Partita',forma:'Formazioni',");
+r("${tab==='stat'?statsHTML(m):","${tab==='forma'?lineupHTML(m):tab==='stat'?statsHTML(m):");
+r("<p class=\"none\">${noEvents(m)}</p>`)+lineupHTML(m)}","<p class=\"none\">${noEvents(m)}</p>`)}");
+s=s.replaceAll('`<h3>Formazioni</h3>','`');
+fs.writeFileSync('index.html',s);
+const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');

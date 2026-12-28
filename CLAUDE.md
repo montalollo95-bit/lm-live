@@ -1,0 +1,32 @@
+# LM LIVE
+
+Web app personale con i risultati di calcio in diretta (dati pubblici ESPN). Una sola pagina statica, pubblicata da GitHub Pages dal ramo `main`: https://montalollo95-bit.github.io/lm-live/
+
+Rispondere in italiano, con parole semplici.
+
+## Costruire
+- **Non modificare `index.html` a mano**: lo genera `node sorgenti/grafica.js sorgenti` (dalla cartella principale).
+- `grafica.js` parte da `sorgenti/index.prima-grafica.html` e applica sostituzioni `r("vecchio","nuovo")`, ognuna trovata una volta sola; le nuove vanno prima di `fs.writeFileSync('index.html',s);`. Il CSS nuovo va in fondo a `sorgenti/stile.css`.
+- Moduli: `crono.js` cronologia della partita, `fianco.js` banner e formazioni, `scelte.js` preferiti, ordine dei campionati e schedine, `striscia.js` striscia dei giorni, `calendario.js` calendario, `sincro.js` sincronizzazione, `passa.js` passaggio con link, `aggiorna.js` aggiornamento automatico, `statistiche.js` statistiche, `loghi*.js*` loghi.
+- Ogni costruzione scrive `const VERS` (ora in secondi): in fondo alla pagina si legge "Versione giorno, ora".
+- Controllo della sintassi: `node -e "const s=require('fs').readFileSync('index.html','utf8');for(const m of s.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(m[1])"`
+- Prova in locale: `python3 -m http.server 4173`, larghezze 375 e 1280.
+
+## Pubblicare
+La pagina cambia solo quando le modifiche arrivano su `main`. Dopo il push controllare che la pagina online sia identica a `index.html` e dire all'utente l'ora della versione. I telefoni aperti si aggiornano da soli entro circa un minuto.
+
+## Dati ESPN
+- `https://site.api.espn.com/apis/site/v2/sports/soccer/<lega>/scoreboard?dates=AAAAMMGG` (un giorno solo, niente intervalli) e `/summary?event=<id>` (`keyEvents`, `rosters`).
+- ESPN rifiuta i browser senza finestra: zero partite in quel caso non è un errore dell'app.
+- Alcune partite non hanno eventi; il motivo dei cartellini a volte manca.
+
+## Scelte da rispettare
+- Niente giallo e niente nero (giallo solo per il cartellino e nei loghi); caratteri piccoli; compatta sul telefono, senza spazi vuoti.
+- Una partita per riga, anche su PC. Nessun cerchio bianco attorno a loghi e pulsanti. Niente bianco dietro i risultati finiti. Niente barre di scorrimento grigie.
+- Minuto in diretta rosso con testo bianco in grassetto. Al gol tutta la riga diventa rossa, "GOAL" al centro, e il punteggio non si sposta.
+- Formazioni su campo verticale, in una scheda propria.
+- Spostare un campionato nell'ordine sposta solo quello.
+- Loghi mancanti: cercarli e salvarli in `stemmi/`, sfondo trasparente.
+
+## Da fare
+- Mancano 5 loghi: Coppa del Golfo, SAFF, Supercoppa d'Olanda, Challenge Cup scozzese, Copa Bolivia.
