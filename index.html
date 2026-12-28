@@ -1779,6 +1779,22 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 // Appena si torna sulla pagina, o torna la rete, i dati sono subito freschi.
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
+// L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
+const VERS=1798485233;
+{
+  let nuova=0,tocco=Date.now(),foto=0,visto=0;
+  const libera=()=>!document.hidden&&day===null&&Date.now()>foto&&$('menu').hidden&&!document.querySelector('dialog[open],:popover-open')&&!document.activeElement?.matches('input,textarea,select');
+  const prendi=()=>{if(nuova<=VERS||!libera())return;try{if(+sessionStorage.getItem('presa')>=nuova)return;sessionStorage.setItem('presa',nuova)}catch{return}location.reload()};
+  const cerca=async subito=>{
+    if(document.hidden||location.protocol==='file:')return;
+    if(Date.now()-visto>30000||subito&&Date.now()-visto>5000){visto=Date.now();try{const r=await fetch(location.pathname,{cache:'no-cache'});if(r.ok)nuova=Math.max(nuova,+(await r.text()).match(/const VERS=(\d+)/)?.[1]||0)}catch{}}
+    if(subito||Date.now()-tocco>20000)prendi();
+  };
+  for(const t of['pointerdown','keydown','scroll'])addEventListener(t,()=>{tocco=Date.now()},{capture:true,passive:true});
+  document.addEventListener('click',e=>{if(e.target.closest?.('[data-carica],input[type=file]'))foto=Date.now()+300000},true);
+  document.addEventListener('visibilitychange',()=>cerca(true));addEventListener('pageshow',e=>{if(e.persisted)cerca(true)});
+  setInterval(()=>cerca(false),60000);
+}
 wireMine();load(true);takeMine();wireSync();addEventListener('hashchange',()=>takeMine());
 }
 </script>
