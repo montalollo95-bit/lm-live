@@ -1903,13 +1903,16 @@ async function corri(){
   }finally{giro=false}
 }
 setInterval(corri,LIVE);
+const minuti=t=>{const [a,b]=String(t||'').match(/\d+/g)||[];return a==null?NaN:+a+(+b||0)};
+const appena=(m,w)=>m.state==='in'&&m[w].events.some(e=>e.kind==='goal'&&minuti(m.clock)-minuti(e.min)<=1&&minuti(m.clock)>=minuti(e.min)&&m.clock.includes('+')===e.min.includes('+'));
 function compare(ms){
   const out=[];
   for(const m of ms){
-    const old=scores.get(m.id),h=m.home.score,a=m.away.score;
+    const old=scores.get(m.id),h=m.home.score,a=m.away.score,visto=old&&Date.now()-old[3]<60000;
+    if(old&&!visto&&!(h>old[0]&&appena(m,'home')||a>old[1]&&appena(m,'away'))){if(h!==old[0]||a!==old[1])goals.delete(m.id);scores.set(m.id,[h,a,m.state==='in',Date.now()]);continue}
     if(old&&(m.state==='in'||old[2])&&(h>old[0]||a>old[1])){goals.set(m.id,{until:Date.now()+GOAL_MS,home:h>old[0],away:a>old[1]});out.push(`Gol! ${m.home.name} ${h} - ${a} ${m.away.name}`)}
     else if(old&&(h<old[0]||a<old[1])){goals.delete(m.id);out.push(`Gol annullato: ${m.home.name} ${h} - ${a} ${m.away.name}`)}
-    scores.set(m.id,[h,a,m.state==='in']);
+    scores.set(m.id,[h,a,m.state==='in',Date.now()]);
   }
   return out;
 }
@@ -2003,7 +2006,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
-const VERS=1798495873;
+const VERS=1798496021;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.

@@ -212,5 +212,9 @@ r("function noEvents(m){\n","function noEvents(m){\n  if(isFl(m.id)&&m.state!=='
 r("</div></div>${tabsHTML()}","</div></div>${isFl(m.id)?'':tabsHTML()}");
 r("if(p.m)p.m.date=new Date(p.m.date)}","if(p.m){p.m.date=new Date(p.m.date);flNome(p.m)}}");
 r("  if(news.length)toast(news.join(' · '));\n  schedule();","  if(news.length)toast(news.join(' · '));\n  schedule();flRitrova();");
+// Riga rossa e avviso solo per i gol appena fatti. Se la partita non si guardava da più di un minuto (app chiusa, altra vista), vale solo un gol segnato negli ultimi due minuti di gioco.
+r("function compare(ms){","const minuti=t=>{const [a,b]=String(t||'').match(/\\d+/g)||[];return a==null?NaN:+a+(+b||0)};\nconst appena=(m,w)=>m.state==='in'&&m[w].events.some(e=>e.kind==='goal'&&minuti(m.clock)-minuti(e.min)<=1&&minuti(m.clock)>=minuti(e.min)&&m.clock.includes('+')===e.min.includes('+'));\nfunction compare(ms){");
+r("const old=scores.get(m.id),h=m.home.score,a=m.away.score;","const old=scores.get(m.id),h=m.home.score,a=m.away.score,visto=old&&Date.now()-old[3]<60000;\n    if(old&&!visto&&!(h>old[0]&&appena(m,'home')||a>old[1]&&appena(m,'away'))){if(h!==old[0]||a!==old[1])goals.delete(m.id);scores.set(m.id,[h,a,m.state==='in',Date.now()]);continue}");
+r("scores.set(m.id,[h,a,m.state==='in']);","scores.set(m.id,[h,a,m.state==='in',Date.now()]);");
 fs.writeFileSync('index.html',s);
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');
