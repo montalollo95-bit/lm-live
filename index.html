@@ -702,6 +702,11 @@ main .bet:focus-visible{outline-color:var(--blue);outline-offset:-3px}
 .dieci{flex:none;display:inline-grid;place-items:center;width:15px;height:19px;border-radius:3px;background:var(--live);color:#fff;font-size:10.5px;font-weight:850;font-stretch:78%;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
 .match.rete .dieci{display:none}
 #card .inDieci{padding:3px 9px;border-radius:7px;background:var(--live);color:#fff;font-size:12px;font-weight:750;line-height:1.2;white-space:nowrap}
+/* Interruttore degli avvisi gol */
+.avvisi{margin-top:10px}.avvisi button{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;border-radius:12px;background:var(--tile);color:var(--ink);text-align:left}
+.avvisi span{flex:1}.avvisi b{display:block;font-size:14px;font-weight:750}.avvisi small{display:block;margin-top:2px;color:var(--soft);font-size:12px;line-height:1.3}
+.avvisi i{flex:none;position:relative;width:44px;height:26px;border-radius:13px;background:#a9b8ea;transition:background .2s}.avvisi i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+.avvisi [aria-checked=true] i{background:var(--blue)}.avvisi [aria-checked=true] i::after{transform:translateX(18px)}
 </style>
 </head>
 <body>
@@ -2163,7 +2168,7 @@ function prLista(){
 }
 function prApri(){
   prQ='';prTrovate=null;
-  $('preferiti').innerHTML=`<div class="testa"><h2>I miei preferiti</h2><button type="button" data-chiudi aria-label="Chiudi">×</button></div>
+  $('preferiti').innerHTML=`<div class="testa"><h2>I miei preferiti</h2><button type="button" data-chiudi aria-label="Chiudi">×</button></div>${avHTML()}
     <input type="search" placeholder="Cerca squadra o campionato" aria-label="Cerca squadra o campionato" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><div class="elenco"></div>`;
   prLista();$('preferiti').showModal();$('preferiti').scrollTop=0;
 }
@@ -2282,6 +2287,55 @@ function flCatalogo(){
 const flDentro=(q,x)=>{const s=' '+plain(x);return q.split(' ').every(t=>s.includes(' '+t))};
 const flLegheDi=q=>fl.key?flCat.l.filter(([t,n])=>flDentro(q,n+' '+flIt(n)+' '+t)).slice(0,12).map(([t,n])=>`fl:${t}|${n}`):[];
 const flSquadreDi=(q,espn)=>fl.key?flCat.t.filter(([,n])=>flDentro(q,n)&&!espn.some(e=>flSimile(n,{name:e.name})>.8)).slice(0,10).map(([t,n])=>({...flSq(t,n),dove:t+' · partite da FlashScore'})):[];
+// ---- Avvisi gol: notifiche anche ad app chiusa, dal servizio su Cloudflare (cartella avvisi/) ----
+// Finché l'indirizzo è vuoto non compare niente nell'app. Al servizio vanno solo i codici ESPN di squadre, campionati e partite: mai le giocate.
+const AVVISI=''; // esempio: https://lm-live-avvisi.nome.workers.dev
+let avStato='',avUltimo='',avBusy=false;
+const avAcceso=()=>!!AVVISI&&localStorage.getItem('avvisi')==='1';
+const avPuo=()=>'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
+const avNumero=x=>/^\d+$/.test(x);
+function avSegue(){
+  const dopo=plus(today(),-1);
+  return{squadre:Object.keys(mine.teams).filter(avNumero).sort(),leghe:Object.entries(IDS).filter(([,s])=>mine.leagues.includes(s)).map(([n])=>n),
+    partite:[...new Set([...Object.keys(mine.games).filter(id=>mine.games[id].slice(0,10)>=dopo),...picks().filter(p=>(p.k||'')>=dopo).map(p=>p.id)])].filter(id=>avNumero(id||'')).sort()};
+}
+async function avChiedi(via,corpo){
+  const r=await fetch(AVVISI+via,{method:corpo?'POST':'GET',headers:corpo?{'content-type':'application/json'}:{},body:corpo&&JSON.stringify(corpo),signal:AbortSignal.timeout(12000)}),j=await r.json();
+  if(!r.ok||j.err)throw Error(j.err||r.status);return j;
+}
+async function avIscrizione(){
+  const sw=await navigator.serviceWorker.ready,{chiave}=await avChiedi('/chiave'),k=Uint8Array.from(atob(chiave.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
+  let s=await sw.pushManager.getSubscription();const v=s?.options?.applicationServerKey;
+  if(s&&v&&String(new Uint8Array(v))!==String(k)){await s.unsubscribe();s=null} // il servizio è stato rifatto: serve una nuova iscrizione
+  return s||sw.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k});
+}
+async function avManda(){
+  const segue=avSegue(),t=JSON.stringify(segue);if(t===avUltimo)return;
+  await avChiedi('/iscrivi',{sub:(await avIscrizione()).toJSON(),segue});avUltimo=t;
+}
+async function avTocca(){
+  if(avBusy)return;avBusy=true;
+  try{
+    if(avAcceso()){
+      localStorage.removeItem('avvisi');avUltimo='';avStato='';avDisegna();
+      const s=await(await navigator.serviceWorker.ready).pushManager.getSubscription();if(s){await avChiedi('/togli',{endpoint:s.endpoint}).catch(()=>{});await s.unsubscribe()}
+      return;
+    }
+    if(!avPuo()){avStato=/iPhone|iPad/.test(navigator.userAgent)?'Su iPhone funziona solo aprendo LM LIVE dall\'icona sulla schermata Home: in Safari tocca Condividi, poi "Aggiungi alla schermata Home".':'Questo browser non permette le notifiche.';return}
+    if(await Notification.requestPermission()!=='granted'){avStato='Le notifiche sono bloccate: accendile per LM LIVE nelle impostazioni del telefono.';return}
+    avStato='Attivo…';avDisegna();avUltimo='';await avManda();localStorage.setItem('avvisi','1');avStato='';
+    await avChiedi('/prova',{endpoint:(await avIscrizione()).endpoint});
+  }catch(e){console.warn(e);avStato='Non riuscito. Riprova tra poco.'}
+  finally{avBusy=false;avDisegna()}
+}
+const avDentro=()=>`<button type="button" role="switch" aria-checked="${avAcceso()}" data-avvisi><span><b>Avvisi gol</b><small>Gol, espulsioni e risultato finale dei tuoi preferiti e delle schedine, anche ad app chiusa</small></span><i></i></button>${avStato?`<p>${esc(avStato)}</p>`:''}`;
+const avHTML=()=>AVVISI?`<div class="avvisi">${avDentro()}</div>`:'';
+function avDisegna(){const d=document.querySelector('#preferiti .avvisi');if(d)d.innerHTML=avDentro()}
+if(AVVISI){
+  document.addEventListener('click',e=>{if(e.target.closest('[data-avvisi]'))avTocca()});
+  const tieni=()=>{if(avAcceso()&&!avBusy&&avPuo()&&Notification.permission==='granted')avManda().catch(()=>{})}; // se cambiano preferiti o schedine, lo dice al servizio
+  setInterval(tieni,15000);setTimeout(tieni,3000);document.addEventListener('visibilitychange',tieni);
+}
 function matchHTML(m){
   const g=goals.get(m.id),fresh=g?.until>Date.now();
   const row=(t,w)=>`<div class="team${t.win?' win':''}${fresh&&g[w]?' scorer':''}">${crest(t)}<span>${esc(t.name)}</span>${dieciHTML(m,w)}${fresh&&g[w]?'<b class="gol">GOAL</b>':''}</div>
@@ -2516,7 +2570,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
-const VERS=1798552881;
+const VERS=1798553083;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.

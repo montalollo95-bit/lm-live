@@ -1,0 +1,11 @@
+{
+  // Servizio degli avvisi gol di LM LIVE (piano gratuito di Cloudflare). Nessuna chiave da inserire: se le crea da solo.
+  "name": "lm-live-avvisi",
+  "main": "servizio.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "durable_objects": {"bindings": [{"name": "AVVISI", "class_name": "Avvisi"}]},
+  "migrations": [{"tag": "v1", "new_sqlite_classes": ["Avvisi"]}],
+  "triggers": {"crons": ["*/10 * * * *"]}, // rete di sicurezza: il ritmo vero lo tiene la sveglia interna
+  "observability": {"enabled": true}
+}

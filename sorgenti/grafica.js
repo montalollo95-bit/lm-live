@@ -263,5 +263,8 @@ r("${isFl(m.id)?'':starTeam(t)}</span></div>`;\n  const pens","${isFl(m.id)?'':s
 r("<div class=\"duel\">${side(m.home)}","<div class=\"duel\">${side(m.home,'home')}");
 r("</div>${side(m.away)}</div></div>${tabsHTML","</div>${side(m.away,'away')}</div></div>${tabsHTML");
 r("visto=old&&Date.now()-old[3]<60000;","visto=old&&Date.now()-old[3]<60000;\n    out.push(...nuoviRossi(m,visto));");
+// Avvisi gol (avvisi.js): interruttore nella rotella dei Preferiti.
+r("function matchHTML(m){",fs.readFileSync(D+'avvisi.js','utf8')+"function matchHTML(m){");
+r("aria-label=\"Chiudi\">×</button></div>\n    <input type=\"search\"","aria-label=\"Chiudi\">×</button></div>${avHTML()}\n    <input type=\"search\"");
 fs.writeFileSync('index.html',s);
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');
