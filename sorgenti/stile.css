@@ -868,3 +868,12 @@ main h2,main h2 *{font-stretch:100%}main h2{font-weight:800}
 #card .mid small.minuto{animation:minutoRosso 1.5s ease-in-out infinite}@keyframes minutoRosso{0%,55%,100%{opacity:1}78%{opacity:.6}}
 /* Testata: fascia scura più larga al centro, i colori delle squadre stanno ai lati (chiesto dall'utente) */
 .fondo #fa .s2{stop-color:color-mix(in srgb,var(--a) 4%,#081126)}.fondo #fb .s2{stop-color:color-mix(in srgb,var(--b) 4%,#081126)}
+/* Pulsante LIVE: scritta rossa, pieno rosso quando è acceso (chiesto dall'utente) */
+.tools>#only{min-width:92px;color:#ff5a72;font-weight:850;letter-spacing:.03em;box-shadow:inset 0 0 0 1px #ff5a7299}
+.tools>#only[aria-pressed=true],.tools>#only[aria-pressed=true]:hover{background:linear-gradient(#ff3355,#d80e37);color:#fff;box-shadow:0 0 14px #ff2a4d80}
+/* In corso dentro il proprio campionato: stessa riga del riquadro Live */
+.rest .match.live:not(.rete){background:linear-gradient(#fff,#e6ebfa)}.rest .match.live .when,.rest .match.live .when.big{background:linear-gradient(#ff3355,#d80e37);color:#fff;box-shadow:none}
+/* Minuto e HT più piccoli nelle righe in corso (chiesto dall'utente) */
+.match.live .when.big,.match.live .when.sigla{font-size:14px}
+/* Da giocare: l'ora sta al centro, a cavallo delle due caselle del risultato */
+.match.pre>:nth-child(3){grid-column:span 2;justify-content:center;font-size:16px;font-stretch:100%;font-weight:800}.match.pre>:nth-child(5){display:none}

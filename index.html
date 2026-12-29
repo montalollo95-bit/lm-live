@@ -885,6 +885,15 @@ main h2,main h2 *{font-stretch:100%}main h2{font-weight:800}
 #card .mid small.minuto{animation:minutoRosso 1.5s ease-in-out infinite}@keyframes minutoRosso{0%,55%,100%{opacity:1}78%{opacity:.6}}
 /* Testata: fascia scura più larga al centro, i colori delle squadre stanno ai lati (chiesto dall'utente) */
 .fondo #fa .s2{stop-color:color-mix(in srgb,var(--a) 4%,#081126)}.fondo #fb .s2{stop-color:color-mix(in srgb,var(--b) 4%,#081126)}
+/* Pulsante LIVE: scritta rossa, pieno rosso quando è acceso (chiesto dall'utente) */
+.tools>#only{min-width:92px;color:#ff5a72;font-weight:850;letter-spacing:.03em;box-shadow:inset 0 0 0 1px #ff5a7299}
+.tools>#only[aria-pressed=true],.tools>#only[aria-pressed=true]:hover{background:linear-gradient(#ff3355,#d80e37);color:#fff;box-shadow:0 0 14px #ff2a4d80}
+/* In corso dentro il proprio campionato: stessa riga del riquadro Live */
+.rest .match.live:not(.rete){background:linear-gradient(#fff,#e6ebfa)}.rest .match.live .when,.rest .match.live .when.big{background:linear-gradient(#ff3355,#d80e37);color:#fff;box-shadow:none}
+/* Minuto e HT più piccoli nelle righe in corso (chiesto dall'utente) */
+.match.live .when.big,.match.live .when.sigla{font-size:14px}
+/* Da giocare: l'ora sta al centro, a cavallo delle due caselle del risultato */
+.match.pre>:nth-child(3){grid-column:span 2;justify-content:center;font-size:16px;font-stretch:100%;font-weight:800}.match.pre>:nth-child(5){display:none}
 </style>
 </head>
 <body>
@@ -903,7 +912,7 @@ main h2,main h2 *{font-stretch:100%}main h2{font-weight:800}
     </div>
     <button id="today">Oggi</button>
     <button id="pick" aria-haspopup="dialog"></button>
-    <button id="only" aria-pressed="false">Solo in corso</button>
+    <button id="only" aria-pressed="false" aria-label="Solo partite in corso">LIVE</button>
   </div>
 </div></header>
 <div id="split"><main id="main"></main>
@@ -1052,8 +1061,8 @@ async function fetchLeague(slug,k){
   });
 }
 
-const corta=m=>when(m).replace('Finita d.t.s.','D.T.S.').replace(/^Finita(?: ai)?/,'FT').replace(/^Intervallo$/,'HT');
-const sigla=m=>{const w=when(m);return/^Finita/.test(w)?`<span aria-label="${w}">${/d\.t\.s/.test(w)?'<b class="dts">D.T.S.</b>':'FT'+(/rigori/.test(w)?'<small>rigori</small>':'')}</span>`:w==='Intervallo'?`<span aria-label="${w}">HT</span>`:''};
+const corta=m=>when(m).replace('Finita d.t.s.','D.T.S.').replace(/^Finita(?: ai)?/,'FT').replace(/^Intervallo$/,'HT').replace(/^In corso$/,'LIVE');
+const sigla=m=>{const w=when(m);return/^Finita/.test(w)?`<span aria-label="${w}">${/d\.t\.s/.test(w)?'<b class="dts">D.T.S.</b>':'FT'+(/rigori/.test(w)?'<small>rigori</small>':'')}</span>`:w==='Intervallo'||w==='In corso'?`<span aria-label="${w}">${w==='In corso'?'LIVE':'HT'}</span>`:''};
 function when(m){
   const c=m.code;
   if(/POSTPONED/.test(c))return'Rinviata';
@@ -1697,7 +1706,7 @@ function closeCard(){
 }
 addEventListener('scroll',fitCard,{passive:true});addEventListener('resize',fitCard);
 wide.addEventListener('change',()=>{if(!open)return;$('card').close();document.body.classList.remove('side');fitCard();showCard(open)});
-const inList=id=>[...data.values()].flat().find(m=>m.id===id)||(view==='sel'?picks().find(p=>p.id===id)?.m:undefined);
+const inList=id=>[...data.values()].flat().find(m=>m.id===id)||(view==='sel'?copia(picks().find(p=>p.id===id)):undefined);
 // Partite vecchie aperte da "Ultime partite" e "Testa a testa": trail ricorda da dove si è partiti.
 const older=new Map();let trail=[],moving=false;
 const root=()=>trail[0]?.id||open;
@@ -2015,10 +2024,13 @@ const FINAL=m=>m.state==='post'||/POSTPONED|CANCEL/.test(m.code);
 const picks=()=>mine.slips.flatMap(s=>s.picks);
 const selKeys=()=>[...new Set(picks().filter(p=>p.k&&(!p.m||!FINAL(p.m)||p.k>=plus(today(),-3))).map(p=>'all@'+p.k))];
 const doneKey=s=>s.startsWith('all@')&&picks().filter(p=>'all@'+p.k===s).every(p=>p.m&&FINAL(p.m));
-const liveOf=p=>p.id&&([...data.values()].flat().find(m=>m.id===p.id)||p.m);
+const liveOf=p=>p.id&&([...data.values()].flat().find(m=>m.id===p.id)||copia(p));
+// La copia salvata di una partita in corso invecchia: se non è di adesso il minuto non si mostra (esce LIVE) finché non arrivano i dati.
+const visti=new Map(); // partita -> quando la copia è stata aggiornata
+const copia=p=>p?.m?.state==='in'&&Date.now()-(visti.get(p.id)||0)>90000?{...p.m,clock:'',code:''}:p?.m;
 // Tiene una copia dell'ultimo risultato: le schedine si vedono subito e restano anche dopo.
 function keepSnaps(){
-  let ch=false;for(const p of picks()){const m=p.id&&[...data.values()].flat().find(m=>m.id===p.id);if(m&&(!p.m||[m.state,m.code,m.home.score,m.away.score,+m.date].join()!==[p.m.state,p.m.code,p.m.home.score,p.m.away.score,+p.m.date].join())){p.m=structuredClone(m);ch=true}}
+  let ch=false;for(const p of picks()){const m=p.id&&[...data.values()].flat().find(m=>m.id===p.id);if(m&&(!p.m||[m.state,m.code,m.home.score,m.away.score,+m.date].join()!==[p.m.state,p.m.code,p.m.home.score,p.m.away.score,+p.m.date].join())){p.m=structuredClone(m);ch=true}else if(m){p.m.clock=m.clock;p.m.per=m.per;p.m.base=m.base&&{...m.base}}if(m)visti.set(p.id,Date.now())}
   if(ch)save();
 }
 let sure='';
@@ -2770,11 +2782,12 @@ document.addEventListener('click',e=>{
   if(b){const k=b.dataset.suono||(suScelto()?'':'stadio');try{k?localStorage.setItem('suono',k):localStorage.removeItem('suono')}catch{}$('suono').innerHTML=suDentro()}
   if(suScelto()&&(b||suCtx?.state!=='running')){suPronto();if(b)suona()}
 });
+const daGiocare=m=>m.state==='pre'&&/^\d/.test(when(m));
 function matchHTML(m){
   const g=goals.get(m.id),fresh=g?.until>Date.now();
   const row=(t,w)=>`<div class="team${t.win?' win':''}${fresh&&g[w]?' scorer':''}">${crest(t)}<span${t.name.length>10?` class="${t.name.length>13?'lungo lunghissimo':'lungo'}"`:''}>${esc(t.name)}</span>${dieciHTML(m,w)}${fresh&&g[w]&&Date.now()<g.until-GOAL_MS+4000?'<b class="lampo" aria-hidden="true">GOAL</b>':''}</div>
-    <div class="score${fresh&&g[w]?' scorer':''}">${fresh&&g[w]?BALL:''}${played(m)?t.score+(t.pens!=null?` <span class="pens">(${esc(t.pens)})</span>`:''):''}</div>`;
-  return`<article class="match${m.state==='in'?' live':''}${fresh?' rete':''}${m.id===open?' sel':''}" data-id="${esc(m.id)}" role="button" tabindex="0" aria-haspopup="dialog"><div class="when${/^\d/.test(when(m))?' big':sigla(m)?' sigla':''}">${sigla(m)||esc(when(m)).replace(/\+.*/,'<small>$&</small>')}</div>${row(m.home,'home')}${row(m.away,'away')}</article>`;
+    <div class="score${fresh&&g[w]?' scorer':''}">${fresh&&g[w]?BALL:''}${played(m)?t.score+(t.pens!=null?` <span class="pens">(${esc(t.pens)})</span>`:''):daGiocare(m)&&w==='home'?esc(when(m)):''}</div>`;
+  return`<article class="match${m.state==='in'?' live':daGiocare(m)?' pre':''}${fresh?' rete':''}${m.id===open?' sel':''}" data-id="${esc(m.id)}" role="button" tabindex="0" aria-haspopup="dialog"><div class="when${/^\d/.test(when(m))&&!daGiocare(m)?' big':sigla(m)||daGiocare(m)?' sigla':''}">${daGiocare(m)?'<span aria-label="Da giocare">-</span>':sigla(m)||esc(when(m)).replace(/\+.*/,'<small>$&</small>')}</div>${row(m.home,'home')}${row(m.away,'away')}</article>`;
 }
 
 // Striscia dei giorni: scorre con il dito (o trascinando con il mouse), si sceglie toccando.
@@ -2821,13 +2834,13 @@ function render(){
   if(view==='sel'){keepSnaps();festa()}
   document.body.classList.toggle('v-sel',view==='sel');document.body.classList.toggle('v-news',view==='news');document.body.classList.toggle('v-fav',view==='fav');for(const b of document.querySelectorAll('#viste button'))b.setAttribute('aria-current',b.dataset.v===view);
   const all=[...data.values()].flat().filter(m=>view!=='fav'||isFav(m)).sort((a,b)=>order[a.state]-order[b.state]||a.date-b.date);
-  const now=all.filter(m=>m.state==='in'),rest=only?[]:all.filter(m=>m.state!=='in');
+  const now=all.filter(m=>m.state==='in'),rest=only?[]:all;
   total=all.length;live=now.length;
   // Divide le partite per competizione: Paesi in ordine alfabetico, poi per importanza ("Campionati principali" tiene il suo ordine).
   const where=new Map(worldOrder().map((s,i)=>[s,i]));
   const split=ms=>[...Map.groupBy(ms,m=>m.comp)].sort(([a],[b])=>(view==='tutte'&&league!=='main'?where.get(a)-where.get(b):0)||byPri(a,b));
   const grid=ms=>`<div class="grid">${ms.map(matchHTML).join('')}</div>`;
-  const fav=view==='fav',ora=fav?now.filter(m=>!mia(m)):now;if(fav)html+=favSopra(all.filter(m=>mia(m)&&(!only||m.state==='in')),grid);
+  const fav=view==='fav',ora=!only?[]:fav?now.filter(m=>!mia(m)):now;if(fav)html+=favSopra(all.filter(m=>mia(m)&&(!only||m.state==='in')),grid);
   if(ora.length)html+=`<section id="live"><div class="wrap"><h2><span>Live</span> <small>${ora.length===1?'1 partita':ora.length+' partite'}</small></h2>${split(ora).map(([s,ms])=>`<h3>${logo(s)}${esc(land(s))} › ${esc(NAMES[s])}</h3>${grid(ms)}`).join('')}</div></section>`;
   html+='<div class="wrap rest">'+warn;const ordBtn='<button data-ordina>Ordina i campionati</button>';if(view==='tutte'&&(league==='main'||league==='all')&&data.size)html+=`<div class="barraSel comandi">${ordBtn}${league==='all'?'<!--paesi-->':''}</div>`;
   if(view==='fav')html+=favHTML(rest,grid);else if(league==='all'){
@@ -2886,14 +2899,16 @@ async function corri(){
   if(giro||document.hidden)return;giro=true;
   try{
     const peso=m=>m.id===open?0:isFav(m)?1:MAIN.includes(m.comp)?2:3,ora=Date.now();
-    const vive=()=>[...data.values()].flat().filter(m=>m.base&&(m.base.state==='in'||m.base.state==='pre'&&soon(m)&&m.date<=ora)&&m.home.id&&m.away.id);
+    // Finché il tabellone non è arrivato si seguono anche le copie delle schedine.
+    const copie=()=>{if(view!=='sel')return[];const c=new Set([...data.values()].flat().map(m=>m.id));return picks().filter(p=>p.m&&!c.has(p.id)).map(p=>p.m)};
+    const vive=()=>[...[...data.values()].flat(),...copie()].filter(m=>m.base&&(m.base.state==='in'||m.base.state==='pre'&&soon(m)&&m.date<=ora)&&m.home.id&&m.away.id);
     const chi=[...new Map(vive().filter(m=>(rapidi.get(m.id)?.riposo||0)<ora).map(m=>[m.id,m])).values()].sort((x,y)=>peso(x)-peso(y)).slice(0,RAPIDE);
     if(!chi.length)return;
     const res=await Promise.allSettled(chi.map(chiediRapido));
     // Partite che questo ingresso non copre: dopo tre errori si lasciano stare per dieci minuti.
     res.forEach((r,i)=>{if(r.status==='rejected'){const f=rapidi.get(chi[i].id)||{};f.ko=(f.ko||0)+1;if(f.ko>2){f.ko=0;f.riposo=Date.now()+600000}rapidi.set(chi[i].id,f)}});
     const ids=new Set(chi.map(m=>m.id)),news=[];let nuovo=false;
-    for(const m of vive())if(ids.has(m.id)){const v=()=>[m.state,m.code,m.clock,m.home.score,m.away.score].join(),p=v();affretta(m);if(v()!==p){nuovo=true;news.push(...compare([m]))}}
+    for(const m of vive())if(ids.has(m.id)){const v=()=>[m.state,m.code,m.clock,m.home.score,m.away.score].join(),p=v();affretta(m);if(rapidi.get(m.id)?.at>ora)visti.set(m.id,Date.now());if(v()!==p||m.state==='in'&&!data.size){nuovo=true;news.push(...compare([m]))}}
     if(nuovo)render();if(news.length)toast(news.join(' · '));
   }finally{giro=false}
 }
@@ -2918,7 +2933,7 @@ async function load(fresh){
   due=Date.now()+SLOW; // se qualcosa va storto si riprova comunque
   const id=++run,k=current(),list=slugs();
   if(k!==loadedDay)fresh=true;
-  if(fresh){data=new Map();failed=[];lastOk=null;loadedDay=k;render()}
+  if(fresh){data=new Map();failed=[];lastOk=null;loadedDay=k;render();if(view==='sel')corri()}
   // I campionati con partite in corso (o al fischio d'inizio) si richiedono sempre, gli altri un po' meno spesso.
   const ask=list.filter(s=>!data.has(s)||!doneKey(s)&&(data.get(s).some(m=>m.state==='in'||soon(m))||Date.now()-(askedAt.get(s)||0)>SLOW-3000));
   const res=await Promise.allSettled(ask.map(s=>fetchLeague(s,k)));
@@ -3004,7 +3019,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
-const VERS=1798575328;
+const VERS=1798577678;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.

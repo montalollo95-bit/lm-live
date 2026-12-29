@@ -142,7 +142,7 @@ r("  html+='</div>';\n  const focus","  html+='</div>';if(view==='sel')html=slip
 r("  $('day').textContent=long(k);","  $('day').textContent=long(view==='sel'?today():k);");
 r("`<div class=\"side\"><span class=\"plate\">${crest(t)}</span>${esc(t.name)}</div>`","`<div class=\"side\"><span class=\"plate\">${crest(t)}</span><span class=\"nomeSq\">${esc(t.name)}${starTeam(t)}</span></div>`");
 r("const tile=id=>","let lastTile=null; // la stessa partita può stare in più schedine: conta quella premuta\nconst tile=id=>lastTile?.isConnected&&lastTile.dataset.id===id?lastTile:");
-r("const inList=id=>[...data.values()].flat().find(m=>m.id===id);","const inList=id=>[...data.values()].flat().find(m=>m.id===id)||(view==='sel'?picks().find(p=>p.id===id)?.m:undefined);");
+r("const inList=id=>[...data.values()].flat().find(m=>m.id===id);","const inList=id=>[...data.values()].flat().find(m=>m.id===id)||(view==='sel'?copia(picks().find(p=>p.id===id)):undefined);");
 r("  if(open){if(find(open))showCard(open);else if(data.size)closeCard();fitCard()}","  if(open){if(find(open))showCard(open);else if(data.size||view==='sel')closeCard();fitCard()}");
 r("load(true);\n}\n</script>","wireMine();load(true);\n}\n</script>");
 r("<div id=\"toast\"","<dialog id=\"ordina\" class=\"finestra\" aria-label=\"Ordina i campionati\"></dialog>\n<dialog id=\"modifica\" class=\"finestra\" aria-label=\"Giocata\"></dialog>\n<dialog id=\"sincro\" class=\"finestra\" aria-label=\"Sincronizza\"></dialog>\n<input type=\"file\" id=\"screen\" accept=\"image/*\" multiple hidden>\n<div id=\"toast\"");
@@ -311,10 +311,21 @@ r("  if(open===m.id)showCard(m.id);\n}\nfunction lineupHTML(","  if(open===m.id)
 // Aperta dalla schermata Home l'app arriva fino al bordo: serve per conoscere lo spazio della lineetta dell'iPhone.
 r('content="width=device-width,initial-scale=1"','content="width=device-width,initial-scale=1,viewport-fit=cover"');
 // Riquadro a sinistra nelle righe: HT all'intervallo, FT a fine partita, solo D.T.S. dopo i supplementari (chiesto dall'utente); chi usa la voce sente la parola intera.
-r("function when(m){","const sigla=m=>{const w=when(m);return/^Finita/.test(w)?`<span aria-label=\"${w}\">${/d\\.t\\.s/.test(w)?'<b class=\"dts\">D.T.S.</b>':'FT'+(/rigori/.test(w)?'<small>rigori</small>':'')}</span>`:w==='Intervallo'?`<span aria-label=\"${w}\">HT</span>`:''};\nfunction when(m){");
+r("function when(m){","const sigla=m=>{const w=when(m);return/^Finita/.test(w)?`<span aria-label=\"${w}\">${/d\\.t\\.s/.test(w)?'<b class=\"dts\">D.T.S.</b>':'FT'+(/rigori/.test(w)?'<small>rigori</small>':'')}</span>`:w==='Intervallo'||w==='In corso'?`<span aria-label=\"${w}\">${w==='In corso'?'LIVE':'HT'}</span>`:''};\nfunction when(m){");
 r("<div class=\"when${/^\\d/.test(when(m))?' big':''}\">${","<div class=\"when${/^\\d/.test(when(m))?' big':sigla(m)?' sigla':''}\">${sigla(m)||");
 // Le stesse sigle nella partita aperta, sotto il risultato.
-r("const sigla=m=>","const corta=m=>when(m).replace('Finita d.t.s.','D.T.S.').replace(/^Finita(?: ai)?/,'FT').replace(/^Intervallo$/,'HT');\nconst sigla=m=>");
+r("const sigla=m=>","const corta=m=>when(m).replace('Finita d.t.s.','D.T.S.').replace(/^Finita(?: ai)?/,'FT').replace(/^Intervallo$/,'HT').replace(/^In corso$/,'LIVE');\nconst sigla=m=>");
 r("' minuto':''}\"`:''}>${esc(when(m))}</small>`","' minuto':''}\"`:''} aria-label=\"${esc(when(m))}\">${esc(corta(m))}</small>`");
+// Partite e Preferiti: quelle in corso restano nel loro campionato; il riquadro Live si apre solo con il pulsante LIVE (chiesto dall'utente).
+r("<button id=\"only\" aria-pressed=\"false\">Solo in corso</button>","<button id=\"only\" aria-pressed=\"false\" aria-label=\"Solo partite in corso\">LIVE</button>");
+r("rest=only?[]:all.filter(m=>m.state!=='in')","rest=only?[]:all");
+r("ora=fav?now.filter(m=>!mia(m)):now;","ora=!only?[]:fav?now.filter(m=>!mia(m)):now;");
+// Da giocare: trattino a sinistra e ora al centro, al posto del risultato (chiesto dall'utente).
+r("function matchHTML(m){","const daGiocare=m=>m.state==='pre'&&/^\\d/.test(when(m));\nfunction matchHTML(m){");
+r("`<article class=\"match${m.state==='in'?' live':''}","`<article class=\"match${m.state==='in'?' live':daGiocare(m)?' pre':''}");
+r("?' big':sigla(m)?' sigla':''}\">${sigla(m)||","&&!daGiocare(m)?' big':sigla(m)||daGiocare(m)?' sigla':''}\">${daGiocare(m)?'<span aria-label=\"Da giocare\">-</span>':sigla(m)||");
+r("</span>`:''):''}</div>`;\n  return`<article","</span>`:''):daGiocare(m)&&w==='home'?esc(when(m)):''}</div>`;\n  return`<article");
+// Selezionate appena aperte: il minuto vero arriva subito dall'ingresso rapido, senza aspettare il tabellone.
+r("lastOk=null;loadedDay=k;render()}","lastOk=null;loadedDay=k;render();if(view==='sel')corri()}");
 fs.writeFileSync('index.html',s);
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');

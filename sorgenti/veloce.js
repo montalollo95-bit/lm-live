@@ -30,14 +30,16 @@ async function corri(){
   if(giro||document.hidden)return;giro=true;
   try{
     const peso=m=>m.id===open?0:isFav(m)?1:MAIN.includes(m.comp)?2:3,ora=Date.now();
-    const vive=()=>[...data.values()].flat().filter(m=>m.base&&(m.base.state==='in'||m.base.state==='pre'&&soon(m)&&m.date<=ora)&&m.home.id&&m.away.id);
+    // Finché il tabellone non è arrivato si seguono anche le copie delle schedine.
+    const copie=()=>{if(view!=='sel')return[];const c=new Set([...data.values()].flat().map(m=>m.id));return picks().filter(p=>p.m&&!c.has(p.id)).map(p=>p.m)};
+    const vive=()=>[...[...data.values()].flat(),...copie()].filter(m=>m.base&&(m.base.state==='in'||m.base.state==='pre'&&soon(m)&&m.date<=ora)&&m.home.id&&m.away.id);
     const chi=[...new Map(vive().filter(m=>(rapidi.get(m.id)?.riposo||0)<ora).map(m=>[m.id,m])).values()].sort((x,y)=>peso(x)-peso(y)).slice(0,RAPIDE);
     if(!chi.length)return;
     const res=await Promise.allSettled(chi.map(chiediRapido));
     // Partite che questo ingresso non copre: dopo tre errori si lasciano stare per dieci minuti.
     res.forEach((r,i)=>{if(r.status==='rejected'){const f=rapidi.get(chi[i].id)||{};f.ko=(f.ko||0)+1;if(f.ko>2){f.ko=0;f.riposo=Date.now()+600000}rapidi.set(chi[i].id,f)}});
     const ids=new Set(chi.map(m=>m.id)),news=[];let nuovo=false;
-    for(const m of vive())if(ids.has(m.id)){const v=()=>[m.state,m.code,m.clock,m.home.score,m.away.score].join(),p=v();affretta(m);if(v()!==p){nuovo=true;news.push(...compare([m]))}}
+    for(const m of vive())if(ids.has(m.id)){const v=()=>[m.state,m.code,m.clock,m.home.score,m.away.score].join(),p=v();affretta(m);if(rapidi.get(m.id)?.at>ora)visti.set(m.id,Date.now());if(v()!==p||m.state==='in'&&!data.size){nuovo=true;news.push(...compare([m]))}}
     if(nuovo)render();if(news.length)toast(news.join(' · '));
   }finally{giro=false}
 }

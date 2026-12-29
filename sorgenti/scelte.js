@@ -192,10 +192,13 @@ const FINAL=m=>m.state==='post'||/POSTPONED|CANCEL/.test(m.code);
 const picks=()=>mine.slips.flatMap(s=>s.picks);
 const selKeys=()=>[...new Set(picks().filter(p=>p.k&&(!p.m||!FINAL(p.m)||p.k>=plus(today(),-3))).map(p=>'all@'+p.k))];
 const doneKey=s=>s.startsWith('all@')&&picks().filter(p=>'all@'+p.k===s).every(p=>p.m&&FINAL(p.m));
-const liveOf=p=>p.id&&([...data.values()].flat().find(m=>m.id===p.id)||p.m);
+const liveOf=p=>p.id&&([...data.values()].flat().find(m=>m.id===p.id)||copia(p));
+// La copia salvata di una partita in corso invecchia: se non è di adesso il minuto non si mostra (esce LIVE) finché non arrivano i dati.
+const visti=new Map(); // partita -> quando la copia è stata aggiornata
+const copia=p=>p?.m?.state==='in'&&Date.now()-(visti.get(p.id)||0)>90000?{...p.m,clock:'',code:''}:p?.m;
 // Tiene una copia dell'ultimo risultato: le schedine si vedono subito e restano anche dopo.
 function keepSnaps(){
-  let ch=false;for(const p of picks()){const m=p.id&&[...data.values()].flat().find(m=>m.id===p.id);if(m&&(!p.m||[m.state,m.code,m.home.score,m.away.score,+m.date].join()!==[p.m.state,p.m.code,p.m.home.score,p.m.away.score,+p.m.date].join())){p.m=structuredClone(m);ch=true}}
+  let ch=false;for(const p of picks()){const m=p.id&&[...data.values()].flat().find(m=>m.id===p.id);if(m&&(!p.m||[m.state,m.code,m.home.score,m.away.score,+m.date].join()!==[p.m.state,p.m.code,p.m.home.score,p.m.away.score,+p.m.date].join())){p.m=structuredClone(m);ch=true}else if(m){p.m.clock=m.clock;p.m.per=m.per;p.m.base=m.base&&{...m.base}}if(m)visti.set(p.id,Date.now())}
   if(ch)save();
 }
 let sure='';

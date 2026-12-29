@@ -47,3 +47,6 @@ ESPN: gli indirizzi `…/teams` e `…/teams/<id>` di site.api non sono permessi
 - Finestre: X senza cerchio, titoli con lettere di forma normale (`font-stretch:100%`), anche nomi dei campionati e delle schedine (scelto dall'utente). Nell'articolo titolo e pulsante "Apri articolo" restano fermi, scorre solo il testo.
 - Classifica in diretta, verificato dal vivo il 29/12/2026: ESPN non conta le partite in corso nella classifica; la gara in corso sta solo in `schedule?fixture=true`, non in `schedule`.
 - Sigle (scelte dall'utente): HT all'intervallo, FT a fine partita, solo D.T.S. dopo i supplementari, FT con "rigori" ai rigori; nelle righe e nella partita aperta. Nella testata niente riquadri: minuto e HT rossi con alone scuro, FT e D.T.S. bianchi; fascia centrale scura larga, colori delle squadre ai lati.
+- Partite in corso (scelto dall'utente): in Partite e Preferiti restano nel loro campionato, nell'ordine dell'utente; il riquadro Live compare solo con il pulsante rosso LIVE premuto. Minuti e HT nelle righe a 14px.
+- Partite da giocare (scelto dall'utente): trattino al posto dei minuti e ora al centro, nera come il risultato.
+- Schedine: la copia salvata di una partita in corso invecchia. Se ha più di 90 secondi il minuto non si mostra (esce LIVE); aprendo Selezionate si chiede subito l'ingresso rapido.
