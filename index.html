@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="LM LIVE">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#0a1f8f">
+<meta name="theme-color" content="#0b1b3d">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&display=swap">
 <style>
@@ -793,6 +793,67 @@ main .bet:focus-visible{outline-color:var(--blue);outline-offset:-3px}
 #card .side:first-child{--c:var(--a)}#card .side:last-child{--c:var(--b)}
 #card .plate .crest{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fffc) drop-shadow(0 2px 6px #0006)}
 #card .head .lega b{color:#dcb54a;font:inherit}
+/* Gol a tutta testata */
+#card .head.segna>.lega,#card .head.segna>.duel,#card .head.segna>.preferita,#card .head.segna>#indietro{visibility:hidden}
+.golone{position:absolute;z-index:1;inset:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:26px;align-items:center;padding:0 44px 0 26px;color:#fff}
+.golone .stemma{position:relative;display:grid}.golone .stemma::before{content:"";position:absolute;inset:-38%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--a) 60%,#fff) 25%,var(--a) 52%,transparent);animation:battito .7s ease-in-out infinite alternate}
+#card .golone .crest,#card .golone .crest img{position:relative;width:98px;height:98px;margin:0}#card .golone .crest{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 4px 10px #0008);animation:entra .45s cubic-bezier(.2,1.6,.4,1) both}
+.golone .gol1{display:block;font-size:46px;font-weight:900;font-stretch:120%;font-style:italic;line-height:1;animation:entra .45s .08s cubic-bezier(.2,1.6,.4,1) both;transform-origin:0 50%}.golone .gol2{display:block;margin:6px 0 4px;font-size:20px;font-weight:800;line-height:1.1;overflow-wrap:anywhere}
+.golone span{font-size:14.5px;line-height:1.2}.golone i{padding:1px 7px;border-radius:7px;background:#ffffff33;font-style:normal;font-size:12.5px}
+@keyframes entra{from{opacity:0;transform:scale(.4)}}@keyframes battito{from{opacity:.65}to{opacity:1}}
+@media(max-width:400px){.golone{gap:20px;padding:0 36px 0 20px}.golone .gol1{font-size:38px}.golone .gol2{font-size:17px}#card .golone .crest,#card .golone .crest img{width:80px;height:80px}.golone span{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.golone *,.golone .stemma::before{animation:none!important}}
+/* Schede del giocatore e della squadra, al centro dello schermo */
+.tocca{position:absolute;z-index:1;inset:0;padding:0;border:0;border-radius:12px;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}#card .bench li{position:relative}.pl .tocca{inset:-3px 0}
+.schedina2.finestra{width:min(420px,calc(100vw - 24px));margin:auto;padding:0;overflow:auto;border-radius:22px;background:#fff;color:var(--ink)}
+.fascia{position:sticky;z-index:2;top:0;display:grid;grid-template-columns:auto minmax(0,1fr) 40px;gap:16px;align-items:center;padding:18px 8px 18px 18px;overflow:hidden;isolation:isolate;color:#fff;background:linear-gradient(122deg,color-mix(in srgb,var(--c) 74%,#0a1630) 0 24%,color-mix(in srgb,var(--c) 60%,#fff) 24.2% 24.7%,color-mix(in srgb,var(--c) 46%,#0a1630) 25%,#0a1630 118%)}
+.fascia::after{content:"";position:absolute;z-index:-1;inset:0;background:url(stadio-testata.webp) 50% 0/100% 130%;opacity:.85;mix-blend-mode:screen}
+.fascia h2{margin:0;color:#fff;font-size:21px;font-weight:850;line-height:1.12;overflow-wrap:anywhere}.fascia h2 svg,.fascia h2 .ic{margin-left:7px;vertical-align:-2px}.fascia p{margin:4px 0 0;color:#fff;font-size:13.5px;line-height:1.25}.fascia .oro{color:#dcb54a;font-weight:700}
+.schedina2 .fascia button{width:40px;height:40px;padding:0;border:0;background:none;color:#fff;font-size:27px;line-height:1;cursor:pointer}
+.fascia .maglia{display:grid;place-items:center;width:58px;height:58px;border:3px solid #fff;border-radius:50%;background:var(--blue);box-shadow:0 0 24px 5px color-mix(in srgb,var(--c) 70%,#fff);font-size:25px;font-weight:900}.fascia .maglia.away{background:#fff;color:var(--deep)}
+.fascia .grande,.fascia .grande .crest,.fascia .grande .crest img{width:70px;height:70px;margin:0}.fascia .grande .crest{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 12px color-mix(in srgb,var(--c) 60%,#fff))}
+.numeri{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:12px}.numeri div{padding:11px 4px;border-radius:12px;background:var(--tile);color:var(--soft);font-size:12.5px;text-align:center}.numeri b{display:block;color:var(--ink);font-size:24px;font-weight:900;line-height:1.15}
+.partite{padding:4px 12px 12px}.partite h3{display:block;margin:10px 2px 3px;color:var(--ink);font-size:14.5px;font-weight:800}.partite ul{margin:0;padding:0;list-style:none}
+.partite li{display:flex;align-items:center;gap:9px;min-height:46px;border-top:1px solid #dbe4fb;font-size:14px}.partite .d{flex:0 0 67px;color:var(--soft);font-size:12.5px}.partite .dove{flex:none;width:21px;height:21px}.partite .casa{fill:#1747ff}.partite .aereo{fill:#d9480f}
+.partite .crest,.partite .crest img{flex:none;width:27px;height:27px;margin:0}.partite .chi{flex:1;min-width:0;line-height:1.15}.partite .chi b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.partite small{display:block;color:var(--soft);font-size:11.5px}
+.partite .ora,.partite .ris{flex:none;font-weight:850;font-size:15px;text-align:right}.partite .esito{flex:none;width:24px;height:24px;border-radius:7px;font-size:12.5px}.partite .neutro{flex:none;width:21px;color:var(--soft);font-size:9px}
+.schedina2 .none{padding:18px 14px;margin:0}
+
+/* Stile notte: fuori tutto blu notte, righe e finestre in argento caldo con scritte scure */
+:root{--ink:#101b3d;--soft:#454e69;--tile:#f0eeeb;--line:#101b3d26;--arg:linear-gradient(#e6e3df,#cbc7c2);--piano:#dcd8d3;--vetro:linear-gradient(#ffffff26,#ffffff14);--bordo:inset 0 0 0 1px #ffffff2b;
+  --filo:drop-shadow(.6px 0 0 #fff) drop-shadow(-.6px 0 0 #fff) drop-shadow(0 .6px 0 #fff) drop-shadow(0 -.6px 0 #fff)}
+html{background:#0b1b3d}
+body::before{background:linear-gradient(#0b1c42f0,#0d2754b3 34%,#0d2142a1 62%,#0b1b3dee),url(sfondo-telefono.png) 50% 50%/cover no-repeat #0b1b3d!important;background-blend-mode:normal!important}
+#strip,.arrow,.tools>button,.tools>input,#viste,.barraSel button,.all button,.msg button{background:var(--vetro);box-shadow:var(--bordo);color:#fff}
+.date[aria-current],.tools>[aria-pressed=true],.tools>button[aria-pressed=true],.tools>button[aria-pressed=true]:hover,.barraSel .forte,.barraSel button.forte:hover,#menuBtn{background:linear-gradient(#fff,#dfe7f7);color:#0c2bb3;box-shadow:0 2px 14px #9dbcff59}
+.rest section,.riepilogo,.msg{background:linear-gradient(#16305a99,#0e1e3b99);box-shadow:var(--bordo);color:#fff}
+.rest .star svg{stroke:#9dbcff}.rest .star[aria-pressed=true] svg{fill:#9dbcff}
+#live .wrap{background:linear-gradient(115deg,#4a1c3a8c,#1a2a4f8c);box-shadow:inset 0 0 0 1.5px #ff3b5c,0 0 18px #ff2a4d40}
+#live h2 span,.match.live .when,.sopra .match.live:not(.rete) .when,.giocata .match.live .when{background:linear-gradient(#ff3355,#d80e37);color:#fff;box-shadow:none}#live h2 span{box-shadow:0 0 14px #ff2a4d80}
+.rest .match,.giocata,.notizie .lista a,.altroGiorno{background:var(--arg);box-shadow:inset 0 1px #ffffffb0;color:var(--ink)}
+.rest .when,.rest .when.big{background:none;color:#3a4666;box-shadow:1px 0 #101b3d2b}
+.giocata .match{background:none!important;box-shadow:none!important}
+#live .match:not(.rete),.sopra .match.live:not(.rete),.giocata .match.live:not(.rete),.rest .match.live:not(.rete){background:linear-gradient(#fff,#e3eaf8)!important;color:#0f1f66;box-shadow:0 3px 14px #00000040!important}
+.vinci{background:linear-gradient(120deg,#ffffff12,#2a63ff59)}
+@media(max-width:560px){#viste{background:#142445f7;box-shadow:0 -8px 26px #0008,inset 0 1px #ffffff2e}}
+#viste [aria-current=true],#viste button[aria-current=true],#viste button[aria-current=true]:hover{background:linear-gradient(#3f7bff,#1747ff);color:#fff;box-shadow:0 0 18px #3f7bff80}
+/* Finestre e partita aperta */
+#card,.finestra,.schedina2.finestra,.cal,#menu{background:var(--piano);color:var(--ink)}
+#card::backdrop,.finestra::backdrop{background:#10245599}
+.tabs{background:#e8e5e1}.tabs button{color:#454e69}
+.mappa,#card .gare,#card .crono,.bilancio,.bench>div>ul,.avvisi,#card .dett,#card .adesso:not(.segna){background:var(--tile)}
+.finestra li,.trovate h3{background:none}.trovate h3{background:var(--piano)}
+.finestra input,.finestra select,.campo button{background:#f7f5f3}
+.fil button:not([aria-pressed=true]),.altre,#card .apriTiri button,.finestra .barraSel button:not(.forte),#notizia .barraSel a,.cal .vai,.cal .mese button,.finestra li button:not(.stella),.finestra [data-chiudi]{background:#f0eeeb;color:#0c2bb3;box-shadow:none}
+.finestra .barraSel .forte{background:var(--blue);color:#fff;box-shadow:none}.schedina2 .fascia button{background:none;color:#fff}
+.partite li{border-color:var(--line)}.tab .noi{background:#c3cdee}.stat i{background:#a9b4d8}
+#aggiorna{background:linear-gradient(#3f7bff,#1747ff)!important;color:#fff!important}
+/* Stemmi puliti, senza alone: in testata solo un filo netto e un'ombra */
+.match.rete .crest img{filter:var(--filo)}.match.rete .crest{filter:none}
+#card .plate::before,.golone .stemma::before{display:none}
+#card .plate .crest,.fascia .grande .crest,#card .golone .crest{filter:drop-shadow(0 3px 7px #00000073)}
+#card .plate .crest img,.fascia .grande .crest img,#card .golone .crest img{filter:var(--filo)}
+.mappa .linea rect{fill:#f9f8f6}.bilancio{margin-inline:8px;border-radius:14px}.avvisi{border-radius:14px}
 </style>
 </head>
 <body>
@@ -1298,12 +1359,81 @@ function arrivanoHTML(m){
   const f=S.map(s=>arSerie(s.t,s.gs)).filter(Boolean).sort((a,b)=>b[0]-a[0])[0];
   return`<section class="arrivano"><h4>Come arrivano</h4>${S.map(riga).join('')}<p>La più recente è a sinistra${f?'. '+esc(f[1]):''}</p></section>`;
 }
+// ---- Gol nella partita aperta: la testata si accende con stemma, GOAL e marcatore. Parte solo quando il nome del marcatore è arrivato (richiesta dell'utente) ----
+const GOLONE_MS=7000,golAttesa=new Map(),SENZA='Giocatore non indicato';let golone=null; // golAttesa: partita|squadra -> da quando si aspetta il nome
+function golAspetta(m,h,a){if(m.id===open)for(const[w,si]of[['home',h],['away',a]])if(si)golAttesa.set(m.id+'|'+w,Date.now())}
+const golVia=id=>{for(const w of['home','away'])golAttesa.delete(id+'|'+w);if(golone?.id===id)golone=null};
+// L'ultimo gol di una squadra, solo se ci sono tutti e quello ha un nome: dai risultati o dalla cronologia, vale chi arriva prima.
+function golUltimo(m,w){
+  const t=m[w],crono=(lineups.get(m.id)?.flow||[]).filter(e=>e.kind==='goal'&&(e.team===t.id&&t.id||e.team===w)).map(e=>({min:e.min,who:e.who,di:/^(autogol|rigore)$/.test(e.di)?e.di:''}));
+  const dati=t.events.filter(e=>e.kind==='goal').map(e=>({min:e.min,who:e.who.replace(/ \((aut|rig)\.\)$/,''),di:/\(aut\.\)$/.test(e.who)?'autogol':/\(rig\.\)$/.test(e.who)?'rigore':''}));
+  for(const l of[dati,crono])if(l.length>=t.score){const e=l.reduce((a,b)=>conta(b.min)>=conta(a.min)?b:a,l[0]);if(e&&e.who&&e.who!==SENZA)return e}
+  return null;
+}
+function goloneHTML(m){
+  for(const w of['home','away']){
+    const k=m.id+'|'+w,da=golAttesa.get(k);if(!da)continue;
+    if(Date.now()-da>3e5||m.state==='pre'){golAttesa.delete(k);continue}
+    const e=golUltimo(m,w);if(!e)continue;
+    golAttesa.delete(k);golone={id:m.id,w,e,fino:Date.now()+GOLONE_MS};setTimeout(()=>{if(open===m.id)showCard(m.id)},GOLONE_MS+50);
+  }
+  if(golone?.id!==m.id||Date.now()>=golone.fino)return'';
+  const{w,e}=golone,n=x=>`${esc(m[x].name)}`,s=x=>x===w?`<b>${m[x].score}</b>`:m[x].score;
+  return`<div class="golone ${w}"><span class="stemma">${crest(m[w])}</span><div><b class="gol1">GOAL!</b><b class="gol2">${esc(e.who)} ${esc(e.min)}</b><span>${e.di?`<i>${e.di}</i> `:''}${n('home')} ${s('home')} - ${s('away')} ${n('away')}</span></div></div>`;
+}
+// ---- Scheda del giocatore (si tocca in Formazioni) e della squadra (si tocca lo stemma nella partita aperta): finestre al centro dello schermo ----
+const CASA='<svg class="dove casa" viewBox="0 0 24 24" role="img" aria-label="In casa"><path d="M12 2.8 1.8 11.6l1.5 1.7L5 11.9V20a1.2 1.2 0 0 0 1.2 1.2h3.9v-6h3.8v6h3.9A1.2 1.2 0 0 0 19 20v-8.1l1.7 1.4 1.5-1.7-3.4-2.9V4.4h-2.6v2Z"/></svg>';
+const AEREO='<svg class="dove aereo" viewBox="0 0 24 24" role="img" aria-label="Fuori casa"><path d="M21.6 15.9v-2.1L13.6 8.7V3.9a1.6 1.6 0 0 0-3.2 0v4.8l-8 5.1v2.1l8-2.5v4.4l-2.2 1.6v1.6l3.8-1.1 3.8 1.1v-1.6l-2.2-1.6v-4.4Z"/></svg>';
+const scFinestra=(id,nome)=>{let d=$(id);if(!d){d=document.createElement('dialog');d.id=id;d.className='finestra schedina2';d.setAttribute('aria-label',nome);d.onclick=e=>{if(e.target===d||e.target.closest('[data-chiudi]'))d.close()};document.body.append(d)}return d};
+const scTesta=(c,h)=>`<div class="fascia" style="--c:${c}">${h}<button data-chiudi aria-label="Chiudi">×</button></div>`;
+// Giocatore
+const RUOLO=t=>/goalkeeper/i.test(t)?'Portiere':/back|defender|sweeper/i.test(t)?'Difensore':/midfield/i.test(t)?'Centrocampista':/forward|striker|winger|attack/i.test(t)?'Attaccante':'';
+let gioca=null; // {id, w, pid}: giocatore aperto
+function gcDisegna(){
+  const d=$('giocatore');if(!d||!gioca)return;const m=find(gioca.id),p=lineups.get(gioca.id)?.teams?.[gioca.w]?.ps.find(p=>p.id===gioca.pid);if(!m||!p)return;
+  const ev=m[gioca.w].events.filter(e=>e.pid&&e.pid===p.id&&e.kind!=='goal').map(e=>ICON[e.kind]).join(''),s=p.st,dentro=p.start||p.in!=null,v=k=>esc(s[k]??'0');
+  const quando=p.start?p.out!=null?`Titolare, uscito ${p.out}`:'Titolare':p.in!=null?`Entrato ${p.in}${p.out!=null?`, uscito ${p.out}`:''}`:'In panchina';
+  const voci=p.ruolo==='Portiere'?[['Parate','saves'],['Gol subiti','goalsConceded'],['Falli','foulsCommitted']]:[['Gol','totalGoals'],['Tiri','totalShots'],['In porta','shotsOnTarget'],['Assist','goalAssists'],['Falli','foulsCommitted'],['Fuorigioco','offsides']];
+  if(+s?.ownGoals)voci.push(['Autogol','ownGoals']);
+  const no=m.state==='pre'?'La partita non è ancora iniziata.':!dentro?m.state==='post'?'Non è entrato in campo.':'Per ora è in panchina.':!s?'ESPN non ha i numeri dei giocatori di questa partita.':'';
+  d.innerHTML=scTesta(tinta(m[gioca.w]),`<b class="maglia ${gioca.w}">${esc(p.n)}</b><div><h2>${esc(p.nome)}${ev}</h2><p>${[m[gioca.w].name,p.ruolo,quando].filter(Boolean).map(esc).join(' · ')}</p></div>`)+(no?`<p class="none">${no}</p>`:`<div class="numeri">${voci.map(([n,k])=>`<div><b>${v(k)}</b>${n}</div>`).join('')}</div>`);
+}
+function gcApri(k){const[w,pid]=k.split('|'),d=scFinestra('giocatore','Giocatore');gioca={id:open,w,pid};gcDisegna();if(d.innerHTML)d.showModal();d.onclose=()=>{gioca=null}}
+// Squadra: prossime 5 e ultime 5, tutte le competizioni
+let squad=null; // {id, name, …}: squadra aperta
+async function sqProssime(id){
+  const j=await ask(`${API}all/teams/${id}/schedule?fixture=true`),l=(j.events||[]).filter(e=>{const s=e.competitions?.[0]?.status?.type||{};return s.state==='pre'&&!/POSTPONED|CANCEL/.test(s.name)}).map(e=>{
+    const c=e.competitions[0],x=w=>{const t=c.competitors.find(t=>t.homeAway===w)?.team;return t&&{...badge(t),id:String(t.id)}},s=e.league?.slug||IDS[e.uid?.match(/l:(\d+)/)?.[1]];
+    return{date:new Date(e.date),ora:e.timeValid!==false,neutro:!!c.neutralSite,slug:s||'',comp:NAMES[s]||e.league?.shortName||'',home:x('home'),away:x('away')};
+  }).filter(g=>g.home&&g.away).sort((a,b)=>a.date-b.date);
+  return{l,pos:+String(j.team?.standingSummary||'').match(/^(\d+)(st|nd|rd|th) in /)?.[1]||0};
+}
+function sqRiga(g,id){
+  const casa=g.home.id===id,[noi,loro]=casa?[g.home,g.away]:[g.away,g.home],fatta=noi.score!=null,r=fatta&&result(g,id);
+  const rig=fatta&&noi.pens!=null&&loro.pens!=null?`<small>rig. ${esc(noi.pens)}-${esc(loro.pens)}</small>`:'';
+  return`<li><span class="d">${g.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'})}</span>${g.neutro?'<span class="neutro">Neutro</span>':casa?CASA:AEREO}${crest(loro)}<span class="chi"><b>${esc(loro.name)}</b><small>${esc(g.comp)}</small></span>${fatta?`<span class="ris">${noi.score}-${loro.score}${rig}</span>${pill(r)}`:`<span class="ora">${g.ora?hm(g.date):'Da fissare'}</span>`}</li>`;
+}
+function sqDisegna(){
+  const d=$('squadra');if(!d||!squad)return;const t=squad,p=facts.get('sp|'+t.id),u=facts.get('su|'+t.id),v=p?.val;
+  const cinque=(f,l,no)=>l?.length?`<ul>${l.slice(0,5).map(g=>sqRiga(g,t.id)).join('')}</ul>`:`<p class="none">${l?no:f?.err?'Dati non arrivati. Chiudi e riprova.':'Carico le partite…'}</p>`;
+  // Il campionato è quello che torna più spesso nel calendario, coppe escluse.
+  const n={};for(const g of[...(v?.l||[]),...(u?.val||[])])if(/^[a-z]+\.\d$/.test(g.slug))n[g.slug]=(n[g.slug]||0)+1;const camp=Object.keys(n).sort((a,b)=>n[b]-n[a])[0];
+  const y=d.scrollTop;d.innerHTML=scTesta(tinta(t),`<span class="grande">${crest(t)}</span><div><h2>${esc(t.name)}</h2><p class="oro">${camp&&NAMES[camp]?esc(NAMES[camp])+(v?.pos?` · ${v.pos}ª in classifica`:''):''}</p></div>`)+`<div class="partite"><h3>Prossime 5</h3>${cinque(p,v?.l,'Nessuna partita in programma.')}<h3>Ultime 5</h3>${cinque(u,u?.val,'Nessuna partita trovata.')}</div>`;d.scrollTop=y;
+}
+function sqApri(w){
+  const m=find(open),t=m?.[w];if(!t?.id||isFl(m.id))return;squad=t;
+  const d=scFinestra('squadra','Squadra');d.onclose=()=>{squad=null};
+  fact('sp|'+t.id,6e5,()=>sqProssime(t.id)).then(sqDisegna);fact('su|'+t.id,3e5,()=>pastGames(t.id,new Date())).then(sqDisegna);
+  sqDisegna();d.showModal();d.scrollTop=0;
+}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-pl]'),s=e.target.closest('[data-squadra]');if(g)gcApri(g.dataset.pl);else if(s)sqApri(s.dataset.squadra)});
 function cardHTML(m){
   if(isFl(m.id)&&!FLTABS.includes(tab))tab='partita';
   if(isFl(m.id))flNitido(m);
-  const side=(t,w)=>`<div class="side"><span class="plate">${crest(t)}</span><span class="nomeSq">${esc(t.name)}${isFl(m.id)?'':starTeam(t)}</span>${dieciRiga(m,w)}</div>`;
+  const side=(t,w)=>`<div class="side"><span class="plate">${crest(t)}${t.id&&!isFl(m.id)?`<button class="tocca" data-squadra="${w}" aria-label="Partite di ${esc(t.name)}"></button>`:''}</span><span class="nomeSq">${esc(t.name)}${isFl(m.id)?'':starTeam(t)}</span>${dieciRiga(m,w)}</div>`;
   const pens=m.home.pens!=null?`<small>rigori ${esc(m.home.pens)} - ${esc(m.away.pens)}</small>`:'';
-  return`<div class="head" style="${tinte(m)}">${fondoTestata()}<button id="shut" aria-label="Chiudi">×</button>${trail.length||m.old?backButton():starGame(m)}<p class="lega">${[...new Set([land(m.comp),NAMES[m.comp]])].map((x,i,l)=>i&&i===l.length-1?`<b>${esc(x)}</b>`:esc(x)).join(' › ')}<span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',...(m.old?{year:'numeric'}:{})}))}, ${hm(m.date)}</span></p><div class="duel">${side(m.home,'home')}<div class="mid">${played(m)?`${m.home.score} - ${m.away.score}${pens}<small${m.state==='in'?` class="on${/^\d/.test(when(m))?' minuto':''}"`:''}>${esc(when(m))}</small>`:esc(when(m))}</div>${side(m.away,'away')}</div></div>${tabsHTML(isFl(m.id))}
+  const gg=goloneHTML(m),tg=gg&&tinta(m[golone.w]);
+  return`<div class="head${gg?' segna':''}" style="${gg?`--a:${tg};--b:${tg}`:tinte(m)}">${fondoTestata()}<button id="shut" aria-label="Chiudi">×</button>${trail.length||m.old?backButton():starGame(m)}<p class="lega">${[...new Set([land(m.comp),NAMES[m.comp]])].map((x,i,l)=>i&&i===l.length-1?`<b>${esc(x)}</b>`:esc(x)).join(' › ')}<span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',...(m.old?{year:'numeric'}:{})}))}, ${hm(m.date)}</span></p><div class="duel">${side(m.home,'home')}<div class="mid">${played(m)?`${m.home.score} - ${m.away.score}${pens}<small${m.state==='in'?` class="on${/^\d/.test(when(m))?' minuto':''}"`:''}>${esc(when(m))}</small>`:esc(when(m))}</div>${side(m.away,'away')}</div>${gg}</div>${tabsHTML(isFl(m.id))}
     ${isFl(m.id)&&tab!=='partita'?flScheda(m):tab==='forma'?lineupHTML(m):tab==='stat'?statsHTML(m):tab==='ultime'?lastHTML(m):tab==='testa'?h2hHTML(m):tab==='classifica'?tableHTML(m):arrivanoHTML(m)+spintaHTML(m)+((isFl(m.id)?flCrono(m):cronoHTML(m))||`<p class="none">${noEvents(m)}</p>`)+clHTML(m)}`;
 }
 // Formazioni: si chiedono solo quando si apre una partita, e ogni minuto se è in corso.
@@ -1326,12 +1456,12 @@ async function loadLineup(m){
     stats=readStats(j);flow=readFlow(j);tiri=readTiri(j);
     teams={};
     for(const t of j.rosters||[]){
-      const ps=(t.roster||[]).map(p=>({id:String(p.athlete?.id||''),pos:p.position?.abbreviation||'',n:p.jersey||'',who:p.athlete?.shortName||p.athlete?.displayName||'?',start:!!p.starter,in:sub(p.subbedIn)?into[p.athlete?.id]??'':null,out:sub(p.subbedOut)?off[p.athlete?.id]??'':null}));
+      const ps=(t.roster||[]).map(p=>({id:String(p.athlete?.id||''),pos:p.position?.abbreviation||'',n:p.jersey||'',who:p.athlete?.shortName||p.athlete?.displayName||'?',start:!!p.starter,nome:p.athlete?.displayName||p.athlete?.shortName||'?',ruolo:RUOLO(p.position?.displayName||''),st:p.stats?.length?Object.fromEntries(p.stats.map(x=>[x.name,x.displayValue??x.value])):null,in:sub(p.subbedIn)?into[p.athlete?.id]??'':null,out:sub(p.subbedOut)?off[p.athlete?.id]??'':null}));
       if(ps.some(p=>p.start))teams[t.homeAway]={module:t.formation||'',ps};
     }
   }catch{teams=old?.teams??null}
   lineups.set(m.id,{at:Date.now(),state:m.state,teams,series,stats,flow,tiri,segno});
-  if(open===m.id)showCard(m.id);
+  if(open===m.id)showCard(m.id);if(gioca?.id===m.id)gcDisegna();
 }
 function lineupHTML(m){
   const l=lineups.get(m.id),none=t=>`<p class="none">${t}</p>`;
@@ -1340,7 +1470,7 @@ function lineupHTML(m){
   if(!l.teams.home&&!l.teams.away)return none(m.state==='pre'?'Non ancora annunciate. Di solito escono circa un\'ora prima della partita.':'Non disponibili per questa partita.');
   const out=p=>p.out!=null?`<span class="out" role="img" aria-label="Uscito ${esc(p.out)}">↓ ${esc(p.out)}</span>`:'';
   const marks=(p,w)=>m[w].events.filter(e=>e.pid&&e.pid===p.id).map(e=>ICON[e.kind]).join('');
-  const player=(p,w)=>`<div class="pl" role="listitem"><span class="n">${esc(p.n)}<span class="mk">${marks(p,w)}</span></span><span class="t"><span class="w" title="${esc(p.who)}">${esc(p.who.replace(/^\S{1,2}\. /,''))}</span>${out(p)}</span></div>`;
+  const player=(p,w)=>`<div class="pl" role="listitem"><span class="n">${esc(p.n)}<span class="mk">${marks(p,w)}</span></span><span class="t"><span class="w" title="${esc(p.who)}">${esc(p.who.replace(/^\S{1,2}\. /,''))}</span>${out(p)}</span>${p.id?`<button class="tocca" data-pl="${w}|${esc(p.id)}" aria-label="${esc(p.who)}"></button>`:''}</div>`;
   const half=w=>{const t=l.teams[w];if(!t)return`<p class="half">Formazione non disponibile</p>`;
     // La squadra di casa attacca verso il basso: portiere in alto, e la sua sinistra è la destra di chi guarda.
     const rows=lines(t);
@@ -1349,7 +1479,7 @@ function lineupHTML(m){
     return`<div class="half ${w}" role="list" aria-label="Titolari ${esc(m[w].name)}">${rows.map(r=>`<div class="row" role="presentation">${r.map(p=>player(p,w)).join('')}</div>`).join('')}</div>`};
   const lab=w=>`<div class="lab">${crest(m[w])}${esc(m[w].name)}<b>${esc(l.teams[w]?.module)}</b></div>`;
   const list=(w,start)=>{const ps=(l.teams[w]?.ps||[]).filter(p=>p.start===start).sort((a,b)=>(b.in!=null)-(a.in!=null));
-    return`<div><h4>${start?'Titolari':'Panchina'} ${esc(m[w].name)}</h4>${ps.length?`<ul>${ps.map(p=>`<li><span>${esc(p.n)}</span><span>${esc(p.who)}${marks(p,w)}</span><span>${p.in!=null?`<span class="in" role="img" aria-label="Entrato ${esc(p.in)}">↑ ${esc(p.in)}</span>`:''} ${out(p)}</span></li>`).join('')}</ul>`:`<p>${m.state==='pre'?'Non ancora annunciati.':'Non disponibili.'}</p>`}</div>`};
+    return`<div><h4>${start?'Titolari':'Panchina'} ${esc(m[w].name)}</h4>${ps.length?`<ul>${ps.map(p=>`<li><span>${esc(p.n)}</span><span>${esc(p.who)}${marks(p,w)}</span><span>${p.in!=null?`<span class="in" role="img" aria-label="Entrato ${esc(p.in)}">↑ ${esc(p.in)}</span>`:''} ${out(p)}</span>${p.id?`<button class="tocca" data-pl="${w}|${esc(p.id)}" aria-label="${esc(p.who)}"></button>`:''}</li>`).join('')}</ul>`:`<p>${m.state==='pre'?'Non ancora annunciati.':'Non disponibili.'}</p>`}</div>`};
   const benches=`<div class="cols bench">${list('home',false)}${list('away',false)}</div>`;
   // Prima del via ESPN dà i nomi ma non i ruoli: finché mancano, niente campo.
   if(Object.values(l.teams).some(t=>t.ps.filter(p=>p.start&&p.pos&&p.pos!=='SUB').length<10))return`<p class="note">Le posizioni in campo non sono ancora indicate.</p><div class="cols bench">${list('home',true)}${list('away',true)}</div>${benches}`;
@@ -2741,8 +2871,8 @@ function compare(ms){
     const old=scores.get(m.id),h=m.home.score,a=m.away.score,visto=old&&Date.now()-old[3]<60000;
     out.push(...nuoviRossi(m,visto));
     if(old&&!visto&&!(h>old[0]&&appena(m,'home')||a>old[1]&&appena(m,'away'))){if(h!==old[0]||a!==old[1])goals.delete(m.id);scores.set(m.id,[h,a,m.state==='in',Date.now()]);continue}
-    if(old&&(m.state==='in'||old[2])&&(h>old[0]||a>old[1])){goals.set(m.id,{until:Date.now()+GOAL_MS,home:h>old[0],away:a>old[1]});suonaGol(m);out.push(`Gol! ${m.home.name} ${h} - ${a} ${m.away.name}`)}
-    else if(old&&(h<old[0]||a<old[1])){goals.delete(m.id);out.push(`Gol annullato: ${m.home.name} ${h} - ${a} ${m.away.name}`)}
+    if(old&&(m.state==='in'||old[2])&&(h>old[0]||a>old[1])){goals.set(m.id,{until:Date.now()+GOAL_MS,home:h>old[0],away:a>old[1]});suonaGol(m);golAspetta(m,h>old[0],a>old[1]);out.push(`Gol! ${m.home.name} ${h} - ${a} ${m.away.name}`)}
+    else if(old&&(h<old[0]||a<old[1])){goals.delete(m.id);golVia(m.id);out.push(`Gol annullato: ${m.home.name} ${h} - ${a} ${m.away.name}`)}
     scores.set(m.id,[h,a,m.state==='in',Date.now()]);
   }
   return out;
@@ -2839,7 +2969,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
-const VERS=1798558190;
+const VERS=1798563781;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.

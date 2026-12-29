@@ -165,7 +165,7 @@ r("const MAIN=['ita.1','ita.2','ita.coppa_italia','uefa.champions','uefa.europa'
 {const a='function matchHTML(m){';s=s.replace(a,()=>fs.readFileSync(D+'calendario.js','utf8')+a)}
 r("$('pick').value=k;","if($('pick').value!==k){$('pick').value=k;$('pick').innerHTML=CAL+'<span>'+esc(short(k))+'</span>';$('pick').setAttribute('aria-label','Scegli una data: '+short(k))}");
 r("$('pick').onchange=e=>e.target.value&&go(e.target.value);","$('pick').onclick=()=>openCal($('pick'),current(),go);");
-r('<meta name="robots" content="noindex">','<meta name="robots" content="noindex">\n<link rel="manifest" href="manifest.json">\n<link rel="icon" type="image/png" href="stemmi/icona192.png">\n<link rel="apple-touch-icon" href="stemmi/icona180.png">\n<meta name="apple-mobile-web-app-title" content="LM LIVE">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="theme-color" content="#0a1f8f">');
+r('<meta name="robots" content="noindex">','<meta name="robots" content="noindex">\n<link rel="manifest" href="manifest.json">\n<link rel="icon" type="image/png" href="stemmi/icona192.png">\n<link rel="apple-touch-icon" href="stemmi/icona180.png">\n<meta name="apple-mobile-web-app-title" content="LM LIVE">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="theme-color" content="#0b1b3d">');
 {const i=s.indexOf('const logo=s=>'),j=s.indexOf('\n',i);if(i<0)throw Error('logo');s=s.slice(0,i)+fs.readFileSync(D+'loghi-scuri.js','utf8').trim()+s.slice(j)}
 r("if(p){NOLOGO.add(e.target.getAttribute('src'));p.remove()}","if(p){const u=e.target.getAttribute('src'),d=u.match(/500-dark\\/(\\d+)/);if(d){NODARK.add(d[1]);p.classList.add('filo');e.target.src=u.replace('500-dark','500')}else{NOLOGO.add(u);p.remove()}}");
 r("<span>${esc(t.name)}</span></div>\n    <div class=\"score","<span>${esc(t.name)}</span>${fresh&&g[w]?'<b class=\"gol\">GOAL</b>':''}</div>\n    <div class=\"score");
@@ -297,5 +297,16 @@ r(":spintaHTML(m)+((isFl(m.id)",":arrivanoHTML(m)+spintaHTML(m)+((isFl(m.id)");
 // Testata con diagonali, luci e alone (modello mandato dall'utente).
 r("<div class=\"head\" style=\"${tinte(m)}\">","<div class=\"head\" style=\"${tinte(m)}\">${fondoTestata()}");
 r("].map(esc).join(' › ')}<span>${esc(m.date","].map((x,i,l)=>i&&i===l.length-1?`<b>${esc(x)}</b>`:esc(x)).join(' › ')}<span>${esc(m.date");
+// Gol a tutta testata (golone.js), scheda del giocatore e della squadra (schede.js).
+r("function cardHTML(m){\n",fs.readFileSync(D+'golone.js','utf8')+fs.readFileSync(D+'schede.js','utf8')+"function cardHTML(m){\n");
+r("  return`<div class=\"head\" style=\"${tinte(m)}\">${fondoTestata()}","  const gg=goloneHTML(m),tg=gg&&tinta(m[golone.w]);\n  return`<div class=\"head${gg?' segna':''}\" style=\"${gg?`--a:${tg};--b:${tg}`:tinte(m)}\">${fondoTestata()}");
+r("${side(m.away,'away')}</div></div>${tabsHTML(","${side(m.away,'away')}</div>${gg}</div>${tabsHTML(");
+r("<span class=\"plate\">${crest(t)}</span>","<span class=\"plate\">${crest(t)}${t.id&&!isFl(m.id)?`<button class=\"tocca\" data-squadra=\"${w}\" aria-label=\"Partite di ${esc(t.name)}\"></button>`:''}</span>");
+r("suonaGol(m);out.push(","suonaGol(m);golAspetta(m,h>old[0],a>old[1]);out.push(");
+r("else if(old&&(h<old[0]||a<old[1])){goals.delete(m.id);","else if(old&&(h<old[0]||a<old[1])){goals.delete(m.id);golVia(m.id);");
+r("start:!!p.starter,","start:!!p.starter,nome:p.athlete?.displayName||p.athlete?.shortName||'?',ruolo:RUOLO(p.position?.displayName||''),st:p.stats?.length?Object.fromEntries(p.stats.map(x=>[x.name,x.displayValue??x.value])):null,");
+r("${out(p)}</span></div>`;\n","${out(p)}</span>${p.id?`<button class=\"tocca\" data-pl=\"${w}|${esc(p.id)}\" aria-label=\"${esc(p.who)}\"></button>`:''}</div>`;\n");
+r(" ${out(p)}</span></li>`)"," ${out(p)}</span>${p.id?`<button class=\"tocca\" data-pl=\"${w}|${esc(p.id)}\" aria-label=\"${esc(p.who)}\"></button>`:''}</li>`)");
+r("  if(open===m.id)showCard(m.id);\n}\nfunction lineupHTML(","  if(open===m.id)showCard(m.id);if(gioca?.id===m.id)gcDisegna();\n}\nfunction lineupHTML(");
 fs.writeFileSync('index.html',s);
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');
