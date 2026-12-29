@@ -858,3 +858,5 @@ html::before{content:"";position:fixed;z-index:7;inset:0 0 auto;height:env(safe-
 .finestra .testa h2{font-size:19px;font-stretch:100%;font-weight:800;line-height:1.28}
 /* Titoli con lettere di forma normale anche negli elenchi (scelto dall'utente) */
 main h2,main h2 *{font-stretch:100%}main h2{font-weight:800}
+/* HT e FT nel riquadro delle righe */
+.when.sigla{font-size:15px;font-weight:800;font-stretch:100%}.match.live .when.sigla{font-size:17px;font-weight:900}.when.sigla span{display:grid;justify-items:center;gap:1px}.when.sigla small{font-size:10px;font-weight:700;font-stretch:80%;line-height:1}
