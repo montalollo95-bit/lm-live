@@ -246,5 +246,14 @@ r("${tab==='forma'?lineupHTML(m)","${isFl(m.id)&&tab!=='partita'?flScheda(m):tab
 r(":(cronoHTML(m)||",":((isFl(m.id)?flCrono(m):cronoHTML(m))||");
 r("()=>getTable(m.comp))","()=>isFl(m.id)?flTabella(m):getTable(m.comp))");
 r("${esc(t.name)}${starTeam(t)}</span></div>`;\n  const pens","${esc(t.name)}${isFl(m.id)?'':starTeam(t)}</span></div>`;\n  const pens");
+// Mappa dei tiri e campo live (mappe.js).
+r("function cardHTML(m){\n",fs.readFileSync(D+'mappe.js','utf8')+"function cardHTML(m){\n");
+r("<p class=\"none\">${noEvents(m)}</p>`)}`;","<p class=\"none\">${noEvents(m)}</p>`)+clHTML(m)}`;");
+r("flow=readFlow(j);\n","flow=readFlow(j);tiri=readTiri(j);\n");
+r("flow=old?.flow;const segno","flow=old?.flow,tiri=old?.tiri;const segno");
+r("teams,series,stats,flow,segno}","teams,series,stats,flow,tiri,segno}");
+r("    return`<li><b${x>y?' class=\"piu\"':''}>${f(x)}</b><span>${n}</span>","    const mp=k==='totalShots'&&mTiri(m).length>0,su=mp&&tiriDi===m.id;\n    return`<li${mp?' class=\"apriTiri\"':''}><b${x>y?' class=\"piu\"':''}>${f(x)}</b><span>${mp?`<button aria-expanded=\"${su}\">${n}</button>`:n}</span>");
+r("<s style=\"width:${t?x/t*100:50}%\"></s></i></li>`});","<s style=\"width:${t?x/t*100:50}%\"></s></i></li>${su?tiriHTML(m):''}`});");
+r("$('card').onclick=e=>{\n","$('card').onkeydown=e=>{const g=(e.key==='Enter'||e.key===' ')&&e.target.closest('[data-tiro]');if(g){e.preventDefault();toccaTiro({id:open},g.dataset.tiro)}};\n$('card').onclick=e=>{\n  const g=e.target.closest('[data-tiro]');if(g)return toccaTiro({id:open},g.dataset.tiro);if(e.target.closest('.apriTiri')){tiriDi=tiriDi===open?null:open;tiroSu=null;return showCard(open)}\n");
 fs.writeFileSync('index.html',s);
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');

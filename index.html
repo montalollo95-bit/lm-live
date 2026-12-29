@@ -683,6 +683,21 @@ main .bet:focus-visible{outline-color:var(--blue);outline-offset:-3px}
 .riepilogo{display:grid;grid-template-columns:repeat(3,1fr);gap:0 8px;margin:0 0 10px;padding:10px 12px;border-radius:14px;background:#0a1c7a94;color:#fff;font-size:12.5px;text-align:center}
 .riepilogo b{display:block;font-size:22px;font-weight:850;line-height:1.1}.riepilogo .si b{color:#6be39a}.riepilogo .no b{color:#ff8f9f}
 .riepilogo p{grid-column:1/-1;margin:7px 0 0;font-size:13px;line-height:1.3}
+/* Mappa dei tiri e campo live */
+.mappa{margin:12px 0 4px;padding:12px;border-radius:16px;background:#eef3ff;color:var(--ink);text-align:left}.mappa p{margin:0}
+.mappa .home{--c:#1747ff}.mappa .away{--c:#d9480f}.campo{display:block;width:100%;height:auto;touch-action:manipulation}
+.linea *{fill:none;stroke:#b3c3ee;stroke-width:.45}.linea rect{fill:#fafcff}
+#card .mappa .lati{display:flex;justify-content:space-between;gap:8px;margin:0 0 8px;font-size:14px;font-weight:750}#card .lati span{display:flex;align-items:center;gap:6px;color:var(--ink)}.lati i,.adesso i{flex:none;width:11px;height:11px;border-radius:50%;background:var(--c)}
+.mappa .pieno{fill:var(--c,#4a5785);stroke:#fff;stroke-width:.5}.mappa .vuoto{fill:#fff;stroke:var(--c,#4a5785);stroke-width:.75}.mappa .croce{fill:none;stroke:var(--c,#4a5785);stroke-width:.85;stroke-linecap:round}.mappa .palo{fill:#fff;stroke:var(--c,#4a5785);stroke-width:.75}.mappa .stella{fill:#fff}
+.tiro{cursor:pointer;outline:none}.tocco{fill:transparent}.tasti .tiro:focus-visible .tocco{stroke:#0a1c4a;stroke-width:.5}.scelto{pointer-events:none}.scelto .alone{fill:none;stroke:#0a1c4a;stroke-width:.6}.scelto .corsa{fill:none;stroke:var(--c);stroke-width:.6;stroke-dasharray:1.4 1}
+#card .leg{display:flex;flex-wrap:wrap;gap:4px 14px;margin:9px 0 0;font-size:12.5px}#card .leg span{display:flex;align-items:center;gap:5px;color:#4a5785}.leg svg{width:14px;height:14px}
+#card .dett{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fff;font-size:14px;line-height:1.35}.dett strong,.adesso strong{font-weight:800}.dett small{display:block;font-size:13px;color:#4a5785}
+#card .adesso{display:flex;align-items:center;gap:9px;margin:10px 0 0;padding:9px 12px;border-radius:12px;background:#fff;font-size:14px;min-height:42px}.adesso span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.adesso small{margin-left:auto;font-size:13px;font-weight:750;white-space:nowrap}
+#card .adesso.segna{background:#d8123a;color:#fff}.adesso.segna i{background:#fff}#card .mappa .nota{margin:8px 0 0;font-size:12px;color:#4a5785}
+.mappa .via{fill:none;stroke:var(--c);stroke-width:.85;stroke-linecap:round}.palla circle{fill:#fff;stroke:#0a1c4a;stroke-width:.75}.palla .punto{fill:#0a1c4a;stroke:none}
+@media(prefers-reduced-motion:no-preference){.palla{transition:transform .3s ease-in-out}}
+#campoLive{margin:12px}#card .stat .rigaMappa{display:block}#card .stat .apriTiri{cursor:pointer}
+#card .apriTiri button{padding:3px 11px;border:0;border-radius:9px;background:#e3eaff;color:#1238d6;font:inherit;font-weight:750;cursor:pointer}.apriTiri button::after{content:"";display:inline-block;width:6px;height:6px;margin:0 0 3px 8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}.apriTiri button[aria-expanded=true]::after{margin-bottom:-1px;transform:rotate(225deg)}
 </style>
 </head>
 <body>
@@ -1001,13 +1016,88 @@ function flScheda(m){
   if(!lineups.has(m.id))lineups.set(m.id,{at:Date.now(),series:[]});
   return tab==='testa'?h2hHTML(x):lastHTML(x);
 }
+// ---- Mappe: i tiri (si aprono toccando la riga "Tiri" nelle statistiche) e il campo live in fondo a "Partita" ----
+// ESPN segna le posizioni come se ogni squadra attaccasse verso x=100. Qui casa verso destra e ospiti verso sinistra, campo 105x68 m.
+const mLim=(v,b)=>Math.max(1,Math.min(b,v)),mX=(w,x)=>+mLim((w==='away'?100-x:x)*1.05,104).toFixed(1),mY=(w,y)=>+mLim((w==='away'?y:100-y)*.68,67).toFixed(1);
+const mCampo=(dentro,nome)=>`<svg class="campo" viewBox="-3 -1 111 70" role="group" aria-label="${nome}"><g class="linea"><rect width="105" height="68" rx=".6"></rect><path d="M52.5 0v68M0 13.84h16.5v40.32H0M105 13.84H88.5v40.32H105M0 24.84h5.5v18.32H0M105 24.84h-5.5v18.32h5.5M0 30.34h-2v7.32h2M105 30.34h2v7.32h-2M16.5 26.7a9.15 9.15 0 0 1 0 14.6M88.5 26.7a9.15 9.15 0 0 0 0 14.6"></path><circle cx="52.5" cy="34" r="9.15"></circle></g>${dentro}</svg>`;
+const mTesta=m=>`<p class="lati"><span class="home"><i></i>${esc(m.home.name)} →</span><span class="away">← ${esc(m.away.name)}<i></i></span></p>`;
+const mChi=t=>String(t||'').match(/(?:\. |^)([^.()]+?) \(/)?.[1]||'';
+// Tiri: arrivano già col tabellino, nessuna richiesta in più.
+const ESITI={gol:'Gol',parato:'Parato',fuori:'Fuori',respinto:'Respinto',palo:'Palo'};
+function readTiri(j){
+  const lato={};for(const c of j.header?.competitions?.[0]?.competitors||[])lato[c.team?.displayName]=c.homeAway;
+  return(j.commentary||[]).map(x=>x.play).filter(p=>p&&p.fieldPositionX!=null&&(p.period?.number||1)<5).map(p=>{
+    const t=p.type?.type||'',es=/own-goal/.test(t)?'':/^goal|penalty---scored/.test(t)?'gol':/woodwork/.test(t)?'palo':/on-target|---saved/.test(t)?'parato':/off-target|---missed/.test(t)?'fuori':/blocked/.test(t)?'respinto':'',w=lato[p.team?.displayName];
+    if(!es||!w)return null;
+    const s=(p.text||'').toLowerCase(),rig=/penalty/.test(t),m=Math.round(Math.hypot((100-p.fieldPositionX)*1.05,(50-p.fieldPositionY)*.68));
+    const come=[rig?'rigore':'',/header/.test(s)?'di testa':/left foot/.test(s)?'di sinistro':/right foot/.test(s)?'di destro':'',rig?'':/very close/.test(s)?'da due passi':/outside the box|long range|more than/.test(s)?'da fuori area':/difficult angle/.test(s)?'da posizione defilata':/centre of the box/.test(s)?'dal centro dell\'area':/left side of the/.test(s)?'dal lato sinistro dell\'area':/right side of the/.test(s)?'dal lato destro dell\'area':'',rig?'':`circa ${m} m dalla porta`].filter(Boolean).join(', ');
+    return{id:String(p.id),w,es,min:p.clock?.displayValue||'',who:mChi(p.text)||p.participants?.[0]?.athlete?.displayName||'Giocatore non indicato',come,x:mX(w,p.fieldPositionX),y:mY(w,p.fieldPositionY),x2:p.fieldPosition2X==null?null:mX(w,p.fieldPosition2X),y2:mY(w,p.fieldPosition2Y??50)};
+  }).filter(Boolean);
+}
+const mSegno=(es,x,y)=>es==='gol'?`<circle class="pieno" cx="${x}" cy="${y}" r="2.7"></circle><path class="stella" transform="translate(${x} ${y}) scale(1.75)" d="M0-1 .24-.31.95-.31.38.12.59.81 0 .4-.59.81-.38.12-.95-.31-.24-.31Z"></path>`:es==='parato'?`<circle class="pieno" cx="${x}" cy="${y}" r="1.7"></circle>`:es==='respinto'?`<path class="croce" d="M${x-1.3} ${y-1.3}l2.6 2.6m0-2.6l-2.6 2.6"></path>`:es==='palo'?`<path class="palo" d="M${x-1.4} ${y-1.4}h2.8v2.8h-2.8Z"></path>`:`<circle class="vuoto" cx="${x}" cy="${y}" r="1.45"></circle>`;
+let tiriDi=null,tiroSu=null,toccato=null; // partita con la mappa aperta e tiro scelto
+const mTiri=m=>lineups.get(m.id)?.tiri||[];
+function toccaTiro(m,id){
+  const l=mTiri(m),t=l.find(e=>e.id===id);if(!t)return;
+  // Tiri quasi nello stesso punto: toccando ancora lo stesso segno si passa a quello coperto.
+  const qui=l.filter(e=>Math.hypot(e.x-t.x,e.y-t.y)<4),i=qui.findIndex(e=>e.id===tiroSu);
+  tiroSu=i>=0&&(id===tiroSu||id===toccato)?qui[(i+1)%qui.length].id:id;toccato=id;showCard(m.id);
+}
+function tiriHTML(m){
+  const l=mTiri(m),s=l.find(e=>e.id===tiroSu)||l.findLast(e=>e.es==='gol')||l.at(-1);if(!s)return'';
+  if(tiroSu!==s.id)tiroSu=s.id;
+  const ord=[...l].sort((a,b)=>(a.es==='gol')-(b.es==='gol')),sq=e=>esc(m[e.w].name);
+  const dentro=ord.map(e=>`<g class="tiro ${e.w}" data-tiro="${esc(e.id)}" tabindex="0" role="button" aria-label="${esc(`${e.min} ${e.who}, ${ESITI[e.es]}`)}"><circle class="tocco" cx="${e.x}" cy="${e.y}" r="4.2"></circle>${mSegno(e.es,e.x,e.y)}</g>`).join('')
+    +`<g class="scelto ${s.w}">${s.x2==null?'':`<path class="corsa" d="M${s.x} ${s.y}L${s.x2} ${s.y2}"></path>`}${mSegno(s.es,s.x,s.y)}<circle class="alone" cx="${s.x}" cy="${s.y}" r="3.7"></circle></g>`;
+  return`<li class="rigaMappa"><section class="mappa" id="mappaTiri">${mTesta(m)}${mCampo(dentro,'Mappa dei tiri')}<p class="leg">${Object.keys(ESITI).filter(k=>l.some(e=>e.es===k)).map(k=>`<span><svg viewBox="-3 -3 6 6" aria-hidden="true">${mSegno(k,0,0)}</svg>${ESITI[k]}</span>`).join('')}</p><p class="dett" aria-live="polite"><strong>${esc(s.min)} ${esc(s.who)}</strong> · ${sq(s)} · <strong>${ESITI[s.es]}</strong><small>${esc(s.come)}</small></p></section></li>`;
+}
+// Campo live: solo a partita in corso e con la scheda "Partita" aperta. Ogni 10 secondi si chiede l'ultima pagina di azioni (circa 1 KB).
+const AZIONI={pass:'Passaggio',cross:'Cross','throw-in':'Rimessa laterale',clear:'Rinvio','ball-touch':'Tocco',aerial:'Duello aereo',tackle:'Contrasto','attempted-tackle':'Contrasto','take-on':'Dribbling','free-kick':'Punizione',foul:'Fallo',save:'Parata','blocked-pass':'Passaggio bloccato','goal-kick':'Rinvio dal fondo',interception:'Palla recuperata',dispossessed:'Palla persa','corner-awarded':'Calcio d\'angolo',offside:'Fuorigioco','keeper-sweeper':'Uscita del portiere',claim:'Presa del portiere',goal:'GOL!','goal---header':'GOL!','goal---free-kick':'GOL!','goal---volley':'GOL!','penalty---scored':'GOL!','penalty---saved':'Rigore parato','penalty---missed':'Rigore sbagliato','shot-on-target':'Tiro parato','shot-off-target':'Tiro fuori','shot-blocked':'Tiro respinto','shot-hit-woodwork':'Palo',out:'Palla fuori',kickoff:'Calcio d\'inizio'};
+const PAG=40;let cl={};
+async function clPrendi(m){
+  const c=cl,pag=p=>ask(`https://sports.core.api.espn.com/v2/sports/soccer/leagues/all/events/${m.id}/competitions/${m.id}/plays?limit=${PAG}&page=${p}&_=${Date.now()}`);
+  c.busy=true;
+  try{
+    let p=c.p||1,j=await pag(p),tutte=[...(j.items||[])];const ultima=Math.max(1,j.pageCount||1);
+    if(ultima>p){
+      if(!c.p||ultima-p>2){p=ultima;tutte=ultima>1&&!c.p?(await pag(ultima-1)).items||[]:[]}else p++;
+      for(;p<=ultima;p++)tutte.push(...((await pag(p)).items||[]));
+    }
+    c.p=ultima;
+    for(const x of tutte){
+      const t=x.type?.type||'',w=String(x.team?.$ref||'').match(/teams\/(\d+)/)?.[1];if(c.visti.has(x.id))continue;c.visti.add(x.id);
+      if(!AZIONI[t]||x.fieldPositionX==null||w!==m.home.id&&w!==m.away.id)continue;
+      const s=w===m.home.id?'home':'away',a=mX(s,x.fieldPositionX),b=mY(s,x.fieldPositionY);
+      c.l.push({w:s,t:AZIONI[t],min:x.clock?.displayValue||'',who:mChi(x.text),x:a,y:b,x2:x.fieldPosition2X==null?a:mX(s,x.fieldPosition2X),y2:x.fieldPosition2Y==null?b:mY(s,x.fieldPosition2Y)});
+    }
+    if(c.k<0&&c.l.length)c.k=Math.max(0,c.l.length-8); // all'apertura si parte dalle ultime azioni
+    if(c.l.length-c.k>40)c.k=c.l.length-15;
+    if(c.k>60){c.l.splice(0,c.k-10);c.k=10}
+  }catch{}
+  c.at=Date.now();c.busy=false;if(cl===c&&open===m.id)showCard(m.id);
+}
+function clHTML(m){
+  if(m.state!=='in'||isFl(m.id)||m.old)return'';
+  if(cl.id!==m.id)cl={id:m.id,l:[],k:-1,at:0,passo:0,visti:new Set()};
+  const e=cl.l[cl.k];if(!e)return'';
+  const u=cl.l.slice(Math.max(0,cl.k-5),cl.k+1);
+  const traccia=u.map((a,i)=>`<g class="${a.w}" opacity="${(.2+.8*(i+1)/u.length).toFixed(2)}"><path class="via" d="M${a.x} ${a.y}L${a.x2} ${a.y2}"></path><circle class="pieno" cx="${a.x}" cy="${a.y}" r="1.15"></circle></g>`).join('');
+  return`<section class="mappa" id="campoLive">${mTesta(m)}${mCampo(traccia+`<g class="palla" style="transform:translate(${e.x2}px,${e.y2}px)"><circle r="1.9"></circle><circle class="punto" r=".65"></circle></g>`,'Ultime azioni sul campo')}<p class="adesso ${e.t==='GOL!'?'segna':e.w}"><i></i><span><strong>${e.t}</strong> ${esc(e.who)}</span><small>${esc(e.min)}</small></p><p class="nota">Ultime azioni da ESPN, con un po' di ritardo.</p></section>`;
+}
+setInterval(()=>{
+  if(!open||tab!=='partita'||document.hidden||!cl.id||cl.id!==open)return;
+  const m=find(open);if(!m||m.state!=='in')return;
+  if(!cl.busy&&Date.now()-cl.at>(cl.l.length||!cl.at?10000:60000))clPrendi(m); // dove le azioni non ci sono si riprova ogni minuto
+  const resto=cl.l.length-1-cl.k,ora=Date.now();
+  if(resto>0&&ora-cl.passo>(cl.l[cl.k].t==='GOL!'?3000:Math.max(300,Math.min(1200,9000/resto)))){cl.k++;cl.passo=ora;const s=$('campoLive');if(s){const t=document.createElement('template');t.innerHTML=clHTML(m);patch(s,t.content.firstChild);s.querySelector('.adesso').className=t.content.querySelector('.adesso').className}}
+},150);
 function cardHTML(m){
   if(isFl(m.id)&&!FLTABS.includes(tab))tab='partita';
   if(isFl(m.id))flNitido(m);
   const side=t=>`<div class="side"><span class="plate">${crest(t)}</span><span class="nomeSq">${esc(t.name)}${isFl(m.id)?'':starTeam(t)}</span></div>`;
   const pens=m.home.pens!=null?`<small>rigori ${esc(m.home.pens)} - ${esc(m.away.pens)}</small>`:'';
   return`<div class="head"><button id="shut" aria-label="Chiudi">×</button>${trail.length||m.old?backButton():starGame(m)}<p class="lega">${[...new Set([land(m.comp),NAMES[m.comp]])].map(esc).join(' › ')}<span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',...(m.old?{year:'numeric'}:{})}))}, ${hm(m.date)}</span></p><div class="duel">${side(m.home)}<div class="mid">${played(m)?`${m.home.score} - ${m.away.score}${pens}<small${m.state==='in'?` class="on${/^\d/.test(when(m))?' minuto':''}"`:''}>${esc(when(m))}</small>`:esc(when(m))}</div>${side(m.away)}</div></div>${tabsHTML(isFl(m.id))}
-    ${isFl(m.id)&&tab!=='partita'?flScheda(m):tab==='forma'?lineupHTML(m):tab==='stat'?statsHTML(m):tab==='ultime'?lastHTML(m):tab==='testa'?h2hHTML(m):tab==='classifica'?tableHTML(m):((isFl(m.id)?flCrono(m):cronoHTML(m))||`<p class="none">${noEvents(m)}</p>`)}`;
+    ${isFl(m.id)&&tab!=='partita'?flScheda(m):tab==='forma'?lineupHTML(m):tab==='stat'?statsHTML(m):tab==='ultime'?lastHTML(m):tab==='testa'?h2hHTML(m):tab==='classifica'?tableHTML(m):((isFl(m.id)?flCrono(m):cronoHTML(m))||`<p class="none">${noEvents(m)}</p>`)+clHTML(m)}`;
 }
 // Formazioni: si chiedono solo quando si apre una partita, e ogni minuto se è in corso.
 const lineups=new Map(); // id partita -> {at, state, teams} (teams: null se la richiesta non è riuscita)
@@ -1018,7 +1108,7 @@ async function loadLineup(m){
   const old=lineups.get(m.id);
   if(old&&(old.busy||(old.state==='post'&&old.teams)||Date.now()-old.at<(old.teams&&(old.segno===segnoDi(m)||m.old)?(m.state==='in'?9000:55000):5000)))return; // un gol o un cartellino nuovo: si rilegge subito
   lineups.set(m.id,{...old,busy:true});
-  let teams=null,series=old?.series,stats=old?.stats,flow=old?.flow;const segno=segnoDi(m);
+  let teams=null,series=old?.series,stats=old?.stats,flow=old?.flow,tiri=old?.tiri;const segno=segnoDi(m);
   try{
     const res=await fetch(`${API}all/summary?event=${m.id}`,{signal:AbortSignal.timeout(12000)});
     if(!res.ok)throw Error('HTTP '+res.status);
@@ -1026,14 +1116,14 @@ async function loadLineup(m){
     series=(j.seasonseries||[]).flatMap(x=>x.events||[]).map(oldGame).filter(Boolean);
     for(const k of j.keyEvents||[])if(k.type?.type==='substitution'){const [a,b]=k.participants||[],t=minuto(k);if(a)into[a.athlete?.id]=t;if(b)off[b.athlete?.id]=t}
     if(m.old)fillOld(m,j);
-    stats=readStats(j);flow=readFlow(j);
+    stats=readStats(j);flow=readFlow(j);tiri=readTiri(j);
     teams={};
     for(const t of j.rosters||[]){
       const ps=(t.roster||[]).map(p=>({id:String(p.athlete?.id||''),pos:p.position?.abbreviation||'',n:p.jersey||'',who:p.athlete?.shortName||p.athlete?.displayName||'?',start:!!p.starter,in:sub(p.subbedIn)?into[p.athlete?.id]??'':null,out:sub(p.subbedOut)?off[p.athlete?.id]??'':null}));
       if(ps.some(p=>p.start))teams[t.homeAway]={module:t.formation||'',ps};
     }
   }catch{teams=old?.teams??null}
-  lineups.set(m.id,{at:Date.now(),state:m.state,teams,series,stats,flow,segno});
+  lineups.set(m.id,{at:Date.now(),state:m.state,teams,series,stats,flow,tiri,segno});
   if(open===m.id)showCard(m.id);
 }
 function lineupHTML(m){
@@ -1662,7 +1752,8 @@ function statsHTML(m){
   const {home:h,away:a}=l.stats;
   const rows=STATS.filter(([k,,hide])=>h?.[k]!=null&&a?.[k]!=null&&!(hide&&!h[k]&&!a[k])).map(([k,n,,u=''])=>{
     const x=h[k],y=a[k],t=x+y,f=v=>(u?Math.round(v):v)+u;
-    return`<li><b${x>y?' class="piu"':''}>${f(x)}</b><span>${n}</span><b${y>x?' class="piu"':''}>${f(y)}</b><i aria-hidden="true"><s style="width:${t?x/t*100:50}%"></s></i></li>`});
+    const mp=k==='totalShots'&&mTiri(m).length>0,su=mp&&tiriDi===m.id;
+    return`<li${mp?' class="apriTiri"':''}><b${x>y?' class="piu"':''}>${f(x)}</b><span>${mp?`<button aria-expanded="${su}">${n}</button>`:n}</span><b${y>x?' class="piu"':''}>${f(y)}</b><i aria-hidden="true"><s style="width:${t?x/t*100:50}%"></s></i></li>${su?tiriHTML(m):''}`});
   return`<div class="lab2">${crest(m.home)}<span>${esc(m.home.name)}</span><span>${esc(m.away.name)}</span>${crest(m.away)}</div><ul class="stat">${rows.join('')}</ul>`;
 }
 // ---- Passare preferiti e schedine a un altro dispositivo: i dati stanno dentro il link, dopo il #, e non vanno a nessun server ----
@@ -2371,7 +2462,9 @@ document.addEventListener('pointerdown',e=>{if(!$('menu').hidden&&!e.target.clos
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('menu').hidden){showMenu(false);$('menuBtn').focus()}else if(open&&document.body.classList.contains('side'))closeCard()});
 $('main').onclick=e=>{const k=e.target.dataset.go;if(k)return go(k);const f=e.target.closest('[data-fold]');if(f)return setClosed([f.dataset.fold],!closed.has(f.dataset.fold));const al=e.target.closest('[data-all]');if(al)return setClosed([...document.querySelectorAll('.fold')].map(x=>x.dataset.fold),al.dataset.all==='shut');const a=e.target.closest('.match');if(a)showCard(a.dataset.id)};
 $('main').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.match')){e.preventDefault();showCard(e.target.dataset.id,true)}};
+$('card').onkeydown=e=>{const g=(e.key==='Enter'||e.key===' ')&&e.target.closest('[data-tiro]');if(g){e.preventDefault();toccaTiro({id:open},g.dataset.tiro)}};
 $('card').onclick=e=>{
+  const g=e.target.closest('[data-tiro]');if(g)return toccaTiro({id:open},g.dataset.tiro);if(e.target.closest('.apriTiri')){tiriDi=tiriDi===open?null:open;tiroSu=null;return showCard(open)}
   const o=e.target.closest('[data-gara]');if(o)return openOld(o.dataset.gara);if(e.target.closest('#indietro'))return goBack();
   const p=e.target.closest('[data-piu]');if(p)return toggleMore(p);
   const b=e.target.closest('[data-tab],[data-fil]');
@@ -2394,7 +2487,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
-const VERS=1798540804;
+const VERS=1798542322;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.
