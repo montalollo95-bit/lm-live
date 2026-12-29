@@ -698,6 +698,10 @@ main .bet:focus-visible{outline-color:var(--blue);outline-offset:-3px}
 @media(prefers-reduced-motion:no-preference){.palla{transition:transform .3s ease-in-out}}
 #campoLive{margin:12px}#card .stat .rigaMappa{display:block}#card .stat .apriTiri{cursor:pointer}
 #card .apriTiri button{padding:3px 11px;border:0;border-radius:9px;background:#e3eaff;color:#1238d6;font:inherit;font-weight:750;cursor:pointer}.apriTiri button::after{content:"";display:inline-block;width:6px;height:6px;margin:0 0 3px 8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}.apriTiri button[aria-expanded=true]::after{margin-bottom:-1px;transform:rotate(225deg)}
+/* Uomini in meno: cartellino rosso con il numero di giocatori rimasti */
+.dieci{flex:none;display:inline-grid;place-items:center;width:15px;height:19px;border-radius:3px;background:var(--live);color:#fff;font-size:10.5px;font-weight:850;font-stretch:78%;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.match.rete .dieci{display:none}
+#card .inDieci{padding:3px 9px;border-radius:7px;background:var(--live);color:#fff;font-size:12px;font-weight:750;line-height:1.2;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1091,12 +1095,36 @@ setInterval(()=>{
   const resto=cl.l.length-1-cl.k,ora=Date.now();
   if(resto>0&&ora-cl.passo>(cl.l[cl.k].t==='GOL!'?3000:Math.max(300,Math.min(1200,9000/resto)))){cl.k++;cl.passo=ora;const s=$('campoLive');if(s){const t=document.createElement('template');t.innerHTML=clHTML(m);patch(s,t.content.firstChild);s.querySelector('.adesso').className=t.content.querySelector('.adesso').className}}
 },150);
+// ---- Squadra con uomini in meno: cartellino rosso col numero di giocatori rimasti, accanto al nome (come il cartellino di Diretta) ----
+// Contano solo gli espulsi che erano in campo: panchina e già sostituiti si riconoscono quando le formazioni sono state caricate.
+function espulsi(m,w){
+  const t=m[w],ps=lineups.get(m.id)?.teams?.[w]?.ps,visti=new Set();
+  return t.events.filter(e=>{
+    if(e.kind!=='red'||e.pid&&visti.has(e.pid))return false;
+    if(e.pid)visti.add(e.pid);
+    const p=e.pid&&ps?.find(p=>p.id===e.pid);
+    return!p||(p.start||p.in!=null)&&(p.out==null||minuti(p.out)>=minuti(e.min));
+  });
+}
+const inMeno=(m,w)=>played(m)?Math.min(4,Math.max(espulsi(m,w).length,+m[w].rossi||0)):0;
+const dieciHTML=(m,w)=>{const n=inMeno(m,w);return n?`<b class="dieci" role="img" aria-label="${m.state==='in'?'Gioca':'Ha giocato'} in ${11-n}">${11-n}</b>`:''};
+const dieciRiga=(m,w)=>{const n=inMeno(m,w),q=n&&espulsi(m,w).at(-1)?.min;return n?`<span class="inDieci">In ${11-n}${q?` dal ${esc(q)}`:''}</span>`:''};
+// Avviso quando arriva un rosso (solo se la partita si stava guardando, come per i gol).
+const rossiVisti=new Map();
+function nuoviRossi(m,visto){
+  const out=[];
+  for(const w of['home','away']){
+    const n=inMeno(m,w),k=m.id+w,old=rossiVisti.get(k);rossiVisti.set(k,n);
+    if(visto&&m.state==='in'&&old!=null&&n>old)out.push(`Rosso: ${m[w].name} in ${11-n}`);
+  }
+  return out;
+}
 function cardHTML(m){
   if(isFl(m.id)&&!FLTABS.includes(tab))tab='partita';
   if(isFl(m.id))flNitido(m);
-  const side=t=>`<div class="side"><span class="plate">${crest(t)}</span><span class="nomeSq">${esc(t.name)}${isFl(m.id)?'':starTeam(t)}</span></div>`;
+  const side=(t,w)=>`<div class="side"><span class="plate">${crest(t)}</span><span class="nomeSq">${esc(t.name)}${isFl(m.id)?'':starTeam(t)}</span>${dieciRiga(m,w)}</div>`;
   const pens=m.home.pens!=null?`<small>rigori ${esc(m.home.pens)} - ${esc(m.away.pens)}</small>`:'';
-  return`<div class="head"><button id="shut" aria-label="Chiudi">×</button>${trail.length||m.old?backButton():starGame(m)}<p class="lega">${[...new Set([land(m.comp),NAMES[m.comp]])].map(esc).join(' › ')}<span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',...(m.old?{year:'numeric'}:{})}))}, ${hm(m.date)}</span></p><div class="duel">${side(m.home)}<div class="mid">${played(m)?`${m.home.score} - ${m.away.score}${pens}<small${m.state==='in'?` class="on${/^\d/.test(when(m))?' minuto':''}"`:''}>${esc(when(m))}</small>`:esc(when(m))}</div>${side(m.away)}</div></div>${tabsHTML(isFl(m.id))}
+  return`<div class="head"><button id="shut" aria-label="Chiudi">×</button>${trail.length||m.old?backButton():starGame(m)}<p class="lega">${[...new Set([land(m.comp),NAMES[m.comp]])].map(esc).join(' › ')}<span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',...(m.old?{year:'numeric'}:{})}))}, ${hm(m.date)}</span></p><div class="duel">${side(m.home,'home')}<div class="mid">${played(m)?`${m.home.score} - ${m.away.score}${pens}<small${m.state==='in'?` class="on${/^\d/.test(when(m))?' minuto':''}"`:''}>${esc(when(m))}</small>`:esc(when(m))}</div>${side(m.away,'away')}</div></div>${tabsHTML(isFl(m.id))}
     ${isFl(m.id)&&tab!=='partita'?flScheda(m):tab==='forma'?lineupHTML(m):tab==='stat'?statsHTML(m):tab==='ultime'?lastHTML(m):tab==='testa'?h2hHTML(m):tab==='classifica'?tableHTML(m):((isFl(m.id)?flCrono(m):cronoHTML(m))||`<p class="none">${noEvents(m)}</p>`)+clHTML(m)}`;
 }
 // Formazioni: si chiedono solo quando si apre una partita, e ogni minuto se è in corso.
@@ -1934,7 +1962,7 @@ const flPunti=(g,w,rig)=>rig&&Math.abs(g.home-g.away)===1?Math.min(g.home,g.away
 function flPartita(x,torneo,paese){
   flImpara(x.home_team);flImpara(x.away_team);
   const s=x.match_status||{},g=x.scores||{},st=String(s.stage||''),fine=s.is_finished||/^(finished|after|awarded)/i.test(st);
-  const side=(t,w)=>({id:'',name:t?.name||'?',full:'',logo:flLogo(t?.small_image_path),abbr:t?.short_name||'',color:'',score:flPunti(g,w,s.is_finished_after_penalties),pens:g[w+'_penalties']??undefined,win:false,events:[]});
+  const side=(t,w)=>({id:'',name:t?.name||'?',full:'',logo:flLogo(t?.small_image_path),abbr:t?.short_name||'',color:'',score:flPunti(g,w,s.is_finished_after_penalties),pens:g[w+'_penalties']??undefined,win:false,rossi:+t?.red_cards||0,events:[]});
   const code=s.is_postponed?'STATUS_POSTPONED':s.is_cancelled?'STATUS_CANCELED':/abandon/i.test(st)?'STATUS_ABANDONED':/interrupt|suspend/i.test(st)?'STATUS_SUSPENDED':s.is_finished_after_penalties?'STATUS_FINAL_PEN':s.is_finished_after_extra_time?'STATUS_FINAL_AET':fine?'STATUS_FULL_TIME':/half.?time/i.test(st)?'STATUS_HALFTIME':/penalt/i.test(st)?'STATUS_SHOOTOUT':/extra/i.test(st)?'STATUS_EXTRA_TIME':s.is_in_progress?'STATUS_IN_PROGRESS':'STATUS_SCHEDULED';
   const state=fine||/POSTPONED|CANCEL|ABANDON/.test(code)?'post':s.is_in_progress?'in':'pre',t=String(s.live_time??'').match(/^(\d+)(?:\+(\d+))?/);
   return flNome({id:'fs-'+x.match_id,comp:'fs.'+torneo.id,lega:torneo.nome,terra:PAESI[paese]||paese||'Altre competizioni',date:new Date(x.timestamp*1000),state,code,clock:t?t[1]+"'"+(t[2]?`+${t[2]}'`:''):'',per:s.period_number||0,home:side(x.home_team,'home'),away:side(x.away_team,'away')});
@@ -2256,7 +2284,7 @@ const flLegheDi=q=>fl.key?flCat.l.filter(([t,n])=>flDentro(q,n+' '+flIt(n)+' '+t
 const flSquadreDi=(q,espn)=>fl.key?flCat.t.filter(([,n])=>flDentro(q,n)&&!espn.some(e=>flSimile(n,{name:e.name})>.8)).slice(0,10).map(([t,n])=>({...flSq(t,n),dove:t+' · partite da FlashScore'})):[];
 function matchHTML(m){
   const g=goals.get(m.id),fresh=g?.until>Date.now();
-  const row=(t,w)=>`<div class="team${t.win?' win':''}${fresh&&g[w]?' scorer':''}">${crest(t)}<span>${esc(t.name)}</span>${fresh&&g[w]?'<b class="gol">GOAL</b>':''}</div>
+  const row=(t,w)=>`<div class="team${t.win?' win':''}${fresh&&g[w]?' scorer':''}">${crest(t)}<span>${esc(t.name)}</span>${dieciHTML(m,w)}${fresh&&g[w]?'<b class="gol">GOAL</b>':''}</div>
     <div class="score${fresh&&g[w]?' scorer':''}">${fresh&&g[w]?BALL:''}${played(m)?t.score+(t.pens!=null?` <span class="pens">(${esc(t.pens)})</span>`:''):''}</div>`;
   return`<article class="match${m.state==='in'?' live':''}${fresh?' rete':''}${m.id===open?' sel':''}" data-id="${esc(m.id)}" role="button" tabindex="0" aria-haspopup="dialog"><div class="when${/^\d/.test(when(m))?' big':''}">${esc(when(m)).replace(/\+.*/,'<small>$&</small>')}</div>${row(m.home,'home')}${row(m.away,'away')}</article>`;
 }
@@ -2388,6 +2416,7 @@ function compare(ms){
   const out=[];
   for(const m of ms){
     const old=scores.get(m.id),h=m.home.score,a=m.away.score,visto=old&&Date.now()-old[3]<60000;
+    out.push(...nuoviRossi(m,visto));
     if(old&&!visto&&!(h>old[0]&&appena(m,'home')||a>old[1]&&appena(m,'away'))){if(h!==old[0]||a!==old[1])goals.delete(m.id);scores.set(m.id,[h,a,m.state==='in',Date.now()]);continue}
     if(old&&(m.state==='in'||old[2])&&(h>old[0]||a>old[1])){goals.set(m.id,{until:Date.now()+GOAL_MS,home:h>old[0],away:a>old[1]});out.push(`Gol! ${m.home.name} ${h} - ${a} ${m.away.name}`)}
     else if(old&&(h<old[0]||a<old[1])){goals.delete(m.id);out.push(`Gol annullato: ${m.home.name} ${h} - ${a} ${m.away.name}`)}
@@ -2487,7 +2516,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
-const VERS=1798542322;
+const VERS=1798552881;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.

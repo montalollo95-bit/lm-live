@@ -255,5 +255,13 @@ r("teams,series,stats,flow,segno}","teams,series,stats,flow,tiri,segno}");
 r("    return`<li><b${x>y?' class=\"piu\"':''}>${f(x)}</b><span>${n}</span>","    const mp=k==='totalShots'&&mTiri(m).length>0,su=mp&&tiriDi===m.id;\n    return`<li${mp?' class=\"apriTiri\"':''}><b${x>y?' class=\"piu\"':''}>${f(x)}</b><span>${mp?`<button aria-expanded=\"${su}\">${n}</button>`:n}</span>");
 r("<s style=\"width:${t?x/t*100:50}%\"></s></i></li>`});","<s style=\"width:${t?x/t*100:50}%\"></s></i></li>${su?tiriHTML(m):''}`});");
 r("$('card').onclick=e=>{\n","$('card').onkeydown=e=>{const g=(e.key==='Enter'||e.key===' ')&&e.target.closest('[data-tiro]');if(g){e.preventDefault();toccaTiro({id:open},g.dataset.tiro)}};\n$('card').onclick=e=>{\n  const g=e.target.closest('[data-tiro]');if(g)return toccaTiro({id:open},g.dataset.tiro);if(e.target.closest('.apriTiri')){tiriDi=tiriDi===open?null:open;tiroSu=null;return showCard(open)}\n");
+// Squadre con uomini in meno (dieci.js).
+r("function cardHTML(m){\n",fs.readFileSync(D+'dieci.js','utf8')+"function cardHTML(m){\n");
+r("${fresh&&g[w]?'<b class=\"gol\">GOAL</b>':''}</div>","${dieciHTML(m,w)}${fresh&&g[w]?'<b class=\"gol\">GOAL</b>':''}</div>");
+r("const side=t=>`<div class=\"side\">","const side=(t,w)=>`<div class=\"side\">");
+r("${isFl(m.id)?'':starTeam(t)}</span></div>`;\n  const pens","${isFl(m.id)?'':starTeam(t)}</span>${dieciRiga(m,w)}</div>`;\n  const pens");
+r("<div class=\"duel\">${side(m.home)}","<div class=\"duel\">${side(m.home,'home')}");
+r("</div>${side(m.away)}</div></div>${tabsHTML","</div>${side(m.away,'away')}</div></div>${tabsHTML");
+r("visto=old&&Date.now()-old[3]<60000;","visto=old&&Date.now()-old[3]<60000;\n    out.push(...nuoviRossi(m,visto));");
 fs.writeFileSync('index.html',s);
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');
