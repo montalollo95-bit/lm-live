@@ -771,6 +771,15 @@ main .bet:focus-visible{outline-color:var(--blue);outline-offset:-3px}
 .qualeSuono{display:flex;gap:6px;margin-top:6px}.avvisi .qualeSuono button{flex:1;justify-content:center;min-height:38px;padding:6px;font-size:13.5px;font-weight:700}.avvisi .qualeSuono [aria-pressed=true]{background:var(--blue);color:#fff}
 #card .spinta{margin:8px 8px 10px}
 #card .tab .gol{margin:0;font-size:inherit;font-weight:inherit;font-stretch:inherit;font-style:normal;letter-spacing:0;line-height:inherit;animation:none}
+/* Come arrivano le squadre */
+#card .arrivano{margin:8px 8px 10px;padding:10px;border-radius:14px;background:var(--tile);color:var(--ink)}#card .arrivano h4{margin:0 0 8px;color:var(--ink);font-size:14px;font-weight:750;text-align:center}
+#card .arrivano .fila{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:center;margin:0 0 10px;font-size:14px}#card .arrivano .crest,#card .arrivano .crest img{width:24px;height:24px;margin:0}
+#card .arrivano .chi{font-weight:750;line-height:1.1;overflow-wrap:break-word}.arrivano .cinque{display:flex;gap:5px}.arrivano .cinque small{color:var(--soft);font-size:12.5px}
+.arrivano .cinque span{width:42px;padding:5px 0 4px;border-radius:9px;color:#fff;font-size:11px;line-height:1.05;text-align:center}.arrivano .cinque b{display:block;font-size:15px}
+.arrivano .V{background:#12804a}.arrivano .N{background:#6272a8}.arrivano .P{background:#d8193c}
+#card .arrivano p{margin:0;color:var(--soft);font-size:12.5px;text-align:center}
+@media(max-width:380px){.arrivano .cinque{gap:3px}.arrivano .cinque span{width:35px}#card .arrivano .fila{gap:6px}#card .arrivano .chi{font-size:13px}}
+#card .arrivano+.none{display:none}
 </style>
 </head>
 <body>
@@ -1252,13 +1261,33 @@ function spintaHTML(m){
   const casa=d.flat().filter(v=>v>0).length/d.flat().length;
   return`<section class="spinta"><h4>Chi spinge di più</h4><div class="gr"><div class="squa">${crest(m.home)}${crest(m.away)}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${m.home.name} ha spinto di più nel ${Math.round(casa*100)}% dei minuti, ${m.away.name} nel ${Math.round(100-casa*100)}%`)}">${off.map((x,p)=>`<rect class="home chiaro" x="${f(x)}" y="18" width="${f(lung[p]*u)}" height="${A}"></rect><rect class="away chiaro" x="${f(x)}" y="${Y}" width="${f(lung[p]*u)}" height="${A}"></rect>`).join('')}${d.map((q,p)=>q.length?`<path class="home" d="${area(q,off[p],1)}"></path><path class="away" d="${area(q,off[p],-1)}"></path>`:'').join('')}${viva?`<path class="ora" d="M${f(off[ult]+d[ult].length*u)} 16V${H-16}"></path>`:''}${segni}</svg></div></section>`;
 }
+// ---- "Come arrivano": le ultime 5 partite delle due squadre, solo prima dell'inizio. Usa gli stessi dati della scheda Ultime ----
+// La più recente è a sinistra, come in Ultime (richiesta dell'utente); il risultato è scritto dalla parte della squadra (prima i suoi gol).
+function arSerie(t,gs){
+  const e=gs.map(g=>result(g,t.id)),fila=ok=>{const i=e.findIndex(x=>!ok(x));return i<0?e.length:i},v=fila(x=>x==='V'),p=fila(x=>x==='P'),imb=fila(x=>x!=='P'),mai=fila(x=>x!=='V');
+  const n=k=>(k===e.length?'almeno ':'')+k;
+  return v>2?[v+1,`${t.name} ha vinto le ultime ${v}`]:p>2?[p+1,`${t.name} ha perso le ultime ${p}`]:imb>3?[imb,`${t.name} non perde da ${n(imb)} partite`]:mai>3?[mai,`${t.name} non vince da ${n(mai)} partite`]:null;
+}
+function arrivanoHTML(m){
+  if(m.state!=='pre')return'';
+  let x=m;
+  if(isFl(m.id)){ // FlashScore: nessuna richiesta in più, si mostra solo se Ultime è già stata aperta
+    const v=facts.get('fl|'+m.id)?.val;if(!v)return'';
+    x={...m,home:{...m.home,id:v.home||'casa'},away:{...m.away,id:v.away||'fuori'},vecchie:v.l};
+  }else loadPast(m);
+  const S=['home','away'].map(w=>{const t=x[w];return{t,gs:(x.vecchie?x.vecchie.filter(g=>[g.home.id,g.away.id].includes(t.id)):facts.get(pastKey(x,w))?.val||[]).filter(g=>g.id!==m.id)}});
+  if(!S.some(s=>s.gs.length))return'';
+  const riga=({t,gs})=>`<div class="fila">${crest(t)}<span class="chi">${esc(t.name)}</span><div class="cinque">${gs.length?gs.slice(0,5).map(g=>{const r=result(g,t.id),[a,b]=g.home.id===t.id?[g.home,g.away]:[g.away,g.home];return`<span class="${r}" role="img" aria-label="${esc(`${WORD[r]} ${a.score}-${b.score} con ${b.name}`)}"><b>${r}</b>${a.score}-${b.score}</span>`}).join(''):'<small>Nessuna partita trovata</small>'}</div></div>`;
+  const f=S.map(s=>arSerie(s.t,s.gs)).filter(Boolean).sort((a,b)=>b[0]-a[0])[0];
+  return`<section class="arrivano"><h4>Come arrivano</h4>${S.map(riga).join('')}<p>La più recente è a sinistra${f?'. '+esc(f[1]):''}</p></section>`;
+}
 function cardHTML(m){
   if(isFl(m.id)&&!FLTABS.includes(tab))tab='partita';
   if(isFl(m.id))flNitido(m);
   const side=(t,w)=>`<div class="side"><span class="plate">${crest(t)}</span><span class="nomeSq">${esc(t.name)}${isFl(m.id)?'':starTeam(t)}</span>${dieciRiga(m,w)}</div>`;
   const pens=m.home.pens!=null?`<small>rigori ${esc(m.home.pens)} - ${esc(m.away.pens)}</small>`:'';
   return`<div class="head" style="${tinte(m)}"><button id="shut" aria-label="Chiudi">×</button>${trail.length||m.old?backButton():starGame(m)}<p class="lega">${[...new Set([land(m.comp),NAMES[m.comp]])].map(esc).join(' › ')}<span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',...(m.old?{year:'numeric'}:{})}))}, ${hm(m.date)}</span></p><div class="duel">${side(m.home,'home')}<div class="mid">${played(m)?`${m.home.score} - ${m.away.score}${pens}<small${m.state==='in'?` class="on${/^\d/.test(when(m))?' minuto':''}"`:''}>${esc(when(m))}</small>`:esc(when(m))}</div>${side(m.away,'away')}</div></div>${tabsHTML(isFl(m.id))}
-    ${isFl(m.id)&&tab!=='partita'?flScheda(m):tab==='forma'?lineupHTML(m):tab==='stat'?statsHTML(m):tab==='ultime'?lastHTML(m):tab==='testa'?h2hHTML(m):tab==='classifica'?tableHTML(m):spintaHTML(m)+((isFl(m.id)?flCrono(m):cronoHTML(m))||`<p class="none">${noEvents(m)}</p>`)+clHTML(m)}`;
+    ${isFl(m.id)&&tab!=='partita'?flScheda(m):tab==='forma'?lineupHTML(m):tab==='stat'?statsHTML(m):tab==='ultime'?lastHTML(m):tab==='testa'?h2hHTML(m):tab==='classifica'?tableHTML(m):arrivanoHTML(m)+spintaHTML(m)+((isFl(m.id)?flCrono(m):cronoHTML(m))||`<p class="none">${noEvents(m)}</p>`)+clHTML(m)}`;
 }
 // Formazioni: si chiedono solo quando si apre una partita, e ogni minuto se è in corso.
 const lineups=new Map(); // id partita -> {at, state, teams} (teams: null se la richiesta non è riuscita)
@@ -2793,7 +2822,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
-const VERS=1798557191;
+const VERS=1798557587;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.

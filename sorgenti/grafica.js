@@ -291,5 +291,8 @@ r("if(view==='sel')keepSnaps();","if(view==='sel'){keepSnaps();festa()}");
 r("function matchHTML(m){",fs.readFileSync(D+'suono.js','utf8')+"function matchHTML(m){");
 r("</button></div>${avHTML()}\n","</button></div>${suHTML()}${avHTML()}\n");
 r("out.push(`Gol! ${m.home.name}","suonaGol(m);out.push(`Gol! ${m.home.name}");
+// Forma delle due squadre prima dell'inizio (arrivano.js).
+r("function cardHTML(m){\n",fs.readFileSync(D+'arrivano.js','utf8')+"function cardHTML(m){\n");
+r(":spintaHTML(m)+((isFl(m.id)",":arrivanoHTML(m)+spintaHTML(m)+((isFl(m.id)");
 fs.writeFileSync('index.html',s);
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');
