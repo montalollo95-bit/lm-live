@@ -1,9 +1,10 @@
 name: Notizie
-# GitHub salta molti avvii programmati: si prova ogni 7 minuti e si raccoglie solo se le notizie hanno più di 25 minuti.
-# Così, circa ogni mezz'ora, raccoglie titoli e testi di TuttoMercatoWeb e li salva nel ramo "notizie" (un solo salvataggio, sempre sostituito).
+# GitHub salta quasi tutti gli avvii programmati: finita una raccolta, il lavoro "prossima" aspetta 25 minuti e avvia quella dopo.
+# L'orario resta solo per ripartire se la catena si ferma; il gruppo "notizie" impedisce due catene insieme. Per fermare tutto: Actions > Notizie > Disable workflow.
+# Circa ogni mezz'ora raccoglie titoli e testi di TuttoMercatoWeb e li salva nel ramo "notizie" (un solo salvataggio, sempre sostituito).
 on:
   schedule:
-    - cron: '3-59/7 * * * *'
+    - cron: '11,41 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -27,3 +28,15 @@ jobs:
           git add notizie.json a
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'Notizie'
           git push --force origin notizie
+  prossima:
+    needs: raccogli
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      actions: write
+    steps:
+      - run: sleep 1500
+      - run: gh workflow run notizie.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
