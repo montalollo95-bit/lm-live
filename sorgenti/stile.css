@@ -681,8 +681,8 @@ main .bet:focus-visible{outline-color:var(--blue);outline-offset:-3px}
 @media(prefers-reduced-motion:no-preference){.palla{transition:transform .3s ease-in-out}}
 #campoLive{margin:12px}#card .stat .rigaMappa{display:block}#card .stat .apriTiri{cursor:pointer}
 #card .apriTiri button{padding:3px 11px;border:0;border-radius:9px;background:#e3eaff;color:#1238d6;font:inherit;font-weight:750;cursor:pointer}.apriTiri button::after{content:"";display:inline-block;width:6px;height:6px;margin:0 0 3px 8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}.apriTiri button[aria-expanded=true]::after{margin-bottom:-1px;transform:rotate(225deg)}
-/* Uomini in meno: cartellino rosso con il numero di giocatori rimasti */
-.dieci{flex:none;display:inline-grid;place-items:center;width:15px;height:19px;border-radius:3px;background:var(--live);color:#fff;font-size:10.5px;font-weight:850;font-stretch:78%;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+/* Uomini in meno: cartellino rosso con il numero degli espulsi */
+.dieci{flex:none;display:inline-grid;place-items:center;width:15px;height:19px;border-radius:3px;background:var(--live);color:#fff;font-size:12px;font-weight:850;line-height:1;font-variant-numeric:tabular-nums}
 .match.rete .dieci{display:none}
 #card .inDieci{padding:3px 9px;border-radius:7px;background:var(--live);color:#fff;font-size:12px;font-weight:750;line-height:1.2;white-space:nowrap}
 /* Interruttore degli avvisi gol */
