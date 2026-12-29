@@ -327,5 +327,9 @@ r("?' big':sigla(m)?' sigla':''}\">${sigla(m)||","&&!daGiocare(m)?' big':sigla(m
 r("</span>`:''):''}</div>`;\n  return`<article","</span>`:''):daGiocare(m)&&w==='home'?esc(when(m)):''}</div>`;\n  return`<article");
 // Selezionate appena aperte: il minuto vero arriva subito dall'ingresso rapido, senza aspettare il tabellone.
 r("lastOk=null;loadedDay=k;render()}","lastOk=null;loadedDay=k;render();if(view==='sel')corri()}");
-fs.writeFileSync('index.html',s);
+// Schermata di avvio (iPhone, app aperta dall'icona): vedi avvio.js.
+r('<link rel="apple-touch-icon" href="stemmi/icona180.png">','<link rel="apple-touch-icon" href="stemmi/icona180.png">'+[[440,956],[402,874],[430,932],[393,852],[390,844],[420,912]].map(([w,h])=>`\n<link rel="apple-touch-startup-image" href="avvio/${w*3}x${h*3}.png" media="(device-width:${w}px) and (device-height:${h}px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">`).join(''));
+r("lastOk=new Date();\n  render();","lastOk=new Date();\n  render();window.avvioPronto?.();");
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');
+r("<body>\n","<body>\n"+fs.readFileSync(D+'avvio.js','utf8').replace('__IMG__',fs.readFileSync('avvio/stadio.webp').toString('base64')).replace('__LOGO__',fs.readFileSync('avvio/marchio.webp').toString('base64')));
+fs.writeFileSync('index.html',s);
