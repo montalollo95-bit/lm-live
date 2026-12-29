@@ -266,5 +266,9 @@ r("visto=old&&Date.now()-old[3]<60000;","visto=old&&Date.now()-old[3]<60000;\n  
 // Avvisi gol (avvisi.js): interruttore nella rotella dei Preferiti.
 r("function matchHTML(m){",fs.readFileSync(D+'avvisi.js','utf8')+"function matchHTML(m){");
 r("aria-label=\"Chiudi\">×</button></div>\n    <input type=\"search\"","aria-label=\"Chiudi\">×</button></div>${avHTML()}\n    <input type=\"search\"");
+// Colori delle squadre nella partita aperta (tinte.js).
+r("function cardHTML(m){\n",fs.readFileSync(D+'tinte.js','utf8')+"function cardHTML(m){\n");
+r("color:m.color,","color:m.color,alt:m.alternateColor,");
+r("<div class=\"head\"><button id=\"shut\"","<div class=\"head\" style=\"${tinte(m)}\"><button id=\"shut\"");
 fs.writeFileSync('index.html',s);
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');
