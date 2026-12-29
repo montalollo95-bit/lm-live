@@ -1,6 +1,6 @@
 <script>
 // La stessa immagine che l'iPhone mostra all'apertura resta ferma dentro l'app finché le partite sono pronte, poi il logo si dissolve e lo stadio lascia spazio all'app: niente nero, niente sfarfallii.
-if(navigator.standalone&&screen.width<=500&&innerHeight>innerWidth&&performance.getEntriesByType('navigation')[0]?.type!=='reload'){
+if(navigator.standalone&&screen.width<=500&&innerHeight>innerWidth&&!(()=>{try{return sessionStorage.getItem('ripresa')}catch{}})()){
   document.write('<div id="avvio" aria-hidden="true"><div><img alt="" decoding="sync" src="data:image/webp;base64,__IMG__"><img alt="" decoding="sync" src="data:image/webp;base64,__LOGO__"></div></div>');
   const a=document.getElementById('avvio');a.firstChild.style.height=screen.height+'px';
   const via=()=>{if(!a.isConnected||a.className)return;a.className='via';setTimeout(()=>a.remove(),1300)};

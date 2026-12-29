@@ -1,4 +1,4 @@
-// L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
+// L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende solo quando l'app va in secondo piano, mai davanti agli occhi (chiesto dall'utente).
 const VERS=__VERS__;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
@@ -9,17 +9,16 @@ const VERS=__VERS__;
     if(p){if(/^\d{4}-\d\d-\d\d$/.test(p.d)&&p.d!==today())day=p.d;only=!!p.o;let n=0;const i=setInterval(()=>{if(++n>40||tocco>avvio)return clearInterval(i);if(document.querySelector('.match')&&document.documentElement.scrollHeight>=p.y+innerHeight){scrollTo(0,p.y);clearInterval(i)}},150)}
   }catch{}
   if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-  const libera=()=>!document.hidden&&Date.now()>foto&&$('menu').hidden&&!document.querySelector('dialog[open],:popover-open')&&!document.activeElement?.matches('input,textarea,select');
+  const libera=()=>document.hidden&&Date.now()>foto&&$('menu').hidden&&!document.querySelector('dialog[open],:popover-open')&&!document.activeElement?.matches('input,textarea,select');
   const prendi=()=>{if(nuova<=VERS||!libera())return;try{const[v,q]=(sessionStorage.getItem('presa')||'0 0').split(' ');if(+v>=nuova&&Date.now()-(+q||0)<120000)return;sessionStorage.setItem('presa',nuova+' '+Date.now())}catch{return}ricarica()}; // se è tornata la pagina vecchia riprova, ma non più di una volta ogni 2 minuti
   const cerca=async subito=>{
     if(document.hidden||location.protocol==='file:')return;
     if(Date.now()-visto>30000||subito&&Date.now()-visto>5000){visto=Date.now();try{const r=await fetch(location.pathname,{cache:'no-cache'});if(r.ok)nuova=Math.max(nuova,+(await r.text()).match(/const VERS=(\d+)/)?.[1]||0)}catch{}}
-    if(subito||Date.now()-tocco>20000)prendi();
   };
   document.querySelector('footer').insertAdjacentHTML('beforeend',`<div class="vers">Versione ${new Date(VERS*1000).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}<button id="aggiorna">Aggiorna</button></div>`);
   $('aggiorna').onclick=async()=>{$('aggiorna').textContent='Aggiorno…';try{await fetch(location.pathname,{cache:'reload'})}catch{}ricarica()};
   for(const t of['pointerdown','keydown','wheel','touchmove'])addEventListener(t,()=>{tocco=Date.now()},{capture:true,passive:true});
   document.addEventListener('click',e=>{if(e.target.closest?.('[data-carica],input[type=file]'))foto=Date.now()+300000},true);
-  document.addEventListener('visibilitychange',()=>cerca(true));addEventListener('pageshow',e=>{if(e.persisted)cerca(true)});
+  document.addEventListener('visibilitychange',()=>document.hidden?prendi():cerca(true));addEventListener('pageshow',e=>{if(e.persisted)cerca(true)});
   setInterval(()=>cerca(false),60000);
 }

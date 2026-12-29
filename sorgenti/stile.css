@@ -877,10 +877,9 @@ main h2,main h2 *{font-stretch:100%}main h2{font-weight:800}
 .match.live .when.big,.match.live .when.sigla{font-size:14px}
 /* Da giocare: l'ora sta al centro, a cavallo delle due caselle del risultato */
 .match.pre>:nth-child(3){grid-column:span 2;justify-content:center;font-size:16px;font-stretch:100%;font-weight:800}.match.pre>:nth-child(5){display:none}
-/* Schermata di avvio: allineata allo schermo intero, anche se la pagina comincia sotto l'orologio */
-#avvio{position:fixed;z-index:99;inset:0;overflow:hidden;touch-action:none;animation:avvioVia .3s 8s forwards}
-#avvio>div{position:absolute;inset:auto 0 0;background:#0b1b3d}#avvio img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;will-change:opacity,transform}
-/* Passaggio morbido: prima il logo, poi lo stadio */
-#avvio.via{pointer-events:none}#avvio.via>div{animation:avvioSfuma .85s .35s cubic-bezier(.45,0,.55,1) both}#avvio.via img+img{animation:avvioLogo .6s cubic-bezier(.4,0,.6,1) both}
-@keyframes avvioLogo{to{opacity:0;transform:scale(1.06)}}@keyframes avvioSfuma{to{opacity:0}}@keyframes avvioVia{to{visibility:hidden}}
-@media(prefers-reduced-motion:reduce){#avvio.via img+img{animation-name:avvioSfuma}}
+/* Rinviata e Annullata al centro, al posto del risultato */
+.match.pre.parola>:nth-child(3){font-size:13px;font-stretch:88%;letter-spacing:0;white-space:nowrap}
+/* Numeri del risultato più vicini tra loro (chiesto dall'utente) */
+.match .score:not(:empty),.match.rete .score:not(:empty),.match.rete .score.scorer{min-width:18px;margin:0;padding:0 3px}
+/* il cartellino resta alla stessa distanza dal numero */
+.match:not(.rete) .team>.dieci{margin-right:3px}.match:not(.rete)>:nth-child(4)>.dieci{margin-right:auto;margin-left:3px}

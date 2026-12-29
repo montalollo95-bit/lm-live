@@ -165,7 +165,7 @@ r("const MAIN=['ita.1','ita.2','ita.coppa_italia','uefa.champions','uefa.europa'
 {const a='function matchHTML(m){';s=s.replace(a,()=>fs.readFileSync(D+'calendario.js','utf8')+a)}
 r("$('pick').value=k;","if($('pick').value!==k){$('pick').value=k;$('pick').innerHTML=CAL+'<span>'+esc(short(k))+'</span>';$('pick').setAttribute('aria-label','Scegli una data: '+short(k))}");
 r("$('pick').onchange=e=>e.target.value&&go(e.target.value);","$('pick').onclick=()=>openCal($('pick'),current(),go);");
-r('<meta name="robots" content="noindex">','<meta name="robots" content="noindex">\n<link rel="manifest" href="manifest.json">\n<link rel="icon" type="image/png" href="stemmi/icona192.png">\n<link rel="apple-touch-icon" href="stemmi/icona180.png">\n<meta name="apple-mobile-web-app-title" content="LM LIVE">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="theme-color" content="#0b1b3d">');
+r('<meta name="robots" content="noindex">','<meta name="robots" content="noindex">\n<link rel="manifest" href="manifest.json">\n<link rel="icon" type="image/png" href="stemmi/icona192.png">\n<link rel="apple-touch-icon" href="stemmi/icona180.png">\n<meta name="apple-mobile-web-app-title" content="LM LIVE">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">');
 {const i=s.indexOf('const logo=s=>'),j=s.indexOf('\n',i);if(i<0)throw Error('logo');s=s.slice(0,i)+fs.readFileSync(D+'loghi-scuri.js','utf8').trim()+s.slice(j)}
 r("if(p){NOLOGO.add(e.target.getAttribute('src'));p.remove()}","if(p){const u=e.target.getAttribute('src'),d=u.match(/500-dark\\/(\\d+)/);if(d){NODARK.add(d[1]);p.classList.add('filo');e.target.src=u.replace('500-dark','500')}else{NOLOGO.add(u);p.remove()}}");
 r("<span>${esc(t.name)}</span></div>\n    <div class=\"score","<span>${esc(t.name)}</span>${fresh&&g[w]?'<b class=\"gol\">GOAL</b>':''}</div>\n    <div class=\"score");
@@ -320,10 +320,10 @@ r("' minuto':''}\"`:''}>${esc(when(m))}</small>`","' minuto':''}\"`:''} aria-lab
 r("<button id=\"only\" aria-pressed=\"false\">Solo in corso</button>","<button id=\"only\" aria-pressed=\"false\" aria-label=\"Solo partite in corso\">LIVE</button>");
 r("rest=only?[]:all.filter(m=>m.state!=='in')","rest=only?[]:all");
 r("ora=fav?now.filter(m=>!mia(m)):now;","ora=!only?[]:fav?now.filter(m=>!mia(m)):now;");
-// Da giocare: trattino a sinistra e ora al centro, al posto del risultato (chiesto dall'utente).
-r("function matchHTML(m){","const daGiocare=m=>m.state==='pre'&&/^\\d/.test(when(m));\nfunction matchHTML(m){");
-r("`<article class=\"match${m.state==='in'?' live':''}","`<article class=\"match${m.state==='in'?' live':daGiocare(m)?' pre':''}");
-r("?' big':sigla(m)?' sigla':''}\">${sigla(m)||","&&!daGiocare(m)?' big':sigla(m)||daGiocare(m)?' sigla':''}\">${daGiocare(m)?'<span aria-label=\"Da giocare\">-</span>':sigla(m)||");
+// Senza risultato: trattino a sinistra e al centro l'ora, oppure Rinviata o Annullata (chiesto dall'utente).
+r("function matchHTML(m){","const daGiocare=m=>!played(m);\nfunction matchHTML(m){");
+r("`<article class=\"match${m.state==='in'?' live':''}","`<article class=\"match${m.state==='in'?' live':daGiocare(m)?/^\\d/.test(when(m))?' pre':' pre parola':''}");
+r("?' big':sigla(m)?' sigla':''}\">${sigla(m)||","&&!daGiocare(m)?' big':sigla(m)||daGiocare(m)?' sigla':''}\">${daGiocare(m)?'<span aria-hidden=\"true\">-</span>':sigla(m)||");
 r("</span>`:''):''}</div>`;\n  return`<article","</span>`:''):daGiocare(m)&&w==='home'?esc(when(m)):''}</div>`;\n  return`<article");
 // Selezionate appena aperte: il minuto vero arriva subito dall'ingresso rapido, senza aspettare il tabellone.
 r("lastOk=null;loadedDay=k;render()}","lastOk=null;loadedDay=k;render();if(view==='sel')corri()}");
@@ -331,5 +331,9 @@ r("lastOk=null;loadedDay=k;render()}","lastOk=null;loadedDay=k;render();if(view=
 r('<link rel="apple-touch-icon" href="stemmi/icona180.png">','<link rel="apple-touch-icon" href="stemmi/icona180.png">'+[[440,956],[402,874],[430,932],[393,852],[390,844],[420,912]].map(([w,h])=>`\n<link rel="apple-touch-startup-image" href="avvio/${w*3}x${h*3}.png" media="(device-width:${w}px) and (device-height:${h}px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">`).join(''));
 r("lastOk=new Date();\n  render();","lastOk=new Date();\n  render();window.avvioPronto?.();");
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');
-r("<body>\n","<body>\n"+fs.readFileSync(D+'avvio.js','utf8').replace('__IMG__',fs.readFileSync('avvio/stadio.webp').toString('base64')).replace('__LOGO__',fs.readFileSync('avvio/marchio.webp').toString('base64')));
+// Primo disegno il più presto possibile: in testa solo il fondo blu e la schermata di avvio, subito dopo <body> l'immagine, poi tutto lo stile. Senza questo l'iPhone mostra per un attimo la pagina bianca.
+r('<meta charset="utf-8">','<meta charset="utf-8">\n<meta name="color-scheme" content="dark light">\n<meta name="theme-color" content="#0b1b3d">\n<style>'+fs.readFileSync(D+'avvio.css','utf8')+'</style>');
+s=s.replace(/<link rel="stylesheet" href="https:\/\/fonts\.googleapis[^>]*>\n/,'').replace('<link rel="preconnect" href="https://fonts.googleapis.com">','<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>');
+{const i=s.indexOf('<style>\n'),j=s.indexOf('</style>',i)+8,st=s.slice(i,j);if(i<0||/googleapis/.test(s))throw Error('testa');s=s.slice(0,i)+s.slice(j+1);
+r("<body>\n","<body>\n"+fs.readFileSync(D+'avvio.js','utf8').replace('__IMG__',fs.readFileSync('avvio/stadio.webp').toString('base64')).replace('__LOGO__',fs.readFileSync('avvio/marchio.webp').toString('base64'))+st.replace('<style>\n',()=>'<style>\n'+fs.readFileSync(D+'caratteri.css','utf8'))+'\n')}
 fs.writeFileSync('index.html',s);
