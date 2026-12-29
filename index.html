@@ -877,6 +877,14 @@ html::before{content:"";position:fixed;z-index:7;inset:0 0 auto;height:env(safe-
 main h2,main h2 *{font-stretch:100%}main h2{font-weight:800}
 /* HT e FT nel riquadro delle righe */
 .when.sigla{font-size:15px;font-weight:800;font-stretch:100%}.match.live .when.sigla{font-size:17px;font-weight:900}.when.sigla span{display:grid;justify-items:center;gap:1px}.when.sigla small{font-size:10px;font-weight:700;font-stretch:80%;line-height:1}
+.when.sigla .dts{font-size:12.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+/* Partita finita: FT e D.T.S. scritti in bianco, senza riquadro (chiesto dall'utente) */
+#card .mid small:not(.on){background:none;box-shadow:none;color:#fff;font-size:17px;font-weight:900;padding-block:1px;text-shadow:0 1px 4px #0006}
+/* In corso: minuto e HT rossi senza riquadro; l'alone scuro li tiene leggibili anche con squadre rosse (chiesto dall'utente) */
+#card .mid small.on{background:none;box-shadow:none;padding-block:1px;color:#ff4d66;font-size:18px;font-weight:900;text-shadow:0 0 2px #14030c,0 0 5px #14030c,0 0 9px #14030c,0 0 14px #14030c}
+#card .mid small.minuto{animation:minutoRosso 1.5s ease-in-out infinite}@keyframes minutoRosso{0%,55%,100%{opacity:1}78%{opacity:.6}}
+/* Testata: fascia scura più larga al centro, i colori delle squadre stanno ai lati (chiesto dall'utente) */
+.fondo #fa .s2{stop-color:color-mix(in srgb,var(--a) 4%,#081126)}.fondo #fb .s2{stop-color:color-mix(in srgb,var(--b) 4%,#081126)}
 </style>
 </head>
 <body>
@@ -1044,7 +1052,8 @@ async function fetchLeague(slug,k){
   });
 }
 
-const sigla=m=>{const w=when(m);return/^Finita/.test(w)?`<span aria-label="${w}">FT${/rigori/.test(w)?'<small>rigori</small>':/d\.t\.s/.test(w)?'<small>d.t.s.</small>':''}</span>`:w==='Intervallo'?`<span aria-label="${w}">HT</span>`:''};
+const corta=m=>when(m).replace('Finita d.t.s.','D.T.S.').replace(/^Finita(?: ai)?/,'FT').replace(/^Intervallo$/,'HT');
+const sigla=m=>{const w=when(m);return/^Finita/.test(w)?`<span aria-label="${w}">${/d\.t\.s/.test(w)?'<b class="dts">D.T.S.</b>':'FT'+(/rigori/.test(w)?'<small>rigori</small>':'')}</span>`:w==='Intervallo'?`<span aria-label="${w}">HT</span>`:''};
 function when(m){
   const c=m.code;
   if(/POSTPONED/.test(c))return'Rinviata';
@@ -1120,7 +1129,7 @@ function cronoHTML(m){
   f.sort((a,b)=>a.per-b.per||(a.kind==='fine')-(b.kind==='fine')||conta(a.min)-conta(b.min)||a.i-b.i);
   const r={home:0,away:0};for(const e of f){if(e.kind==='goal')r[e.w]++;e.ris=r.home+' - '+r.away}
   const ok=r.home===m.home.score&&r.away===m.away.score,oltre=f.some(e=>e.per>2)||/AET|EXTRA|PEN|SHOOT/.test(m.code); // se manca qualche gol, niente punteggi parziali
-  const NOMI={halftime:'Intervallo','end-regular-time':oltre?"Fine 90'":'Finita','halftime-extra-time':'Intervallo supplementari','end-extra-time':'Fine supplementari'};
+  const NOMI={halftime:'HT','end-regular-time':oltre?"Fine 90'":'FT','halftime-extra-time':'Intervallo supplementari','end-extra-time':'Fine supplementari'};
   const riga=e=>e.kind==='fine'?`<li class="tempo"><span>${NOMI[e.t]}${ok?` <b>${e.ris}</b>`:''}</span></li>`
     :`<li class="${e.w}"><b class="min">${esc(e.min)}</b><i class="ic">${e.kind==='sub'?CAMBIO:e.kind==='miss'?NOGOL:ICON[e.kind]}</i>${e.kind==='goal'&&ok?`<b class="ris">${e.ris}</b>`:''}<span class="chi"><strong>${esc(e.who)}</strong>${e.di?` <small>${esc(e.di)}</small>`:''}</span></li>`;
   return`<ul class="crono" aria-label="Cronologia">${m.home.pens!=null?`<li class="tempo"><span>Rigori <b>${esc(m.home.pens)} - ${esc(m.away.pens)}</b></span></li>`:''}${f.reverse().map(riga).join('')}</ul>`;
@@ -1311,7 +1320,7 @@ function tinta(t){
 }
 const tinte=m=>`--a:${tinta(m.home)};--b:${tinta(m.away)}`;
 // Fondo della testata: campo scuro diviso in diagonale, angoli accesi con un filo di luce, stadio sopra (stadio-testata.webp, disegnato da noi).
-const fondoTestata=()=>`<svg class="fondo" viewBox="0 0 1600 640" preserveAspectRatio="none" aria-hidden="true"><defs>${[['a',0,1],['b',1,0]].map(([k,x,y])=>`<linearGradient id="f${k}" x1="${x}" x2="${y}" y1="0" y2="0"><stop offset="0" class="s1"></stop><stop offset="1" class="s2"></stop></linearGradient><linearGradient id="l${k}" x1="${x}" x2="${y}" y1="1" y2="0"><stop offset="0" stop-opacity="0"></stop><stop offset=".5"></stop><stop offset="1" stop-opacity="0"></stop></linearGradient>`).join('')}</defs><g class="ca"><path fill="url(#fa)" d="M0 0H925L690 640H0Z"></path><path class="ang" d="M0 0H300L0 460Z"></path><path class="filo" stroke="url(#la)" d="M299 0L0 459"></path></g><g class="cb"><path fill="url(#fb)" d="M925 0H1600V640H690Z"></path><path class="ang" d="M1600 300V640H1385Z"></path><path class="filo" stroke="url(#lb)" d="M1600 301L1386 640"></path></g></svg>`;
+const fondoTestata=()=>`<svg class="fondo" viewBox="0 0 1600 640" preserveAspectRatio="none" aria-hidden="true"><defs>${[['a',0,1],['b',1,0]].map(([k,x,y])=>`<linearGradient id="f${k}" x1="${x}" x2="${y}" y1="0" y2="0"><stop offset="0" class="s1"></stop><stop offset=".56" class="s2"></stop></linearGradient><linearGradient id="l${k}" x1="${x}" x2="${y}" y1="1" y2="0"><stop offset="0" stop-opacity="0"></stop><stop offset=".5"></stop><stop offset="1" stop-opacity="0"></stop></linearGradient>`).join('')}</defs><g class="ca"><path fill="url(#fa)" d="M0 0H925L690 640H0Z"></path><path class="ang" d="M0 0H300L0 460Z"></path><path class="filo" stroke="url(#la)" d="M299 0L0 459"></path></g><g class="cb"><path fill="url(#fb)" d="M925 0H1600V640H690Z"></path><path class="ang" d="M1600 300V640H1385Z"></path><path class="filo" stroke="url(#lb)" d="M1600 301L1386 640"></path></g></svg>`;
 // ---- "Chi spinge di più": spinta minuto per minuto, calcolata dalle azioni ESPN (quanto arrivano vicino alla porta, più i tiri) ----
 // Le azioni arrivano a pagine: quelle piene non cambiano più, in diretta si richiede solo l'ultima. Serie B, C e minori non le hanno: niente riquadro.
 const SPPAG=300,SPBASE=[45,45,15,15],SPDA=[0,45,90,105],spinte=new Map();
@@ -1457,7 +1466,7 @@ function cardHTML(m){
   const side=(t,w)=>`<div class="side"><span class="plate">${crest(t)}${t.id&&!isFl(m.id)?`<button class="tocca" data-squadra="${w}" aria-label="Partite di ${esc(t.name)}"></button>`:''}</span><span class="nomeSq">${esc(t.name)}${isFl(m.id)?'':starTeam(t)}</span>${dieciRiga(m,w)}</div>`;
   const pens=m.home.pens!=null?`<small>rigori ${esc(m.home.pens)} - ${esc(m.away.pens)}</small>`:'';
   const gg=goloneHTML(m),tg=gg&&tinta(m[golone.w]);
-  return`<div class="head${gg?' segna':''}" style="${gg?`--a:${tg};--b:${tg}`:tinte(m)}">${fondoTestata()}<button id="shut" aria-label="Chiudi">×</button>${trail.length||m.old?backButton():starGame(m)}<p class="lega">${[...new Set([land(m.comp),NAMES[m.comp]])].map((x,i,l)=>i&&i===l.length-1?`<b>${esc(x)}</b>`:esc(x)).join(' › ')}<span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',...(m.old?{year:'numeric'}:{})}))}, ${hm(m.date)}</span></p><div class="duel">${side(m.home,'home')}<div class="mid">${played(m)?`${m.home.score} - ${m.away.score}${pens}<small${m.state==='in'?` class="on${/^\d/.test(when(m))?' minuto':''}"`:''}>${esc(when(m))}</small>`:esc(when(m))}</div>${side(m.away,'away')}</div>${gg}</div>${tabsHTML(isFl(m.id))}
+  return`<div class="head${gg?' segna':''}" style="${gg?`--a:${tg};--b:${tg}`:tinte(m)}">${fondoTestata()}<button id="shut" aria-label="Chiudi">×</button>${trail.length||m.old?backButton():starGame(m)}<p class="lega">${[...new Set([land(m.comp),NAMES[m.comp]])].map((x,i,l)=>i&&i===l.length-1?`<b>${esc(x)}</b>`:esc(x)).join(' › ')}<span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',...(m.old?{year:'numeric'}:{})}))}, ${hm(m.date)}</span></p><div class="duel">${side(m.home,'home')}<div class="mid">${played(m)?`${m.home.score} - ${m.away.score}${pens}<small${m.state==='in'?` class="on${/^\d/.test(when(m))?' minuto':''}"`:''} aria-label="${esc(when(m))}">${esc(corta(m))}</small>`:esc(when(m))}</div>${side(m.away,'away')}</div>${gg}</div>${tabsHTML(isFl(m.id))}
     ${isFl(m.id)&&tab!=='partita'?flScheda(m):tab==='forma'?lineupHTML(m):tab==='stat'?statsHTML(m):tab==='ultime'?lastHTML(m):tab==='testa'?h2hHTML(m):tab==='classifica'?tableHTML(m):arrivanoHTML(m)+spintaHTML(m)+((isFl(m.id)?flCrono(m):cronoHTML(m))||`<p class="none">${noEvents(m)}</p>`)+clHTML(m)}`;
 }
 // Formazioni: si chiedono solo quando si apre una partita, e ogni minuto se è in corso.
@@ -2995,7 +3004,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
-const VERS=1798573379;
+const VERS=1798575328;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.

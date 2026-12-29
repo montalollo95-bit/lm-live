@@ -31,7 +31,7 @@ function cronoHTML(m){
   f.sort((a,b)=>a.per-b.per||(a.kind==='fine')-(b.kind==='fine')||conta(a.min)-conta(b.min)||a.i-b.i);
   const r={home:0,away:0};for(const e of f){if(e.kind==='goal')r[e.w]++;e.ris=r.home+' - '+r.away}
   const ok=r.home===m.home.score&&r.away===m.away.score,oltre=f.some(e=>e.per>2)||/AET|EXTRA|PEN|SHOOT/.test(m.code); // se manca qualche gol, niente punteggi parziali
-  const NOMI={halftime:'Intervallo','end-regular-time':oltre?"Fine 90'":'Finita','halftime-extra-time':'Intervallo supplementari','end-extra-time':'Fine supplementari'};
+  const NOMI={halftime:'HT','end-regular-time':oltre?"Fine 90'":'FT','halftime-extra-time':'Intervallo supplementari','end-extra-time':'Fine supplementari'};
   const riga=e=>e.kind==='fine'?`<li class="tempo"><span>${NOMI[e.t]}${ok?` <b>${e.ris}</b>`:''}</span></li>`
     :`<li class="${e.w}"><b class="min">${esc(e.min)}</b><i class="ic">${e.kind==='sub'?CAMBIO:e.kind==='miss'?NOGOL:ICON[e.kind]}</i>${e.kind==='goal'&&ok?`<b class="ris">${e.ris}</b>`:''}<span class="chi"><strong>${esc(e.who)}</strong>${e.di?` <small>${esc(e.di)}</small>`:''}</span></li>`;
   return`<ul class="crono" aria-label="Cronologia">${m.home.pens!=null?`<li class="tempo"><span>Rigori <b>${esc(m.home.pens)} - ${esc(m.away.pens)}</b></span></li>`:''}${f.reverse().map(riga).join('')}</ul>`;

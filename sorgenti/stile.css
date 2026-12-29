@@ -860,3 +860,11 @@ html::before{content:"";position:fixed;z-index:7;inset:0 0 auto;height:env(safe-
 main h2,main h2 *{font-stretch:100%}main h2{font-weight:800}
 /* HT e FT nel riquadro delle righe */
 .when.sigla{font-size:15px;font-weight:800;font-stretch:100%}.match.live .when.sigla{font-size:17px;font-weight:900}.when.sigla span{display:grid;justify-items:center;gap:1px}.when.sigla small{font-size:10px;font-weight:700;font-stretch:80%;line-height:1}
+.when.sigla .dts{font-size:12.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+/* Partita finita: FT e D.T.S. scritti in bianco, senza riquadro (chiesto dall'utente) */
+#card .mid small:not(.on){background:none;box-shadow:none;color:#fff;font-size:17px;font-weight:900;padding-block:1px;text-shadow:0 1px 4px #0006}
+/* In corso: minuto e HT rossi senza riquadro; l'alone scuro li tiene leggibili anche con squadre rosse (chiesto dall'utente) */
+#card .mid small.on{background:none;box-shadow:none;padding-block:1px;color:#ff4d66;font-size:18px;font-weight:900;text-shadow:0 0 2px #14030c,0 0 5px #14030c,0 0 9px #14030c,0 0 14px #14030c}
+#card .mid small.minuto{animation:minutoRosso 1.5s ease-in-out infinite}@keyframes minutoRosso{0%,55%,100%{opacity:1}78%{opacity:.6}}
+/* Testata: fascia scura più larga al centro, i colori delle squadre stanno ai lati (chiesto dall'utente) */
+.fondo #fa .s2{stop-color:color-mix(in srgb,var(--a) 4%,#081126)}.fondo #fb .s2{stop-color:color-mix(in srgb,var(--b) 4%,#081126)}
