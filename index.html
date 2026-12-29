@@ -698,8 +698,8 @@ main .bet:focus-visible{outline-color:var(--blue);outline-offset:-3px}
 @media(prefers-reduced-motion:no-preference){.palla{transition:transform .3s ease-in-out}}
 #campoLive{margin:12px}#card .stat .rigaMappa{display:block}#card .stat .apriTiri{cursor:pointer}
 #card .apriTiri button{padding:3px 11px;border:0;border-radius:9px;background:#e3eaff;color:#1238d6;font:inherit;font-weight:750;cursor:pointer}.apriTiri button::after{content:"";display:inline-block;width:6px;height:6px;margin:0 0 3px 8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}.apriTiri button[aria-expanded=true]::after{margin-bottom:-1px;transform:rotate(225deg)}
-/* Uomini in meno: cartellino rosso con il numero di giocatori rimasti */
-.dieci{flex:none;display:inline-grid;place-items:center;width:15px;height:19px;border-radius:3px;background:var(--live);color:#fff;font-size:10.5px;font-weight:850;font-stretch:78%;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+/* Uomini in meno: cartellino rosso con il numero degli espulsi */
+.dieci{flex:none;display:inline-grid;place-items:center;width:15px;height:19px;border-radius:3px;background:var(--live);color:#fff;font-size:12px;font-weight:850;line-height:1;font-variant-numeric:tabular-nums}
 .match.rete .dieci{display:none}
 #card .inDieci{padding:3px 9px;border-radius:7px;background:var(--live);color:#fff;font-size:12px;font-weight:750;line-height:1.2;white-space:nowrap}
 /* Interruttore degli avvisi gol */
@@ -1123,7 +1123,7 @@ setInterval(()=>{
   const resto=cl.l.length-1-cl.k,ora=Date.now();
   if(resto>0&&ora-cl.passo>(cl.l[cl.k].t==='GOL!'?3000:Math.max(300,Math.min(1200,9000/resto)))){cl.k++;cl.passo=ora;const s=$('campoLive');if(s){const t=document.createElement('template');t.innerHTML=clHTML(m);patch(s,t.content.firstChild);s.querySelector('.adesso').className=t.content.querySelector('.adesso').className}}
 },150);
-// ---- Squadra con uomini in meno: cartellino rosso col numero di giocatori rimasti, accanto al nome (come il cartellino di Diretta) ----
+// ---- Squadra con uomini in meno: cartellino rosso col numero degli espulsi (scelto dall'utente), accanto al nome ----
 // Contano solo gli espulsi che erano in campo: panchina e già sostituiti si riconoscono quando le formazioni sono state caricate.
 function espulsi(m,w){
   const t=m[w],ps=lineups.get(m.id)?.teams?.[w]?.ps,visti=new Set();
@@ -1135,7 +1135,7 @@ function espulsi(m,w){
   });
 }
 const inMeno=(m,w)=>played(m)?Math.min(4,Math.max(espulsi(m,w).length,+m[w].rossi||0)):0;
-const dieciHTML=(m,w)=>{const n=inMeno(m,w);return n?`<b class="dieci" role="img" aria-label="${m.state==='in'?'Gioca':'Ha giocato'} in ${11-n}">${11-n}</b>`:''};
+const dieciHTML=(m,w)=>{const n=inMeno(m,w);return n?`<b class="dieci" role="img" aria-label="${n===1?'1 espulso':n+' espulsi'}">${n}</b>`:''};
 const dieciRiga=(m,w)=>{const n=inMeno(m,w),q=n&&espulsi(m,w).at(-1)?.min;return n?`<span class="inDieci">In ${11-n}${q?` dal ${esc(q)}`:''}</span>`:''};
 // Avviso quando arriva un rosso (solo se la partita si stava guardando, come per i gol).
 const rossiVisti=new Map();
@@ -2615,7 +2615,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
-const VERS=1798553161;
+const VERS=1798553449;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.
