@@ -707,12 +707,35 @@ main .bet:focus-visible{outline-color:var(--blue);outline-offset:-3px}
 .avvisi span{flex:1}.avvisi b{display:block;font-size:14px;font-weight:750}.avvisi small{display:block;margin-top:2px;color:var(--soft);font-size:12px;line-height:1.3}
 .avvisi i{flex:none;position:relative;width:44px;height:26px;border-radius:13px;background:#a9b8ea;transition:background .2s}.avvisi i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
 .avvisi [aria-checked=true] i{background:var(--blue)}.avvisi [aria-checked=true] i::after{transform:translateX(18px)}
+/* Aspetto nuovo: colori delle squadre sui lati della riga e nella testata della partita */
+.match:not(.grande){position:relative}.match:not(.grande,.rete)::after{content:"";position:absolute;inset:0 0 0 auto;width:4px;background:var(--b)}
+.match:not(.grande,.rete)>.team:nth-child(2){box-shadow:inset 4px 0 var(--a)}.match>.team:nth-child(4){padding-right:11px!important}.match>.team:nth-child(2){padding-left:11px!important}
+.match.decisa .team:not(.win){opacity:.72}
+.match.live:not(.grande) .score{font-size:18px;font-weight:900}
+#card .head{background:linear-gradient(100deg,color-mix(in srgb,var(--a) 88%,#0b2590),color-mix(in srgb,var(--a) 45%,#0b2590) 34%,#0b2590 50%,color-mix(in srgb,var(--b) 45%,#0b2590) 66%,color-mix(in srgb,var(--b) 88%,#0b2590))}
+#card .head>*{text-shadow:0 1px 6px #050f4d80}
+/* Partita in evidenza */
+.evid{margin-top:10px}.match.grande{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:0 8px;padding:9px 12px 12px;border-radius:18px;color:#fff;text-align:center;background:linear-gradient(100deg,color-mix(in srgb,var(--a) 88%,#0b2590),#0b2590 50%,color-mix(in srgb,var(--b) 88%,#0b2590));box-shadow:0 10px 26px #050f4d73,inset 0 0 0 1px #ffffff33}
+.grande p{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 4px;font-size:12.5px;font-weight:650}.grande p .logo{width:18px;height:18px}
+.grande>div{display:grid;justify-items:center;gap:5px}.match.grande .crest{width:48px;height:48px;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 3px 6px #050f4d80)}.grande strong{font-size:14.5px;font-weight:750;line-height:1.1}
+.grande .centro b{font-size:30px;font-weight:900;font-stretch:112%;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}.grande .centro i{padding:3px 10px;border-radius:8px;background:#ffffff2b;font-size:12.5px;font-style:normal;font-weight:750;white-space:nowrap}
+.grande.viva .centro i{background:var(--live)}.grande .inDieci{padding:2px 8px;border-radius:7px;background:var(--live);font-size:11.5px;font-weight:750}
+/* Icone delle sezioni; sul telefono la barra sta in basso, a portata di pollice */
+#viste button{display:flex;align-items:center;justify-content:center;gap:7px}#viste svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
+@media(max-width:560px){
+  #viste{position:fixed;z-index:8;inset:auto 0 0;margin:0;padding:5px 8px calc(5px + env(safe-area-inset-bottom));gap:2px;border-radius:18px 18px 0 0;background:#0a1f8ff2;box-shadow:0 -8px 24px #050f4d66,inset 0 1px #ffffff2e}
+  #viste button{flex-direction:column;gap:2px;min-height:46px;border-radius:12px;font-size:11.5px;color:#c3d0ff}#viste svg{width:21px;height:21px}
+  body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}#toast{bottom:calc(72px + env(safe-area-inset-bottom))}
+  .marchio{height:66px}.top{padding:8px 0 10px 4px;column-gap:10px}h1{font-size:27px}
+  .grande{animation:none}
+}
+@media(max-width:560px){.evid{padding-inline:8px}.match.grande{border-radius:14px}}
 </style>
 </head>
 <body>
 <header><div class="wrap">
   <div class="top"><img class="marchio" src="stemmi/lmlive.png" width="308" height="400" alt="Diretta Risultati Live"><h1><span>LM <em>LIVE</em></span></h1><p><span id="day"></span><span id="status">Caricamento…</span><span id="clock" aria-hidden="true"></span></p></div>
-  <nav id="viste" aria-label="Sezioni"><button data-v="tutte">Partite</button><button data-v="fav">Preferiti</button><button data-v="sel">Selezionate</button><button data-v="news">Notizie</button></nav>
+  <nav id="viste" aria-label="Sezioni"><button data-v="tutte"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.8"/></svg>Partite</button><button data-v="fav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.500 9.700l5.900-.8Z"/></svg>Preferiti</button><button data-v="sel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2Z"/><path d="M9.500 8h5M9.500 12h5"/></svg>Selezionate</button><button data-v="news"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v13a2 2 0 0 0 3 0V9h-3M4 5v13a2 2 0 0 0 2 2h12M8 9h5M8 13h5"/></svg>Notizie</button></nav>
   <div class="days">
     <button class="arrow" id="prev" aria-label="Giorno precedente">‹</button>
     <div id="strip" role="group" aria-label="Scegli il giorno"></div>
@@ -866,7 +889,7 @@ async function fetchLeague(slug,k){
     const c=e.competitions[0],t=e.status.type;
     const side=w=>{const x=c.competitors.find(t=>t.homeAway===w)||{},m=x.team||{};
       const ev=(c.details||[]).filter(d=>!d.shootout&&String(d.team?.id)===String(m.id));
-      return{id:String(m.id||''),name:m.shortDisplayName||m.displayName||'?',full:m.displayName||'',logo:/^https:\/\/a\.espncdn\.com\//.test(m.logo)?m.logo:SAVED.has(String(m.id))?`stemmi/${m.id}.png`:'',abbr:m.abbreviation||'',color:m.color,score:Number(x.score)||0,pens:x.shootoutScore,win:!!x.winner,
+      return{id:String(m.id||''),name:m.shortDisplayName||m.displayName||'?',full:m.displayName||'',logo:/^https:\/\/a\.espncdn\.com\//.test(m.logo)?m.logo:SAVED.has(String(m.id))?`stemmi/${m.id}.png`:'',abbr:m.abbreviation||'',color:m.color,alt:m.alternateColor,score:Number(x.score)||0,pens:x.shootoutScore,win:!!x.winner,
         events:ev.filter(d=>d.scoringPlay||d.redCard||d.yellowCard).map(d=>({kind:d.scoringPlay?'goal':d.redCard?'red':'yellow',at:d.clock?.value||0,min:d.clock?.displayValue||'',pid:d.ownGoal?null:String(d.athletesInvolved?.[0]?.id||''),who:(d.athletesInvolved?.[0]?.shortName||'Giocatore non indicato')+(d.scoringPlay&&d.ownGoal?' (aut.)':d.scoringPlay&&d.penaltyKick?' (rig.)':'')})).sort((a,b)=>a.at-b.at)}};
     const l=e.uid?.match(/l:(\d+)/)?.[1],comp=slug!=='all'?slug:IDS[l]||'?'+l;
     NAMES[comp]??=c.altGameNote?.split(',')[0]||'Altra competizione';
@@ -1129,7 +1152,7 @@ function cardHTML(m){
   if(isFl(m.id))flNitido(m);
   const side=(t,w)=>`<div class="side"><span class="plate">${crest(t)}</span><span class="nomeSq">${esc(t.name)}${isFl(m.id)?'':starTeam(t)}</span>${dieciRiga(m,w)}</div>`;
   const pens=m.home.pens!=null?`<small>rigori ${esc(m.home.pens)} - ${esc(m.away.pens)}</small>`:'';
-  return`<div class="head"><button id="shut" aria-label="Chiudi">×</button>${trail.length||m.old?backButton():starGame(m)}<p class="lega">${[...new Set([land(m.comp),NAMES[m.comp]])].map(esc).join(' › ')}<span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',...(m.old?{year:'numeric'}:{})}))}, ${hm(m.date)}</span></p><div class="duel">${side(m.home,'home')}<div class="mid">${played(m)?`${m.home.score} - ${m.away.score}${pens}<small${m.state==='in'?` class="on${/^\d/.test(when(m))?' minuto':''}"`:''}>${esc(when(m))}</small>`:esc(when(m))}</div>${side(m.away,'away')}</div></div>${tabsHTML(isFl(m.id))}
+  return`<div class="head" style="${tinte(m)}"><button id="shut" aria-label="Chiudi">×</button>${trail.length||m.old?backButton():starGame(m)}<p class="lega">${[...new Set([land(m.comp),NAMES[m.comp]])].map(esc).join(' › ')}<span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',...(m.old?{year:'numeric'}:{})}))}, ${hm(m.date)}</span></p><div class="duel">${side(m.home,'home')}<div class="mid">${played(m)?`${m.home.score} - ${m.away.score}${pens}<small${m.state==='in'?` class="on${/^\d/.test(when(m))?' minuto':''}"`:''}>${esc(when(m))}</small>`:esc(when(m))}</div>${side(m.away,'away')}</div></div>${tabsHTML(isFl(m.id))}
     ${isFl(m.id)&&tab!=='partita'?flScheda(m):tab==='forma'?lineupHTML(m):tab==='stat'?statsHTML(m):tab==='ultime'?lastHTML(m):tab==='testa'?h2hHTML(m):tab==='classifica'?tableHTML(m):((isFl(m.id)?flCrono(m):cronoHTML(m))||`<p class="none">${noEvents(m)}</p>`)+clHTML(m)}`;
 }
 // Formazioni: si chiedono solo quando si apre una partita, e ogni minuto se è in corso.
@@ -2336,11 +2359,32 @@ if(AVVISI){
   const tieni=()=>{if(avAcceso()&&!avBusy&&avPuo()&&Notification.permission==='granted')avManda().catch(()=>{})}; // se cambiano preferiti o schedine, lo dice al servizio
   setInterval(tieni,15000);setTimeout(tieni,3000);document.addEventListener('visibilitychange',tieni);
 }
+// ---- Aspetto: colori delle squadre e partita in evidenza ----
+// Colore della squadra, mai nero, bianco o giallo: se il primo non va si prova il secondo, poi il blu dell'app.
+function tinta(t,riserva){
+  for(const c of[t.color,t.alt]){
+    if(!/^[0-9a-f]{6}$/i.test(c||''))continue;
+    const [r,g,b]=[0,2,4].map(i=>parseInt(c.slice(i,i+2),16)),max=Math.max(r,g,b),min=Math.min(r,g,b);
+    if(max<70||max-min<45||r>170&&g>150&&b<130)continue;
+    return'#'+c;
+  }
+  return riserva;
+}
+const tinte=m=>`--a:${tinta(m.home,'#2f62ff')};--b:${tinta(m.away,'#2f62ff')}`;
+// In evidenza: una partita in corso (prima le preferite, poi per importanza), altrimenti la prossima che inizia.
+function evidenza(ms){
+  if(view!=='tutte'||day!==null||only)return'';
+  const imp=m=>(isFav(m)?0:1000)+(i=>i<0?500:i)(MAIN.indexOf(m.comp)),vive=ms.filter(m=>m.state==='in'),poi=ms.filter(m=>m.state==='pre'&&+m.date>Date.now());
+  const m=(vive.length?vive:poi).sort((a,b)=>vive.length?imp(a)-imp(b):a.date-b.date||imp(a)-imp(b))[0];if(!m)return'';
+  const min=Math.round((m.date-Date.now())/60000),tra=min<60?`Tra ${Math.max(1,min)} min`:min<1440?`Tra ${Math.floor(min/60)} h${min%60?` ${min%60} min`:''}`:'';
+  const lato=(t,w)=>`<div>${crest(t)}<strong>${esc(t.name)}</strong>${dieciRiga(m,w)}</div>`;
+  return`<div class="wrap evid"><article class="match grande${m.state==='in'?' viva':''}" style="${tinte(m)}" data-id="${esc(m.id)}" role="button" tabindex="0" aria-haspopup="dialog"><p>${logo(m.comp)}${esc(NAMES[m.comp])}</p>${lato(m.home,'home')}<div class="centro">${m.state==='in'?`<b>${m.home.score} - ${m.away.score}</b><i>${esc(when(m))}</i>`:`<b>${hm(m.date)}</b><i>${tra}</i>`}</div>${lato(m.away,'away')}</article></div>`;
+}
 function matchHTML(m){
   const g=goals.get(m.id),fresh=g?.until>Date.now();
   const row=(t,w)=>`<div class="team${t.win?' win':''}${fresh&&g[w]?' scorer':''}">${crest(t)}<span>${esc(t.name)}</span>${dieciHTML(m,w)}${fresh&&g[w]?'<b class="gol">GOAL</b>':''}</div>
     <div class="score${fresh&&g[w]?' scorer':''}">${fresh&&g[w]?BALL:''}${played(m)?t.score+(t.pens!=null?` <span class="pens">(${esc(t.pens)})</span>`:''):''}</div>`;
-  return`<article class="match${m.state==='in'?' live':''}${fresh?' rete':''}${m.id===open?' sel':''}" data-id="${esc(m.id)}" role="button" tabindex="0" aria-haspopup="dialog"><div class="when${/^\d/.test(when(m))?' big':''}">${esc(when(m)).replace(/\+.*/,'<small>$&</small>')}</div>${row(m.home,'home')}${row(m.away,'away')}</article>`;
+  return`<article class="match${m.state==='in'?' live':''}${fresh?' rete':''}${m.id===open?' sel':''}${m.state==='post'&&m.home.win!==m.away.win?' decisa':''}" style="${tinte(m)}" data-id="${esc(m.id)}" role="button" tabindex="0" aria-haspopup="dialog"><div class="when${/^\d/.test(when(m))?' big':''}">${esc(when(m)).replace(/\+.*/,'<small>$&</small>')}</div>${row(m.home,'home')}${row(m.away,'away')}</article>`;
 }
 
 // Striscia dei giorni: scorre con il dito (o trascinando con il mouse), si sceglie toccando.
@@ -2394,6 +2438,7 @@ function render(){
   const split=ms=>[...Map.groupBy(ms,m=>m.comp)].sort(([a],[b])=>(view==='tutte'&&league!=='main'?where.get(a)-where.get(b):0)||byPri(a,b));
   const grid=ms=>`<div class="grid">${ms.map(matchHTML).join('')}</div>`;
   const fav=view==='fav',ora=fav?now.filter(m=>!mia(m)):now;if(fav)html+=favSopra(all.filter(m=>mia(m)&&(!only||m.state==='in')),grid);
+  html+=evidenza(all);
   if(ora.length)html+=`<section id="live"><div class="wrap"><h2><span>Live</span> <small>${ora.length===1?'1 partita':ora.length+' partite'}</small></h2>${split(ora).map(([s,ms])=>`<h3>${logo(s)}${esc(land(s))} › ${esc(NAMES[s])}</h3>${grid(ms)}`).join('')}</div></section>`;
   html+='<div class="wrap rest">'+warn;const ordBtn='<button data-ordina>Ordina i campionati</button>';if(view==='tutte'&&(league==='main'||league==='all')&&data.size)html+=`<div class="barraSel comandi">${ordBtn}${league==='all'?'<!--paesi-->':''}</div>`;
   if(view==='fav')html+=favHTML(rest,grid);else if(league==='all'){
@@ -2570,7 +2615,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
-const VERS=1798553083;
+const VERS=1798553161;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.

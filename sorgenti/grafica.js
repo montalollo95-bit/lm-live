@@ -266,5 +266,11 @@ r("visto=old&&Date.now()-old[3]<60000;","visto=old&&Date.now()-old[3]<60000;\n  
 // Avvisi gol (avvisi.js): interruttore nella rotella dei Preferiti.
 r("function matchHTML(m){",fs.readFileSync(D+'avvisi.js','utf8')+"function matchHTML(m){");
 r("aria-label=\"Chiudi\">×</button></div>\n    <input type=\"search\"","aria-label=\"Chiudi\">×</button></div>${avHTML()}\n    <input type=\"search\"");
+// Aspetto nuovo (vetrina.js): colori delle squadre, partita in evidenza, barra in basso sul telefono.
+r("function matchHTML(m){",fs.readFileSync(D+'vetrina.js','utf8')+"function matchHTML(m){");
+r("color:m.color,","color:m.color,alt:m.alternateColor,");
+r("${m.id===open?' sel':''}\" data-id","${m.id===open?' sel':''}${m.state==='post'&&m.home.win!==m.away.win?' decisa':''}\" style=\"${tinte(m)}\" data-id");
+r("<div class=\"head\"><button id=\"shut\"","<div class=\"head\" style=\"${tinte(m)}\"><button id=\"shut\"");
+r("  if(ora.length)html+=`<section id=\"live\">","  html+=evidenza(all);\n  if(ora.length)html+=`<section id=\"live\">");
 fs.writeFileSync('index.html',s);
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');
