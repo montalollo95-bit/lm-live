@@ -44,3 +44,4 @@ La pagina cambia solo quando le modifiche arrivano su `main`. Dopo il push contr
 - Niente in sospeso. I loghi di Coppa del Golfo, SAFF, Challenge Cup scozzese e Copa Bolivia mancano, ma all'utente non interessano: non cercarli e non riproporli.
 
 ESPN: gli indirizzi `…/teams` e `…/teams/<id>` di site.api non sono permessi dal browser (niente CORS), anche se da terminale rispondono. Si usano quelli di `sports.core` e `…/schedule?fixture=true`. Nelle prove con risposte simulate, controllare sempre con `curl -H 'Origin: …'` che ci sia `access-control-allow-origin`: Playwright lo aggiunge da solo e nasconde il problema.
+- Finestre: X senza cerchio, titoli con lettere di forma normale (`font-stretch:100%`), anche nomi dei campionati e delle schedine (scelto dall'utente). Nell'articolo titolo e pulsante "Apri articolo" restano fermi, scorre solo il testo.

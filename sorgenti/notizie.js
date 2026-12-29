@@ -61,11 +61,11 @@ function nzDisegna(n,t){
   const corpo=!t?'<p>Carico la notizia…</p>':t.err?'<p>Il testo non è arrivato. Puoi leggerlo sul sito.</p>':t.p.map(x=>x.startsWith('# ')?`<h3>${esc(x.slice(2))}</h3>`:`<p>${esc(x)}</p>`).join('');
   $('notizia').innerHTML=`<div class="testa"><h2>${esc(n.t)}</h2><button type="button" data-chiudi aria-label="Chiudi">×</button></div>
     <p class="dove">${esc(nzQuando(n.d*1000))}${t?.au?' · di '+esc(t.au):''}<br>Fonte: TuttoMercatoWeb</p><div class="articolo">${corpo}</div>
-    <div class="barraSel"><a href="${esc(n.u)}" target="_blank" rel="noopener noreferrer">Apri l'originale</a></div>`;
+    <div class="barraSel"><a href="${esc(n.u)}" target="_blank" rel="noopener noreferrer">Apri articolo</a></div>`;
 }
 async function nzApri(id){
   const n=nz.n?.find(x=>x.i===id);if(!n||!/^[0-9a-f]{12}$/.test(id))return;
-  const d=$('notizia');nzAperta=id;nzDisegna(n,nzTesti.get(id));if(!d.open)d.showModal();d.scrollTop=0;
+  const d=$('notizia');nzAperta=id;nzDisegna(n,nzTesti.get(id));if(!d.open)d.showModal();d.querySelector('.articolo').scrollTop=0;
   if(nzTesti.has(id))return;let t;
   try{t=await nzFile(`a/${id}.json`,t=>Array.isArray(t.p));nzTesti.set(id,t)}catch{t={err:true}}
   if(nzAperta===id&&d.open)nzDisegna(n,t);

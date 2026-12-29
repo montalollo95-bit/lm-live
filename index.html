@@ -844,7 +844,7 @@ body::before{background:linear-gradient(#0b1c42f0,#0d2754b3 34%,#0d2142a1 62%,#0
 .mappa,#card .gare,#card .crono,.bilancio,.bench>div>ul,.avvisi,#card .dett,#card .adesso:not(.segna){background:var(--tile)}
 .finestra li,.trovate h3{background:none}.trovate h3{background:var(--piano)}
 .finestra input,.finestra select,.campo button{background:#f7f5f3}
-.fil button:not([aria-pressed=true]),.altre,#card .apriTiri button,.finestra .barraSel button:not(.forte),#notizia .barraSel a,.cal .vai,.cal .mese button,.finestra li button:not(.stella),.finestra [data-chiudi]{background:#f0eeeb;color:#0c2bb3;box-shadow:none}
+.fil button:not([aria-pressed=true]),.altre,#card .apriTiri button,.finestra .barraSel button:not(.forte),#notizia .barraSel a,.cal .vai,.cal .mese button,.finestra li button:not(.stella){background:#f0eeeb;color:#0c2bb3;box-shadow:none}
 .finestra .barraSel .forte{background:var(--blue);color:#fff;box-shadow:none}.schedina2 .fascia button{background:none;color:#fff}
 .partite li{border-color:var(--line)}.tab .noi{background:#c3cdee}.stat i{background:#a9b4d8}
 #aggiorna{background:linear-gradient(#3f7bff,#1747ff)!important;color:#fff!important}
@@ -864,6 +864,17 @@ body::before{background:linear-gradient(#0b1c42f0,#0d2754b3 34%,#0d2142a1 62%,#0
   #card,.finestra{max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}}
 header{padding-top:env(safe-area-inset-top)}body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 html::before{content:"";position:fixed;z-index:7;inset:0 0 auto;height:env(safe-area-inset-top);background:#0b1b3d}
+/* X senza cerchio in tutte le finestre; articolo: titolo e pulsante fermi, scorre solo il testo */
+.finestra [data-chiudi]{display:grid;place-items:center;flex:none;padding:0;color:#0c2bb3;font-size:26px}.schedina2 .fascia [data-chiudi]{color:#fff}
+#notizia[open]{display:flex;flex-direction:column;overflow:hidden}#notizia>*{flex:none}
+#notizia .testa h2{font-size:19px;font-stretch:100%;font-weight:800;line-height:1.28;letter-spacing:0}#notizia .testa [data-chiudi]{margin:-6px -8px 0 0}
+#notizia .articolo{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}#notizia .articolo::-webkit-scrollbar{display:none}
+#notizia .articolo h3{font-size:16px;font-stretch:100%;font-weight:800;line-height:1.3}
+#notizia .barraSel{margin:0 -16px;padding:12px 16px 0;border-top:1px solid var(--line)}#notizia .barraSel a{min-height:44px;font-size:15px}
+#card:modal{margin-top:calc(10px + env(safe-area-inset-top))}
+.finestra .testa h2{font-size:19px;font-stretch:100%;font-weight:800;line-height:1.28}
+/* Titoli con lettere di forma normale anche negli elenchi (scelto dall'utente) */
+main h2,main h2 *{font-stretch:100%}main h2{font-weight:800}
 </style>
 </head>
 <body>
@@ -2508,11 +2519,11 @@ function nzDisegna(n,t){
   const corpo=!t?'<p>Carico la notizia…</p>':t.err?'<p>Il testo non è arrivato. Puoi leggerlo sul sito.</p>':t.p.map(x=>x.startsWith('# ')?`<h3>${esc(x.slice(2))}</h3>`:`<p>${esc(x)}</p>`).join('');
   $('notizia').innerHTML=`<div class="testa"><h2>${esc(n.t)}</h2><button type="button" data-chiudi aria-label="Chiudi">×</button></div>
     <p class="dove">${esc(nzQuando(n.d*1000))}${t?.au?' · di '+esc(t.au):''}<br>Fonte: TuttoMercatoWeb</p><div class="articolo">${corpo}</div>
-    <div class="barraSel"><a href="${esc(n.u)}" target="_blank" rel="noopener noreferrer">Apri l'originale</a></div>`;
+    <div class="barraSel"><a href="${esc(n.u)}" target="_blank" rel="noopener noreferrer">Apri articolo</a></div>`;
 }
 async function nzApri(id){
   const n=nz.n?.find(x=>x.i===id);if(!n||!/^[0-9a-f]{12}$/.test(id))return;
-  const d=$('notizia');nzAperta=id;nzDisegna(n,nzTesti.get(id));if(!d.open)d.showModal();d.scrollTop=0;
+  const d=$('notizia');nzAperta=id;nzDisegna(n,nzTesti.get(id));if(!d.open)d.showModal();d.querySelector('.articolo').scrollTop=0;
   if(nzTesti.has(id))return;let t;
   try{t=await nzFile(`a/${id}.json`,t=>Array.isArray(t.p));nzTesti.set(id,t)}catch{t={err:true}}
   if(nzAperta===id&&d.open)nzDisegna(n,t);
@@ -2979,7 +2990,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
-const VERS=1798566412;
+const VERS=1798567640;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.
