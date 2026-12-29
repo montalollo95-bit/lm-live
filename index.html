@@ -710,12 +710,21 @@ main .bet:focus-visible{outline-color:var(--blue);outline-offset:-3px}
 /* Testata della partita aperta con i colori delle due squadre */
 #card .head{background:linear-gradient(100deg,color-mix(in srgb,var(--a) 88%,#0b2590),color-mix(in srgb,var(--a) 45%,#0b2590) 34%,#0b2590 50%,color-mix(in srgb,var(--b) 45%,#0b2590) 66%,color-mix(in srgb,var(--b) 88%,#0b2590))}
 #card .head>*{text-shadow:0 1px 6px #050f4d80}
+/* Telefono: sezioni in basso con le icone, a portata di pollice, e logo più piccolo (scelti dall'utente). Sul computer niente cambia. */
+#viste svg{display:none}
+@media(max-width:560px){
+  #viste{position:fixed;z-index:8;inset:auto 0 0;margin:0;padding:5px 8px calc(5px + env(safe-area-inset-bottom));gap:2px;border-radius:18px 18px 0 0;background:#0a1f8f;box-shadow:0 -8px 24px #050f4d66,inset 0 1px #ffffff2e}
+  #viste button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:46px;border-radius:12px;color:#c3d0ff;font-size:11.5px}
+  #viste svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
+  body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}#toast{bottom:calc(72px + env(safe-area-inset-bottom))}
+  .marchio{height:66px}.top{padding:8px 0 10px 4px;column-gap:10px}h1{font-size:27px}#menu{max-height:min(56vh,560px)}
+}
 </style>
 </head>
 <body>
 <header><div class="wrap">
   <div class="top"><img class="marchio" src="stemmi/lmlive.png" width="308" height="400" alt="Diretta Risultati Live"><h1><span>LM <em>LIVE</em></span></h1><p><span id="day"></span><span id="status">Caricamento…</span><span id="clock" aria-hidden="true"></span></p></div>
-  <nav id="viste" aria-label="Sezioni"><button data-v="tutte">Partite</button><button data-v="fav">Preferiti</button><button data-v="sel">Selezionate</button><button data-v="news">Notizie</button></nav>
+  <nav id="viste" aria-label="Sezioni"><button data-v="tutte"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.8"/></svg>Partite</button><button data-v="fav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.500 9.700l5.900-.8Z"/></svg>Preferiti</button><button data-v="sel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2Z"/><path d="M9.500 8h5M9.500 12h5"/></svg>Selezionate</button><button data-v="news"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v13a2 2 0 0 0 3 0V9h-3M4 5v13a2 2 0 0 0 2 2h12M8 9h5M8 13h5"/></svg>Notizie</button></nav>
   <div class="days">
     <button class="arrow" id="prev" aria-label="Giorno precedente">‹</button>
     <div id="strip" role="group" aria-label="Scegli il giorno"></div>
@@ -2586,7 +2595,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
-const VERS=1798553756;
+const VERS=1798554493;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.

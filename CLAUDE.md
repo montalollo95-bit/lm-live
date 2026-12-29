@@ -27,6 +27,8 @@ La pagina cambia solo quando le modifiche arrivano su `main`. Dopo il push contr
 - Niente giallo e niente nero (giallo solo per il cartellino e nei loghi); caratteri piccoli; compatta sul telefono, senza spazi vuoti.
 - Una partita per riga, anche su PC. Nessun cerchio bianco attorno a loghi e pulsanti. Niente bianco dietro i risultati finiti. Niente barre di scorrimento grigie.
 - Minuto in diretta rosso con testo bianco in grassetto. Al gol tutta la riga diventa rossa, "GOAL" al centro, e il punteggio non si sposta.
+- Sul telefono le sezioni stanno in una barra in basso con le icone e il logo è piccolo; sul computer restano in alto.
+- Non sbiadire il nome di chi perde: proposta rifiutata.
 - Niente "partita in evidenza" in cima all'elenco: proposta e rifiutata.
 - Formazioni su campo verticale, in una scheda propria.
 - Spostare un campionato nell'ordine sposta solo quello.
