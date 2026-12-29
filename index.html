@@ -750,6 +750,27 @@ main .bet:focus-visible{outline-color:var(--blue);outline-offset:-3px}
 /* Pallone allineato al centro delle cifre (misurato al pixel) e vicino al numero */
 .match.rete .score .ball{top:50%;translate:0 calc(-50% - .5px);right:calc(100% - 2px)}.match.rete>:nth-child(5) .ball{right:auto;left:calc(100% - 2px)}
 .match.rete .team:nth-child(2):has(+.scorer){padding-right:15px}.match.rete .team:nth-child(4):has(+.scorer){padding-left:15px}
+/* Grafico della spinta */
+.spinta{margin:0 0 10px;padding:8px 10px 5px;border-radius:14px;background:var(--tile)}#card .spinta h4{margin:0 0 2px;color:var(--ink);font-size:13px;font-weight:750;text-align:center}
+.spinta .gr{display:grid;grid-template-columns:20px minmax(0,1fr);gap:7px;align-items:center}.spinta .squa{display:grid;gap:15px;justify-items:center}#card .spinta .crest,#card .spinta .crest img{width:20px;height:20px;margin:0}
+.spinta svg{display:block;width:100%;height:auto}.spinta .home{fill:#1747ff}.spinta .away{fill:#d9480f}.spinta .chiaro{opacity:.12}.spinta .ora{fill:none;stroke:#0a1c4a;stroke-width:1.3}.spinta .rosso{fill:var(--live)}
+/* Classifica in diretta */
+#card .diretta{margin:8px 8px 2px;color:var(--soft);font-size:12.5px}.diretta b{margin-right:3px;padding:3px 8px;border-radius:7px;background:var(--live);color:#fff;font-weight:800}
+.gioca,.mossa{flex:none;margin-left:2px;font-size:11px;line-height:1;font-weight:800}.gioca{padding:3px 5px;border-radius:5px;background:var(--live);color:#fff}.gioca.fine{background:var(--blue)}.mossa.su{color:#0b7a43}.mossa.giu{color:#c40d35}
+/* Puntata e vincita */
+.vinci{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:0 6px;align-items:end;padding:10px 14px;background:linear-gradient(120deg,#0a1c7a,#1746ff);color:#fff}
+.vinci small{display:block;font-size:11.5px;opacity:.9}.vinci b{font-size:17px;font-weight:850;line-height:1.25;white-space:nowrap}.vinci>div:nth-child(3){text-align:right}.vinci>div:nth-child(3) b{color:#8ff0b4;font-size:21px}.vinci>.persa b{color:#fff!important;text-decoration:line-through;opacity:.7}
+.vinci button{min-height:40px;padding:0;border:0;background:none;color:inherit;text-align:left}.vinci button b{border-bottom:1px dashed #ffffffa0}
+.vinci ol{grid-column:1/-1;display:flex;gap:4px;margin:9px 0 0;padding:0;list-style:none}.vinci li{flex:1;height:7px;border-radius:4px;background:#ffffff3d}.vinci .si,.vinci .nulla{background:#37d67a}.vinci .no{background:#ff5470}.vinci .ora{background:repeating-linear-gradient(115deg,#37d67a 0 6px,#a5f5c4 6px 12px)}.vinci .orano{background:repeating-linear-gradient(115deg,#ff8f9f 0 6px,#ffffff60 6px 12px)}
+.vinci p{grid-column:1/-1;margin:6px 0 0;font-size:12.5px}
+#festa{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:20px;border:0;overflow:hidden;background:#07145ce8;color:#fff;text-align:center}#festa[open]{display:grid;place-content:center;justify-items:center}#festa::backdrop{background:none}
+#festa>:not(i){position:relative;z-index:1}#festa h2{margin:0;color:#fff;font-size:clamp(44px,15vw,84px);font-weight:900;font-stretch:125%;font-style:italic;line-height:1}#festa p{margin:10px 0 0;font-size:17px}#festa strong{margin-top:14px;padding:10px 26px;border-radius:18px;background:#fff;color:#0a1c7a;font-size:38px;font-weight:900}#festa button{min-height:44px;margin-top:22px;padding:0 24px;border:1px solid #ffffff80;border-radius:12px;background:none;color:#fff;font-weight:700}
+#festa i{position:absolute;top:0;border-radius:2px;animation:coriandoli 4s linear infinite}@keyframes coriandoli{from{transform:translateY(-6vh) rotate(0)}to{transform:translateY(106vh) rotate(620deg)}}
+@media(prefers-reduced-motion:reduce){#festa i{display:none}}
+/* Suono al gol */
+.qualeSuono{display:flex;gap:6px;margin-top:6px}.avvisi .qualeSuono button{flex:1;justify-content:center;min-height:38px;padding:6px;font-size:13.5px;font-weight:700}.avvisi .qualeSuono [aria-pressed=true]{background:var(--blue);color:#fff}
+#card .spinta{margin:8px 8px 10px}
+#card .tab .gol{margin:0;font-size:inherit;font-weight:inherit;font-stretch:inherit;font-style:normal;letter-spacing:0;line-height:inherit;animation:none}
 </style>
 </head>
 <body>
@@ -1180,13 +1201,64 @@ function tinta(t){
   return'#2f62ff';
 }
 const tinte=m=>`--a:${tinta(m.home)};--b:${tinta(m.away)}`;
+// ---- "Chi spinge di più": spinta minuto per minuto, calcolata dalle azioni ESPN (quanto arrivano vicino alla porta, più i tiri) ----
+// Le azioni arrivano a pagine: quelle piene non cambiano più, in diretta si richiede solo l'ultima. Serie B, C e minori non le hanno: niente riquadro.
+const SPPAG=300,SPBASE=[45,45,15,15],SPDA=[0,45,90,105],spinte=new Map();
+const spTiro=/^(goal|own-goal|shot-(on-target|off-target|blocked|hit-woodwork)|penalty---.*)$|^goal---/,spPalla=/^(pass|cross|take-on|ball-touch|corner-awarded|free-kick|dispossessed)$/;
+function spLeggi(m,items){
+  const out=[];
+  for(const x of items||[]){
+    const id=String(x.team?.$ref||'').match(/teams\/(\d+)/)?.[1],s=id===m.home.id?1:id===m.away.id?-1:0,p=(x.period?.number||0)-1,t=x.type?.type||'';
+    if(!s||!SPBASE[p]||x.shootout)continue;
+    const X=x.fieldPosition2X??x.fieldPositionX,Y=x.fieldPosition2Y??x.fieldPositionY;let v=0;
+    if(X!=null&&spPalla.test(t))v=Math.max(0,(X-50)/50)**2*(1-Math.abs((Y??50)-50)/100);
+    if(spTiro.test(t))v+=1.6;
+    out.push([p,Math.max(0,Math.floor(((x.clock?.value||0)+(x.addedClock?.value||0))/60)-SPDA[p]),s*v]);
+  }
+  return out;
+}
+async function spPrendi(m,c){
+  c.busy=true;const fine=m.state==='post',pagine=fine?[]:[...c.pagine];
+  try{
+    const pag=n=>ask(`https://sports.core.api.espn.com/v2/sports/soccer/leagues/all/events/${m.id}/competitions/${m.id}/plays?limit=${SPPAG}&page=${n}${fine?'':'&_='+Date.now()}`);
+    const da=Math.max(1,pagine.length),j=await pag(da),tot=Math.max(1,j.pageCount||1);pagine[da-1]=spLeggi(m,j.items);
+    const altre=await Promise.all(Array.from({length:Math.max(0,tot-da)},(_,i)=>pag(da+1+i)));altre.forEach((a,i)=>{pagine[da+i]=spLeggi(m,a.items)});
+    c.pagine=pagine;c.fine=fine;c.err=false;
+  }catch{c.err=true}
+  c.at=Date.now();c.busy=false;if(open===m.id&&tab==='partita')showCard(m.id);
+}
+function spintaHTML(m){
+  if(isFl(m.id)||m.state==='pre'||!/^\d+$/.test(m.id))return'';
+  let c=spinte.get(m.id);if(!c)spinte.set(m.id,c={pagine:[],at:0});
+  const az=c.pagine.flat(),poche=az.length<30;
+  if(!c.busy&&!(c.fine&&m.state==='post')&&Date.now()-c.at>(c.err?20000:poche&&c.at?180000:45000))spPrendi(m,c);
+  if(poche)return'';
+  const ult=Math.max(...az.map(a=>a[0])),n=Math.max(2,ult+1),val=Array.from({length:n},()=>[]);
+  for(const[p,i,v]of az)val[p][i]=(val[p][i]||0)+v;
+  const d=val.map(q=>{const w=Array.from(q,x=>x||0);return w.map((x,i)=>.2*(w[i-1]??x)+.6*x+.2*(w[i+1]??x))});
+  const alti=d.flat().map(Math.abs).sort((a,b)=>a-b),max=Math.max(1.2,alti[Math.floor(alti.length*.96)]||0);
+  const W=340,A=34,Y=18+A,H=2*Y,gap=3,viva=m.state==='in',lung=d.map((q,p)=>Math.max(q.length,p<ult||!viva&&p===ult&&q.length>SPBASE[p]?q.length:SPBASE[p])),u=(W-gap*(n-1))/lung.reduce((a,b)=>a+b),off=[];
+  lung.reduce((x,l)=>{off.push(x);return x+l*u+gap},0);
+  const f=x=>+x.toFixed(1),area=(q,o,s)=>{
+    let P=`M${f(o)} ${Y}`;
+    q.forEach((v,i)=>{const w=q[i-1];if(i&&w*v<0)P+=`L${f(o+(i-.5+w/(w-v))*u)} ${Y}`;P+=`L${f(o+(i+.5)*u)} ${f(Y-(s*v>0?Math.max(-1,Math.min(1,v/max)):0)*(A-1))}`});
+    return P+`L${f(o+q.length*u)} ${Y}Z`;
+  };
+  const segni=[['home',2,3],['away',H-16,H-14]].flatMap(([w,yg,yr])=>m[w].events.filter(e=>e.kind!=='yellow').map(e=>{
+    const[a,b]=(String(e.min).match(/\d+/g)||[]).map(Number);if(!a)return'';
+    const p=Math.min(n-1,a<=45?0:a<=90?1:a<=105?2:3),x=f(Math.min(W-7,Math.max(7,off[p]+Math.min(lung[p]-.5,a-SPDA[p]-.5+(b||0))*u)));
+    return e.kind==='goal'?`<image href="stemmi/pallone.png" x="${f(x-7)}" y="${yg}" width="14" height="14"></image>`:`<rect class="rosso" x="${f(x-3.5)}" y="${yr}" width="7" height="11" rx="1.5"></rect>`;
+  })).join('');
+  const casa=d.flat().filter(v=>v>0).length/d.flat().length;
+  return`<section class="spinta"><h4>Chi spinge di più</h4><div class="gr"><div class="squa">${crest(m.home)}${crest(m.away)}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${m.home.name} ha spinto di più nel ${Math.round(casa*100)}% dei minuti, ${m.away.name} nel ${Math.round(100-casa*100)}%`)}">${off.map((x,p)=>`<rect class="home chiaro" x="${f(x)}" y="18" width="${f(lung[p]*u)}" height="${A}"></rect><rect class="away chiaro" x="${f(x)}" y="${Y}" width="${f(lung[p]*u)}" height="${A}"></rect>`).join('')}${d.map((q,p)=>q.length?`<path class="home" d="${area(q,off[p],1)}"></path><path class="away" d="${area(q,off[p],-1)}"></path>`:'').join('')}${viva?`<path class="ora" d="M${f(off[ult]+d[ult].length*u)} 16V${H-16}"></path>`:''}${segni}</svg></div></section>`;
+}
 function cardHTML(m){
   if(isFl(m.id)&&!FLTABS.includes(tab))tab='partita';
   if(isFl(m.id))flNitido(m);
   const side=(t,w)=>`<div class="side"><span class="plate">${crest(t)}</span><span class="nomeSq">${esc(t.name)}${isFl(m.id)?'':starTeam(t)}</span>${dieciRiga(m,w)}</div>`;
   const pens=m.home.pens!=null?`<small>rigori ${esc(m.home.pens)} - ${esc(m.away.pens)}</small>`:'';
   return`<div class="head" style="${tinte(m)}"><button id="shut" aria-label="Chiudi">×</button>${trail.length||m.old?backButton():starGame(m)}<p class="lega">${[...new Set([land(m.comp),NAMES[m.comp]])].map(esc).join(' › ')}<span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',...(m.old?{year:'numeric'}:{})}))}, ${hm(m.date)}</span></p><div class="duel">${side(m.home,'home')}<div class="mid">${played(m)?`${m.home.score} - ${m.away.score}${pens}<small${m.state==='in'?` class="on${/^\d/.test(when(m))?' minuto':''}"`:''}>${esc(when(m))}</small>`:esc(when(m))}</div>${side(m.away,'away')}</div></div>${tabsHTML(isFl(m.id))}
-    ${isFl(m.id)&&tab!=='partita'?flScheda(m):tab==='forma'?lineupHTML(m):tab==='stat'?statsHTML(m):tab==='ultime'?lastHTML(m):tab==='testa'?h2hHTML(m):tab==='classifica'?tableHTML(m):((isFl(m.id)?flCrono(m):cronoHTML(m))||`<p class="none">${noEvents(m)}</p>`)+clHTML(m)}`;
+    ${isFl(m.id)&&tab!=='partita'?flScheda(m):tab==='forma'?lineupHTML(m):tab==='stat'?statsHTML(m):tab==='ultime'?lastHTML(m):tab==='testa'?h2hHTML(m):tab==='classifica'?tableHTML(m):spintaHTML(m)+((isFl(m.id)?flCrono(m):cronoHTML(m))||`<p class="none">${noEvents(m)}</p>`)+clHTML(m)}`;
 }
 // Formazioni: si chiedono solo quando si apre una partita, e ogni minuto se è in corso.
 const lineups=new Map(); // id partita -> {at, state, teams} (teams: null se la richiesta non è riuscita)
@@ -1348,17 +1420,54 @@ async function getTable(slug){
     return{...badge(e.team),id:String(e.team.id),zone:zone(e.note?.description),pos:Number(v.rank)||0,g:v.gamesPlayed,v:v.wins,n:v.ties,p:v.losses,f:v.pointsFor,s:v.pointsAgainst,dr:v.pointDifferential,pt:v.points};
   }).sort((a,b)=>a.pos-b.pos)})).filter(g=>g.rows.length);
 }
+// ---- Classifica in diretta: aggiunge alla classifica ESPN i risultati del momento ----
+// ESPN potrebbe contare già da sola le partite in corso: si confrontano le giocate in classifica con le partite finite nel calendario della squadra. Se i conti non tornano, resta la classifica normale.
+const cdBase=new Map(); // partita|squadra -> giocate viste mentre era in corso
+function cdPartite(m){
+  if(isFl(m.id)||m.old||m.state!=='in'&&key(m.date)!==today())return[];
+  const k='dl|'+m.comp;fact(k,20000,()=>fetchLeague(m.comp,today()));
+  const note=new Map([...data.values()].flat().map(x=>[x.id,x])),l=new Map((facts.get(k)?.val||[]).map(x=>[x.id,note.get(x.id)||x]));l.set(m.id,m);
+  return[...l.values()].filter(x=>x.comp===m.comp);
+}
+function cdGiocate(m,x){
+  const k='dc|'+x.id;fact(k,36e5,async()=>{
+    const ev=(await ask(`${API}${m.comp}/teams/${x.home.id}/schedule`)).events||[],q=ev.find(e=>e.id===x.id);if(!q)return-1;
+    return ev.filter(e=>e.id!==x.id&&e.seasonType?.id===q.seasonType?.id&&e.competitions?.[0]?.status?.type?.completed).length;
+  });
+  return facts.get(k)?.val;
+}
+function inDiretta(m,gs){
+  const l=cdPartite(m),vive=l.filter(x=>x.state==='in');if(!vive.length&&!l.some(x=>cdBase.has(x.id+'|'+x.home.id)))return gs;
+  const riga=id=>gs.flatMap(g=>g.rows).find(r=>r.id===id),prova=vive.find(x=>x.id===m.id)||vive[0];
+  if(prova){const r=riga(prova.home.id),n=cdGiocate(m,prova);if(!r||n==null||+r.g!==n)return gs}
+  return gs.map(g=>{
+    const righe=new Map(g.rows.map((r,i)=>[r.id,{...r,era:i}]));let toccate=0;
+    for(const x of l){
+      const a=righe.get(x.home.id),b=righe.get(x.away.id);if(!a||!b||x.state==='pre')continue;
+      if(x.state==='in'){cdBase.set(x.id+'|'+a.id,+a.g);cdBase.set(x.id+'|'+b.id,+b.g)}
+      for(const[r,f,s]of[[a,x.home.score,x.away.score],[b,x.away.score,x.home.score]]){
+        if(x.state!=='in'&&cdBase.get(x.id+'|'+r.id)!==+r.g)continue; // finita e già contata da ESPN
+        const piu=(k,n)=>{r[k]=(+r[k]||0)+n};
+        piu('g',1);piu(f>s?'v':f<s?'p':'n',1);piu('f',f);piu('s',s);piu('dr',f-s);piu('pt',f>s?3:f===s?1:0);r.ris=f+'-'+s;r.vivo=x.state==='in';toccate++;
+      }
+    }
+    if(!toccate)return g;
+    const rows=[...righe.values()].sort((a,b)=>b.pt-a.pt||(a.ris||b.ris?b.dr-a.dr||b.f-a.f:0)||a.era-b.era);
+    return{...g,diretta:true,rows:rows.map((r,i)=>({...r,dr:+r.dr>0?'+'+ +r.dr:r.dr,pos:i+1,mossa:r.era-i,zone:g.rows[i].zone}))};
+  });
+}
+const cdSegni=r=>(r.ris?`<b class="gioca${r.vivo?'':' fine'}">${r.ris}</b>`:'')+(r.mossa?`<b class="mossa ${r.mossa>0?'su':'giu'}" aria-label="${r.mossa>0?'sale':'scende'} di ${Math.abs(r.mossa)}">${r.mossa>0?'▲':'▼'}${Math.abs(r.mossa)}</b>`:'');
 function tableHTML(m){
   if(!/^[a-z]/.test(m.comp))return wait('Questa competizione non ha una classifica.');
-  const k='c|'+m.comp;fact(k,3e5,()=>isFl(m.id)?flTabella(m):getTable(m.comp));
+  const k='c|'+m.comp;fact(k,m.state==='in'?6e4:3e5,()=>isFl(m.id)?flTabella(m):getTable(m.comp));
   const f=facts.get(k);if(!f?.val)return wait(f?.err?LATE:'Carico la classifica…');
   if(!f.val.length)return wait('Questa competizione non ha una classifica.');
-  const ours=[m.home.id,m.away.id],mine=f.val.filter(g=>g.rows.some(r=>ours.includes(r.id)));
+  const ours=[m.home.id,m.away.id],mine=inDiretta(m,f.val).filter(g=>g.rows.some(r=>ours.includes(r.id)));
   if(!mine.length)return wait('Queste squadre non sono nella classifica attuale.');
   return(m.old?'<p class="nota oggi">Classifica di oggi, non di quel giorno.</p>':'')+mine.map(g=>{
     const zs=new Map(g.rows.filter(r=>r.zone).map(r=>r.zone));
-    return`${f.val.length>1?`<h4 class="sq"><span>${esc(g.name.replace(/^Group /,'Girone '))}</span></h4>`:''}<table class="tab"><thead><tr><th scope="col"><abbr title="Posizione">#</abbr></th><th scope="col">Squadra</th>${[['G','Giocate'],['V','Vinte'],['N','Pareggiate'],['P','Perse'],['Gol','Gol fatti e subiti'],['DR','Differenza reti'],['Pt','Punti']].map(([a,t])=>`<th scope="col"${a==='Gol'?' class="gol"':''}><abbr title="${t}">${a}</abbr></th>`).join('')}</tr></thead><tbody>${
-      g.rows.map((r,i)=>`<tr${ours.includes(r.id)?' class="noi"':''}><td${r.zone?` style="box-shadow:inset 4px 0 ${r.zone[1]}"`:''}>${r.pos||i+1}</td><th scope="row"><span class="nm">${crest(r)}<span>${esc(r.name)}</span></span></th><td>${esc(r.g)}</td><td>${esc(r.v)}</td><td>${esc(r.n)}</td><td>${esc(r.p)}</td><td class="gol">${esc(r.f)}:${esc(r.s)}</td><td>${esc(r.dr)}</td><td><b>${esc(r.pt)}</b></td></tr>`).join('')}</tbody></table>${zs.size?`<p class="zone">${[...zs].map(([n,c])=>`<span><i style="background:${c}"></i>${esc(n)}</span>`).join('')}</p>`:''}`}).join('')+(key(m.date)<today()?'<p class="note oggi">È la classifica di oggi, non quella del giorno della partita.</p>':'');
+    return`${f.val.length>1?`<h4 class="sq"><span>${esc(g.name.replace(/^Group /,'Girone '))}</span></h4>`:''}${g.diretta?'<p class="diretta"><b>In diretta</b> con i risultati di adesso</p>':''}<table class="tab"><thead><tr><th scope="col"><abbr title="Posizione">#</abbr></th><th scope="col">Squadra</th>${[['G','Giocate'],['V','Vinte'],['N','Pareggiate'],['P','Perse'],['Gol','Gol fatti e subiti'],['DR','Differenza reti'],['Pt','Punti']].map(([a,t])=>`<th scope="col"${a==='Gol'?' class="gol"':''}><abbr title="${t}">${a}</abbr></th>`).join('')}</tr></thead><tbody>${
+      g.rows.map((r,i)=>`<tr${ours.includes(r.id)?' class="noi"':''}><td${r.zone?` style="box-shadow:inset 4px 0 ${r.zone[1]}"`:''}>${r.pos||i+1}</td><th scope="row"><span class="nm">${crest(r)}<span>${esc(r.name)}</span>${cdSegni(r)}</span></th><td>${esc(r.g)}</td><td>${esc(r.v)}</td><td>${esc(r.n)}</td><td>${esc(r.p)}</td><td class="gol">${esc(r.f)}:${esc(r.s)}</td><td>${esc(r.dr)}</td><td><b>${esc(r.pt)}</b></td></tr>`).join('')}</tbody></table>${zs.size?`<p class="zone">${[...zs].map(([n,c])=>`<span><i style="background:${c}"></i>${esc(n)}</span>`).join('')}</p>`:''}`}).join('')+(key(m.date)<today()?'<p class="note oggi">È la classifica di oggi, non quella del giorno della partita.</p>':'');
 }
 const tabsHTML=solo=>`<nav class="tabs" aria-label="Sezioni della partita">${Object.entries(TABS).filter(([k])=>!solo||FLTABS.includes(k)).map(([k,n])=>`<button data-tab="${k}"${tab===k?' aria-current="true"':''}>${n}</button>`).join('')}</nav>`;
 
@@ -1715,12 +1824,43 @@ function riepilogo(){
   const m=[...poi.values()].sort((a,b)=>a.date-b.date)[0],k=m&&key(m.date),g=!m?'':k===today()?'oggi':k===plus(today(),1)?'domani':m.date.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
   return`<div class="riepilogo"><div><b>${n.corso}</b>In corso</div><div class="si"><b>${n.si}</b>${n.si===1?'Vinta':'Vinte'}</div><div class="no"><b>${n.no}</b>${n.no===1?'Persa':'Perse'}</div>${gioca.size?`<p><strong>${gioca.size===1?'1 partita':gioca.size+' partite'}</strong> in campo adesso</p>`:''}${m?`<p>Prossima: <strong>${esc(m.home.name)} - ${esc(m.away.name)}</strong>, ${g} alle ${hm(m.date)}</p>`:''}</div>`;
 }
+// ---- Puntata, vincita possibile e festa quando la schedina è presa ----
+const euro=n=>n.toLocaleString('it-IT',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2})+' €';
+const vincita=(s,odd)=>Math.round(s.puntata*odd*100)/100;
+function vincitaHTML(s,rs,odd){
+  if(!s.picks.length)return'';
+  const persa=rs.includes('no'),presa=rs.every(r=>r==='si'||r==='nulla'),senza=s.picks.filter((p,i)=>!p.odd&&rs[i]!=='nulla').length,ok=rs.filter(r=>r==='si'||r==='nulla').length,mancano=s.picks.filter((p,i)=>!/^(si|nulla|no)$/.test(rs[i]));
+  const m=mancano.length===1&&liveOf(mancano[0]),nomi=m?`${m.home.name} - ${m.away.name}`:mancano.length===1?`${mancano[0].home} - ${mancano[0].away}`:'';
+  const dico=persa?'Schedina persa':presa?'Presa tutta!':senza?`Per la vincita ${senza===1?'manca la quota di 1 partita':`mancano le quote di ${senza} partite`}`:nomi&&ok?`${ok===1?'1 presa':ok+' prese'}, manca solo <strong>${esc(nomi)}</strong>`:`${ok} su ${rs.length} prese`;
+  return`<div class="vinci"><button type="button" data-puntata="${s.id}"><small>Puntata</small><b>${s.puntata?euro(s.puntata):'Scrivi'}</b></button><div><small>Quota</small><b>${odd>1?odd.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2}):'-'}</b></div><div class="${persa?'persa':''}"><small>${presa?'Vinti':'Vincita possibile'}</small><b>${s.puntata&&!senza?euro(vincita(s,odd)):'-'}</b></div><ol aria-hidden="true">${rs.map(r=>`<li class="${r}"></li>`).join('')}</ol><p>${dico}</p></div>`;
+}
+function chiediPuntata(id){
+  const s=mine.slips.find(s=>s.id===id),t=s&&prompt('Quanto hai puntato, in euro?',s.puntata?String(s.puntata).replace('.',','):'');if(t==null)return;
+  const n=Math.round(Number(t.replace(/[€\s]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'))*100)/100;
+  if(!t.trim())delete s.puntata;else if(n>0&&n<=1e6)s.puntata=n;else return toast('Scrivi solo la cifra, per esempio 5 o 2,50.');
+  save();render();
+}
+// La festa parte una volta sola per schedina, su questo dispositivo, se l'ultima partita è di ieri o di oggi.
+function festa(){
+  if(document.hidden||document.querySelector('dialog[open]'))return;
+  let viste;try{viste=JSON.parse(localStorage.getItem('feste')||'[]')}catch{viste=[]}
+  for(const s of mine.slips){
+    if(!s.picks.length||viste.includes(s.id))continue;
+    const rs=s.picks.map(p=>outcome(p,liveOf(p)));if(!rs.includes('si')||!rs.every(r=>r==='si'||r==='nulla'))continue;
+    const ult=Math.max(...s.picks.map(quando));if(!(ult<=Date.now()+864e5&&ult>Date.now()-1296e5))continue;
+    try{localStorage.setItem('feste',JSON.stringify([...viste,s.id].slice(-300)))}catch{return}
+    const odd=s.picks.reduce((a,p,i)=>a*(rs[i]==='nulla'?1:p.odd||1),1),cifra=s.puntata&&s.picks.every((p,i)=>p.odd||rs[i]==='nulla')?euro(vincita(s,odd)):'';
+    const d=document.createElement('dialog');d.id='festa';d.setAttribute('aria-label','Schedina presa');
+    d.innerHTML=Array.from({length:90},(_,i)=>`<i style="left:${Math.random()*100}%;width:${6+Math.random()*7}px;height:${9+Math.random()*9}px;background:${['#fff','#e4103f','#37d67a','#5aa0ff','#8ff0b4'][i%5]};animation-delay:-${(Math.random()*4).toFixed(2)}s;animation-duration:${(2.8+Math.random()*2.4).toFixed(2)}s"></i>`).join('')+`<h2>PRESA!</h2><p>${esc(s.name)}, ${s.picks.length===1?'1 partita':s.picks.length+' su '+s.picks.length}</p>${cifra?`<strong>${cifra}</strong>`:''}<button type="button">Chiudi</button>`;
+    d.onclick=()=>d.close();d.onclose=()=>d.remove();document.body.append(d);d.showModal();return;
+  }
+}
 function slipHTML(s){
   const ore=new Map(s.picks.map(p=>[p,quando(p)]));s={...s,picks:[...s.picks].sort((a,b)=>ore.get(a)===ore.get(b)?0:ore.get(a)-ore.get(b))};
   const rs=s.picks.map(p=>outcome(p,liveOf(p))),n=x=>rs.filter(r=>r===x).length,won=n('si')+n('nulla'),odd=s.picks.reduce((a,p,i)=>a*(rs[i]==='nulla'?1:p.odd||1),1);
   const st=!s.picks.length?['','Vuota']:n('no')?['no','Persa']:won===s.picks.length?['si','Vinta']:['corso',`${n('si')} su ${s.picks.length} prese`];
   return`<section class="schedina ${st[0]}"><h2><button class="fold" data-piega="${s.id}" aria-expanded="${!s.shut}"><span class="nome">${esc(s.name)}</span><small>${s.picks.length===1?'1 partita':s.picks.length+' partite'}${odd>1?` · quota ${odd.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})}`:''}</small><b class="st ${st[0]}">${st[1]}</b><span class="chev"></span></button></h2>${s.shut?'':`
-    <div class="grid">${s.picks.map((p,i)=>{const m=liveOf(p);return`<div class="giocata ${rs[i]}">${m?matchHTML(m)+`<p class="quando">${esc([m.state==='in'?'':m.date.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'}),NAMES[m.comp]].filter(Boolean).join(' · '))}</p>`:`<p class="persa">${esc(p.home||'?')} - ${esc(p.away||'?')}</p>${fl.key?'':'<div class="barraSel"><button data-sincro>Cerca su FlashScore</button></div>'}`}
+    ${vincitaHTML(s,rs,odd)}<div class="grid">${s.picks.map((p,i)=>{const m=liveOf(p);return`<div class="giocata ${rs[i]}">${m?matchHTML(m)+`<p class="quando">${esc([m.state==='in'?'':m.date.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'}),NAMES[m.comp]].filter(Boolean).join(' · '))}</p>`:`<p class="persa">${esc(p.home||'?')} - ${esc(p.away||'?')}</p>${fl.key?'':'<div class="barraSel"><button data-sincro>Cerca su FlashScore</button></div>'}`}
       <button class="bet" data-pick="${p.uid}" data-slip="${s.id}" aria-label="Modifica la giocata"><span><b>${esc(p.text||'Giocata da scrivere')}</b>${p.market?` ${esc(p.market)}`:''}</span>${p.odd?`<i>${p.odd.toFixed(2)}</i>`:''}<b class="st ${rs[i]}">${SAY[rs[i]]}</b></button>${goalLine(p,m)}</div>`}).join('')}</div>
     <div class="barraSel"><button data-carica="${s.id}">+ Screen</button><button data-nuova="${s.id}">+ Partita</button><button data-nome="${s.id}">Rinomina</button><button data-elimina="${s.id}">${sure===s.id?'Sicuro? Elimina':'Elimina'}</button></div>`}</section>`;
 }
@@ -1800,6 +1940,7 @@ function wireMine(){
     else if('nuova'in d)openEdit(d.nuova);
     else if('pick'in d)openEdit(d.slip,d.pick);
     else if('piega'in d){const s=mine.slips.find(s=>s.id===d.piega);s.shut=!s.shut;save();render()}
+    else if('puntata'in d)chiediPuntata(d.puntata);
     else if('nome'in d){const s=mine.slips.find(s=>s.id===d.nome),h=b.closest('section').querySelector('.nome');const n=prompt('Nome della schedina',s.name)?.trim();if(n){s.name=n.slice(0,40);save();render()}}
   },true);
   $('card').addEventListener('click',toggleStar);
@@ -1858,7 +1999,7 @@ async function sendMine(){
 // Dati che arrivano da fuori (link o GitHub): si tiene solo quello che ha la forma giusta.
 function cleanMine(o){
   const txt=(x,n=80)=>String(x??'').slice(0,n),code=x=>txt(x,40).replace(/[^\w-]/g,'');
-  const slips=(o.s||[]).slice(0,300).map(s=>({id:code(s.id)||uid(),name:txt(s.name,40)||'Schedina',shut:!!s.shut,picks:(s.picks||[]).slice(0,60).map(p=>({uid:code(p.uid)||uid(),text:txt(p.text),market:txt(p.market),odd:Number(p.odd)||null,home:txt(p.home),away:txt(p.away),k:/^\d{4}-\d\d-\d\d$/.test(p.k)?p.k:'',id:code(p.id),m:null,manual:['si','no','nulla'].includes(p.manual)?p.manual:undefined}))}));
+  const slips=(o.s||[]).slice(0,300).map(s=>({id:code(s.id)||uid(),name:txt(s.name,40)||'Schedina',shut:!!s.shut,...(Number(s.puntata)>0&&Number(s.puntata)<=1e6?{puntata:Number(s.puntata)}:{}),picks:(s.picks||[]).slice(0,60).map(p=>({uid:code(p.uid)||uid(),text:txt(p.text),market:txt(p.market),odd:Number(p.odd)||null,home:txt(p.home),away:txt(p.away),k:/^\d{4}-\d\d-\d\d$/.test(p.k)?p.k:'',id:code(p.id),m:null,manual:['si','no','nulla'].includes(p.manual)?p.manual:undefined}))}));
   const leagues=(o.l||[]).filter(s=>flLega(s)||Object.hasOwn(NAMES,s)),teams=Object.fromEntries(Object.entries(o.t||{}).slice(0,500).map(([k,v])=>[code(k),txt(v)]));
   const mt=Object.fromEntries(Object.entries(o.mt||{}).filter(([k,v])=>/^(l|o|[tsg]:[\w-]+)$/.test(k)&&Number.isFinite(v)).slice(0,5000));
   const order=(Array.isArray(o.o)?o.o:[]).filter(s=>typeof s==='string'&&Object.hasOwn(NAMES,s.replace(/^w:/,'')));
@@ -1882,7 +2023,7 @@ async function takeMine(text){
 const GH='https://api.github.com',FILE='lm-live.json';
 let sy={key:'',gist:'',ok:0,err:'',busy:false,again:false},last=null,pushT;
 try{sy.key=localStorage.getItem('chiave')||'';sy.gist=localStorage.getItem('gist')||''}catch{}
-const bare=s=>({id:s.id,name:s.name,picks:s.picks.map(p=>({uid:p.uid,text:p.text,market:p.market,odd:p.odd,home:p.home,away:p.away,k:p.k,id:p.id,manual:p.manual||''}))});
+const bare=s=>({id:s.id,name:s.name,...(s.puntata?{puntata:s.puntata}:{}),picks:s.picks.map(p=>({uid:p.uid,text:p.text,market:p.market,odd:p.odd,home:p.home,away:p.away,k:p.k,id:p.id,manual:p.manual||''}))});
 // Ogni cosa ha la sua voce e l'ora dell'ultima modifica: vince la più recente, e anche le cancellazioni passano.
 const flat=o=>new Map([['l',JSON.stringify(o.leagues)],['o',JSON.stringify(o.order)],...Object.entries(o.teams).map(([k,n])=>['t:'+k,n]),...Object.entries(o.games||{}).map(([k,n])=>['g:'+k,n]),...o.slips.map(s=>['s:'+s.id,JSON.stringify(bare(s))])]);
 const has=(f,k)=>k==='l'||k==='o'?f.get(k)!=='[]':f.has(k);
@@ -2224,7 +2365,7 @@ function prLista(){
 }
 function prApri(){
   prQ='';prTrovate=null;
-  $('preferiti').innerHTML=`<div class="testa"><h2>I miei preferiti</h2><button type="button" data-chiudi aria-label="Chiudi">×</button></div>${avHTML()}
+  $('preferiti').innerHTML=`<div class="testa"><h2>I miei preferiti</h2><button type="button" data-chiudi aria-label="Chiudi">×</button></div>${suHTML()}${avHTML()}
     <input type="search" placeholder="Cerca squadra o campionato" aria-label="Cerca squadra o campionato" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><div class="elenco"></div>`;
   prLista();$('preferiti').showModal();$('preferiti').scrollTop=0;
 }
@@ -2392,6 +2533,32 @@ if(AVVISI){
   const tieni=()=>{if(avAcceso()&&!avBusy&&avPuo()&&Notification.permission==='granted')avManda().catch(()=>{})}; // se cambiano preferiti o schedine, lo dice al servizio
   setInterval(tieni,15000);setTimeout(tieni,3000);document.addEventListener('visibilitychange',tieni);
 }
+// ---- Suono al gol: solo ad app aperta, per preferiti, schedine e partita aperta ----
+// I telefoni lasciano suonare una pagina solo dopo un tocco: ogni tocco, se serve, riattiva l'audio.
+const SUONI={stadio:'Stadio',note:'Note'},suDati={};let suCtx=null,suUltimo=0;
+const suScelto=()=>{const s=localStorage.getItem('suono');return Object.hasOwn(SUONI,s||'')?s:''};
+function suPronto(){
+  try{
+    if(!suCtx){if(navigator.audioSession)navigator.audioSession.type='ambient';suCtx=new(window.AudioContext||window.webkitAudioContext)()}
+    if(suCtx.state!=='running')suCtx.resume().catch(()=>{});
+    const s=suScelto();if(s)suDati[s]??=fetch(`suoni/${s}.mp3`).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>new Promise((si,no)=>suCtx.decodeAudioData(b,si,no))).catch(e=>{console.warn(e);delete suDati[s]});
+  }catch(e){console.warn(e)}
+}
+async function suona(){
+  const s=suScelto();if(!s||!suCtx)return;const b=await suDati[s];if(!b)return;
+  const n=suCtx.createBufferSource();n.buffer=b;n.connect(suCtx.destination);n.start();
+}
+function suonaGol(m){
+  if(!suScelto()||document.hidden||Date.now()-suUltimo<2500||!(mia(m)||m.id===open||mine.leagues.includes(m.comp)||picks().some(p=>p.id===m.id)))return;
+  suUltimo=Date.now();suona();
+}
+const suDentro=()=>{const s=suScelto();return`<button type="button" role="switch" aria-checked="${!!s}" data-suono><span><b>Suono al gol</b><small>Per i tuoi preferiti, le schedine e la partita aperta. Solo con l'app aperta</small></span><i></i></button>${s?`<div class="qualeSuono" role="group" aria-label="Scegli il suono">${Object.entries(SUONI).map(([k,n])=>`<button type="button" data-suono="${k}" aria-pressed="${s===k}">${n}</button>`).join('')}</div>`:''}`};
+const suHTML=()=>`<div class="avvisi" id="suono">${suDentro()}</div>`;
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-suono]');
+  if(b){const k=b.dataset.suono||(suScelto()?'':'stadio');try{k?localStorage.setItem('suono',k):localStorage.removeItem('suono')}catch{}$('suono').innerHTML=suDentro()}
+  if(suScelto()&&(b||suCtx?.state!=='running')){suPronto();if(b)suona()}
+});
 function matchHTML(m){
   const g=goals.get(m.id),fresh=g?.until>Date.now();
   const row=(t,w)=>`<div class="team${t.win?' win':''}${fresh&&g[w]?' scorer':''}">${crest(t)}<span${t.name.length>10?` class="${t.name.length>13?'lungo lunghissimo':'lungo'}"`:''}>${esc(t.name)}</span>${dieciHTML(m,w)}${fresh&&g[w]&&Date.now()<g.until-GOAL_MS+4000?'<b class="lampo" aria-hidden="true">GOAL</b>':''}</div>
@@ -2440,7 +2607,7 @@ function render(){
   for(const b of $('menu').querySelectorAll('[data-l]'))b.setAttribute('aria-current',b.dataset.l===league);
   let html='',live=0,total=0,warn='';
   if(failed.length)warn=`<p class="warn">Aggiornamento non riuscito per ${esc(failed.map(s=>NAMES[s]).join(', '))}. Riprovo da solo tra poco.</p>`;
-  if(view==='sel')keepSnaps();
+  if(view==='sel'){keepSnaps();festa()}
   document.body.classList.toggle('v-sel',view==='sel');document.body.classList.toggle('v-news',view==='news');document.body.classList.toggle('v-fav',view==='fav');for(const b of document.querySelectorAll('#viste button'))b.setAttribute('aria-current',b.dataset.v===view);
   const all=[...data.values()].flat().filter(m=>view!=='fav'||isFav(m)).sort((a,b)=>order[a.state]-order[b.state]||a.date-b.date);
   const now=all.filter(m=>m.state==='in'),rest=only?[]:all.filter(m=>m.state!=='in');
@@ -2528,7 +2695,7 @@ function compare(ms){
     const old=scores.get(m.id),h=m.home.score,a=m.away.score,visto=old&&Date.now()-old[3]<60000;
     out.push(...nuoviRossi(m,visto));
     if(old&&!visto&&!(h>old[0]&&appena(m,'home')||a>old[1]&&appena(m,'away'))){if(h!==old[0]||a!==old[1])goals.delete(m.id);scores.set(m.id,[h,a,m.state==='in',Date.now()]);continue}
-    if(old&&(m.state==='in'||old[2])&&(h>old[0]||a>old[1])){goals.set(m.id,{until:Date.now()+GOAL_MS,home:h>old[0],away:a>old[1]});out.push(`Gol! ${m.home.name} ${h} - ${a} ${m.away.name}`)}
+    if(old&&(m.state==='in'||old[2])&&(h>old[0]||a>old[1])){goals.set(m.id,{until:Date.now()+GOAL_MS,home:h>old[0],away:a>old[1]});suonaGol(m);out.push(`Gol! ${m.home.name} ${h} - ${a} ${m.away.name}`)}
     else if(old&&(h<old[0]||a<old[1])){goals.delete(m.id);out.push(`Gol annullato: ${m.home.name} ${h} - ${a} ${m.away.name}`)}
     scores.set(m.id,[h,a,m.state==='in',Date.now()]);
   }
@@ -2626,7 +2793,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
-const VERS=1798556231;
+const VERS=1798557052;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.

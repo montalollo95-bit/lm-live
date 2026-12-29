@@ -2,7 +2,7 @@
 const GH='https://api.github.com',FILE='lm-live.json';
 let sy={key:'',gist:'',ok:0,err:'',busy:false,again:false},last=null,pushT;
 try{sy.key=localStorage.getItem('chiave')||'';sy.gist=localStorage.getItem('gist')||''}catch{}
-const bare=s=>({id:s.id,name:s.name,picks:s.picks.map(p=>({uid:p.uid,text:p.text,market:p.market,odd:p.odd,home:p.home,away:p.away,k:p.k,id:p.id,manual:p.manual||''}))});
+const bare=s=>({id:s.id,name:s.name,...(s.puntata?{puntata:s.puntata}:{}),picks:s.picks.map(p=>({uid:p.uid,text:p.text,market:p.market,odd:p.odd,home:p.home,away:p.away,k:p.k,id:p.id,manual:p.manual||''}))});
 // Ogni cosa ha la sua voce e l'ora dell'ultima modifica: vince la più recente, e anche le cancellazioni passano.
 const flat=o=>new Map([['l',JSON.stringify(o.leagues)],['o',JSON.stringify(o.order)],...Object.entries(o.teams).map(([k,n])=>['t:'+k,n]),...Object.entries(o.games||{}).map(([k,n])=>['g:'+k,n]),...o.slips.map(s=>['s:'+s.id,JSON.stringify(bare(s))])]);
 const has=(f,k)=>k==='l'||k==='o'?f.get(k)!=='[]':f.has(k);

@@ -276,5 +276,20 @@ r("${crest(t)}<span>${esc(t.name)}</span>${dieciHTML(m,w)}","${crest(t)}<span${t
 {const i=s.indexOf("const BALL='"),j=s.indexOf('\n',i);if(i<0)throw Error('BALL');s=s.slice(0,i)+"const BALL='<img class=\"ball\" src=\"stemmi/pallone.png\" width=\"20\" height=\"20\" alt=\"Gol\">';"+s.slice(j)}
 r("${fresh&&g[w]?'<b class=\"gol\">GOAL</b>':''}</div>","</div>");
 r("${esc(t.name)}</span>${dieciHTML(m,w)}</div>","${esc(t.name)}</span>${dieciHTML(m,w)}${fresh&&g[w]&&Date.now()<g.until-GOAL_MS+4000?'<b class=\"lampo\" aria-hidden=\"true\">GOAL</b>':''}</div>");
+// Grafico della spinta (spinta.js), classifica in diretta (classdiretta.js), puntata e festa (vincita.js), suono al gol (suono.js).
+r("function cardHTML(m){\n",fs.readFileSync(D+'spinta.js','utf8')+"function cardHTML(m){\n");
+r(":((isFl(m.id)?flCrono(m):cronoHTML(m))||",":spintaHTML(m)+((isFl(m.id)?flCrono(m):cronoHTML(m))||");
+r("function tableHTML(m){\n",fs.readFileSync(D+'classdiretta.js','utf8')+"function tableHTML(m){\n");
+r("mine=f.val.filter(g=>g.rows.some(r=>ours.includes(r.id)));","mine=inDiretta(m,f.val).filter(g=>g.rows.some(r=>ours.includes(r.id)));");
+r("fact(k,3e5,()=>isFl(m.id)?flTabella(m)","fact(k,m.state==='in'?6e4:3e5,()=>isFl(m.id)?flTabella(m)");
+r("</span></h4>`:''}<table class=\"tab\">","</span></h4>`:''}${g.diretta?'<p class=\"diretta\"><b>In diretta</b> con i risultati di adesso</p>':''}<table class=\"tab\">");
+r("${crest(r)}<span>${esc(r.name)}</span></span></th>","${crest(r)}<span>${esc(r.name)}</span>${cdSegni(r)}</span></th>");
+r("function slipHTML(s){\n",fs.readFileSync(D+'vincita.js','utf8')+"function slipHTML(s){\n");
+r("${s.shut?'':`\n    <div class=\"grid\">","${s.shut?'':`\n    ${vincitaHTML(s,rs,odd)}<div class=\"grid\">");
+r("else if('nome'in d){","else if('puntata'in d)chiediPuntata(d.puntata);\n    else if('nome'in d){");
+r("if(view==='sel')keepSnaps();","if(view==='sel'){keepSnaps();festa()}");
+r("function matchHTML(m){",fs.readFileSync(D+'suono.js','utf8')+"function matchHTML(m){");
+r("</button></div>${avHTML()}\n","</button></div>${suHTML()}${avHTML()}\n");
+r("out.push(`Gol! ${m.home.name}","suonaGol(m);out.push(`Gol! ${m.home.name}");
 fs.writeFileSync('index.html',s);
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');
