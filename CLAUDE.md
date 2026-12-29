@@ -28,7 +28,7 @@ La pagina cambia solo quando le modifiche arrivano su `main`. Dopo il push contr
 - Una partita per riga, anche su PC. Nessun cerchio bianco attorno a loghi e pulsanti. Niente bianco dietro i risultati finiti. Niente barre di scorrimento grigie.
 - Minuto in diretta rosso con testo bianco in grassetto. Al gol tutta la riga diventa rossa, "GOAL" lampeggia veloce al posto del nome di chi ha segnato e poi resta il pallone accanto al numero di chi ha segnato; il punteggio non si sposta. Pallone: `stemmi/pallone.png` (immagine scelta e mandata dall'utente), non cambiarlo né ridisegnarlo.
 - Sul telefono le sezioni stanno in una barra in basso con le icone e il logo è piccolo; sul computer restano in alto.
-- Risultato con i soli numeri, senza riquadri o quadrati intorno (provati e rifiutati); stemmi grandi nelle righe. Mai rosso accanto a rosso: il cartellino degli espulsi sta tra stemma e nome, lontano dal risultato.
+- Risultato con i soli numeri, senza riquadri o quadrati intorno (provati e rifiutati); stemmi grandi nelle righe. Il cartellino degli espulsi sta accanto al risultato, centrato sulla linea dei numeri, anche in diretta (scelto dall'utente vedendo le immagini).
 - Non sbiadire il nome di chi perde, niente colori delle squadre sulle righe, niente marcatori nell'elenco: proposte rifiutate.
 - Niente conto alla rovescia sulle partite: proposto e rifiutato.
 - Niente schedina a schermo pieno (c'è già Selezionate), statistiche personali, riassunto della serata: proposte e rifiutate, non riproporle.

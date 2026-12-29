@@ -837,3 +837,8 @@ body::before{background:linear-gradient(#0b1c42f0,#0d2754b3 34%,#0d2142a1 62%,#0
 #card .plate .crest,.fascia .grande .crest,#card .golone .crest{filter:drop-shadow(0 3px 7px #00000073)}
 #card .plate .crest img,.fascia .grande .crest img,#card .golone .crest img{filter:var(--filo)}
 .mappa .linea rect{fill:#f9f8f6}.bilancio{margin-inline:8px;border-radius:14px}.avvisi{border-radius:14px}
+/* Cartellino degli espulsi accanto al risultato, sulla stessa linea dei numeri (chiesto dall'utente); durante il gol resta vicino allo stemma */
+.dieci{width:16px;height:20px;border-radius:4px;line-height:20px}
+.match:not(.rete) .team>.dieci{order:3;margin:0 -2.5px 0 auto;translate:0 -.65px}.match:not(.rete)>:nth-child(4)>.dieci{margin:0 auto 0 -2.5px}
+/* Altezze intere: numeri e cartellino cadono sugli stessi pixel */
+.top p{line-height:17px}#day{line-height:17px}#live h2{line-height:19px}#live h3{line-height:17px}.giocata .quando{line-height:16px}
