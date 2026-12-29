@@ -1628,8 +1628,10 @@ function cdPartite(m){
 }
 function cdGiocate(m,x){
   const k='dc|'+x.id;fact(k,36e5,async()=>{
-    const ev=(await ask(`${API}${m.comp}/teams/${x.home.id}/schedule`)).events||[],q=ev.find(e=>e.id===x.id);if(!q)return-1;
-    return ev.filter(e=>e.id!==x.id&&e.seasonType?.id===q.seasonType?.id&&e.competitions?.[0]?.status?.type?.completed).length;
+    // La partita in corso ESPN la mette solo nell'elenco delle prossime (fixture=true), non in quello delle giocate.
+    const u=`${API}${m.comp}/teams/${x.home.id}/schedule`,[ev,dopo]=(await Promise.all([ask(u),ask(u+'?fixture=true')])).map(j=>j.events||[]);
+    const fase=e=>e.seasonType?.type??e.seasonType?.id,q=[...dopo,...ev].find(e=>e.id===x.id);if(!q)return-1;
+    return ev.filter(e=>e.id!==x.id&&fase(e)===fase(q)&&e.competitions?.[0]?.status?.type?.completed).length;
   });
   return facts.get(k)?.val;
 }
@@ -2990,7 +2992,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
-const VERS=1798567640;
+const VERS=1798570310;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.

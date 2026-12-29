@@ -9,8 +9,10 @@ function cdPartite(m){
 }
 function cdGiocate(m,x){
   const k='dc|'+x.id;fact(k,36e5,async()=>{
-    const ev=(await ask(`${API}${m.comp}/teams/${x.home.id}/schedule`)).events||[],q=ev.find(e=>e.id===x.id);if(!q)return-1;
-    return ev.filter(e=>e.id!==x.id&&e.seasonType?.id===q.seasonType?.id&&e.competitions?.[0]?.status?.type?.completed).length;
+    // La partita in corso ESPN la mette solo nell'elenco delle prossime (fixture=true), non in quello delle giocate.
+    const u=`${API}${m.comp}/teams/${x.home.id}/schedule`,[ev,dopo]=(await Promise.all([ask(u),ask(u+'?fixture=true')])).map(j=>j.events||[]);
+    const fase=e=>e.seasonType?.type??e.seasonType?.id,q=[...dopo,...ev].find(e=>e.id===x.id);if(!q)return-1;
+    return ev.filter(e=>e.id!==x.id&&fase(e)===fase(q)&&e.competitions?.[0]?.status?.type?.completed).length;
   });
   return facts.get(k)?.val;
 }
