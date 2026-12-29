@@ -11,7 +11,7 @@ async function flGet(path){
   if(flConta()>=FLMAX){fl.err='Raggiunto il limite di richieste di oggi: riprende domani.';fl.fino=Date.now()+600000;throw Error('limite')}
   let r;try{r=await fetch(FLU+path,{cache:'no-store',headers:{'x-rapidapi-key':fl.key,'x-rapidapi-host':FLH},signal:AbortSignal.timeout(path.startsWith('list')?40000:15000)})}catch(e){fl.err='FlashScore non risponde. Riprovo da solo tra poco.';fl.fino=Date.now()+10000;throw e}
   if(!r.ok){
-    if(/^(h2h|standings)/.test(path)&&[400,404,422].includes(r.status))return[]; // manca solo quella scheda: il resto continua
+    if(/^(h2h|standings|match\/)/.test(path)&&[400,404,422].includes(r.status))return[]; // manca solo quella scheda: il resto continua
     fl.err=r.status===401||r.status===403?'La chiave non è valida, oppure il piano FlashScore non è attivo.':r.status===429?'Richieste finite per oggi, o troppe insieme. Riprovo più tardi.':'FlashScore non risponde. Riprovo da solo tra poco.';
     fl.fino=Date.now()+(r.status===429||r.status<404?600000:60000);throw Error('FlashScore '+r.status);
   }
@@ -20,7 +20,8 @@ async function flGet(path){
 const TERRA={}; // Paese dei campionati di FlashScore, in italiano
 const PAESI={England:'Inghilterra',Scotland:'Scozia',Wales:'Galles','Northern Ireland':'Irlanda del Nord',World:'Mondo'};
 try{const it=new Intl.DisplayNames('it',{type:'region',fallback:'none'}),en=new Intl.DisplayNames('en',{type:'region',fallback:'none'});for(let i=0;i<676;i++){const c=String.fromCharCode(65+(i/26|0),65+i%26),a=it.of(c),b=en.of(c);if(a&&b)PAESI[b]??=a}}catch{}
-const flNome=m=>{if(m?.lega){NAMES[m.comp]??=m.lega;TERRA[m.comp]??=m.terra}return m};
+const flIt=n=>String(n).replace(/\bGroup ([A-Z]|\d{1,2})\b/g,'Girone $1'); // solo per i nomi mostrati: i codici restano come li scrive FlashScore
+const flNome=m=>{if(m?.lega){NAMES[m.comp]??=flIt(m.lega);TERRA[m.comp]??=m.terra}return m};
 // Stemmi: gli elenchi li danno a 30 punti (sfocati), il dettaglio di una partita a 100. L'app ricorda quello grande: inizio del nome del file piccolo -> file grande.
 const flLogo=u=>/^https:\/\/static\.flashscore\.com\/[\w./-]+$/.test(u)?u:'',flSigla=u=>String(u).split('/').pop().split('-')[0];
 let flGrandi={};try{flGrandi=JSON.parse(localStorage.getItem('flStemmi')||'{}')||{}}catch{}
@@ -33,10 +34,12 @@ function flImpara(t){
 function flNitido(m){
   if(fl.key&&!m.old&&[m.home,m.away].some(t=>t.logo&&flGrande(t.logo)===t.logo))fact('st|'+m.id,864e5,async()=>{const x=await flGet('details?match_id='+m.id.slice(3));flImpara(x.home_team);flImpara(x.away_team);return 1});
 }
+// Dopo i rigori FlashScore aggiunge un gol a chi passa: si mostra il pareggio, con i rigori a parte.
+const flPunti=(g,w,rig)=>rig&&Math.abs(g.home-g.away)===1?Math.min(g.home,g.away):Number(g[w])||0;
 function flPartita(x,torneo,paese){
   flImpara(x.home_team);flImpara(x.away_team);
   const s=x.match_status||{},g=x.scores||{},st=String(s.stage||''),fine=s.is_finished||/^(finished|after|awarded)/i.test(st);
-  const side=(t,w)=>({id:'',name:t?.name||'?',full:'',logo:flLogo(t?.small_image_path),abbr:t?.short_name||'',color:'',score:Number(g[w])||0,pens:g[w+'_penalties']??undefined,win:false,events:[]});
+  const side=(t,w)=>({id:'',name:t?.name||'?',full:'',logo:flLogo(t?.small_image_path),abbr:t?.short_name||'',color:'',score:flPunti(g,w,s.is_finished_after_penalties),pens:g[w+'_penalties']??undefined,win:false,events:[]});
   const code=s.is_postponed?'STATUS_POSTPONED':s.is_cancelled?'STATUS_CANCELED':/abandon/i.test(st)?'STATUS_ABANDONED':/interrupt|suspend/i.test(st)?'STATUS_SUSPENDED':s.is_finished_after_penalties?'STATUS_FINAL_PEN':s.is_finished_after_extra_time?'STATUS_FINAL_AET':fine?'STATUS_FULL_TIME':/half.?time/i.test(st)?'STATUS_HALFTIME':/penalt/i.test(st)?'STATUS_SHOOTOUT':/extra/i.test(st)?'STATUS_EXTRA_TIME':s.is_in_progress?'STATUS_IN_PROGRESS':'STATUS_SCHEDULED';
   const state=fine||/POSTPONED|CANCEL|ABANDON/.test(code)?'post':s.is_in_progress?'in':'pre',t=String(s.live_time??'').match(/^(\d+)(?:\+(\d+))?/);
   return flNome({id:'fs-'+x.match_id,comp:'fs.'+torneo.id,lega:torneo.nome,terra:PAESI[paese]||paese||'Altre competizioni',date:new Date(x.timestamp*1000),state,code,clock:t?t[1]+"'"+(t[2]?`+${t[2]}'`:''):'',per:s.period_number||0,home:side(x.home_team,'home'),away:side(x.away_team,'away')});

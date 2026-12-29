@@ -36,9 +36,10 @@ function toggleStar(e){
 }
 // Preferiti: prima le partite delle mie squadre (in corso, poi le altre), sotto quelle dei campionati.
 function favSopra(tutte,grid){
+  const perComp=l=>[...Map.groupBy(l,m=>m.comp)].sort(([a],[b])=>byPri(a,b)).map(([c,ms])=>`<h3>${logo(c)}${esc([...new Set([land(c),NAMES[c]])].join(' › '))}</h3>${grid(ms)}`).join('');
   const vuoto=!mine.leagues.length&&!Object.keys(mine.teams).length&&!Object.keys(mine.games).length;
   const una=tutte.filter(m=>mine.games[m.id]),sq=tutte.filter(m=>!mine.games[m.id]),altre=Object.values(mine.games).filter(v=>v.slice(0,10)>=today()&&v.slice(0,10)!==current()).sort();
-  return`<div class="wrap rest sopra"><div class="barraSel"><button data-rotella>${ROTELLA}Scegli preferiti</button>${syncBtn()}</div>${vuoto?'<div class="msg"><p>Tocca la rotella e scegli le tue squadre e i tuoi campionati: li ritrovi qui. Per una partita sola, aprila e tocca la stella in alto.</p></div>':flAvviso()+(una.length||altre.length?`<section><h2>Le mie partite</h2>${una.length?grid(una):''}${altre.map(v=>`<button class="altroGiorno" data-go="${v.slice(0,10)}">${esc(short(v.slice(0,10))+' · '+v.slice(11))}</button>`).join('')}</section>`:'')+(sq.length?`<section><h2>Le mie squadre</h2>${[...Map.groupBy(sq,m=>m.comp)].sort(([a],[b])=>byPri(a,b)).map(([c,ms])=>`<h3>${logo(c)}${esc([...new Set([land(c),NAMES[c]])].join(' › '))}</h3>${grid(ms)}`).join('')}</section>`:'')}</div>`;
+  return`<div class="wrap rest sopra"><div class="barraSel"><button data-rotella>${ROTELLA}Scegli preferiti</button>${syncBtn()}</div>${vuoto?'<div class="msg"><p>Tocca la rotella e scegli le tue squadre e i tuoi campionati: li ritrovi qui. Per una partita sola, aprila e tocca la stella in alto.</p></div>':flAvviso()+(una.length||altre.length?`<section><h2>Le mie partite</h2>${perComp(una)}${altre.map(v=>`<button class="altroGiorno" data-go="${v.slice(0,10)}">${esc(short(v.slice(0,10))+' · '+v.slice(11))}</button>`).join('')}</section>`:'')+(sq.length?`<section><h2>Le mie squadre</h2>${perComp(sq)}</section>`:'')}</div>`;
 }
 function favHTML(rest,grid){
   let h='';for(const s of[...mine.leagues].sort(byPri)){const ms=rest.filter(m=>m.comp===s&&!mia(m));if(ms.length)h+=`<section><h2>${logo(s)}${esc(NAMES[s])}<small>${esc(land(s))}</small>${star(s)}</h2>${grid(ms)}</section>`}
@@ -200,16 +201,27 @@ function keepSnaps(){
 let sure='';
 // Dentro la schedina le partite si vedono per giorno e ora; quelle senza data in fondo. L'ordine salvato non cambia.
 const quando=p=>{const m=liveOf(p);return m?+m.date:p.k?+parse(p.k)+864e5-1:Infinity};
+// Riepilogo sopra le schedine: come vanno tutte insieme e la prossima partita da seguire.
+function riepilogo(){
+  const n={corso:0,si:0,no:0},gioca=new Set(),poi=new Map();
+  for(const s of mine.slips){
+    if(!s.picks.length)continue;const rs=s.picks.map(p=>outcome(p,liveOf(p))),st=rs.includes('no')?'no':rs.every(r=>r==='si'||r==='nulla')?'si':'corso';n[st]++;
+    for(const p of s.picks){const m=liveOf(p);if(m?.state==='in')gioca.add(m.id);else if(st==='corso'&&m?.state==='pre'&&+m.date>Date.now())poi.set(m.id,m)}
+  }
+  if(!n.corso&&!n.si&&!n.no)return'';
+  const m=[...poi.values()].sort((a,b)=>a.date-b.date)[0],k=m&&key(m.date),g=!m?'':k===today()?'oggi':k===plus(today(),1)?'domani':m.date.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
+  return`<div class="riepilogo"><div><b>${n.corso}</b>In corso</div><div class="si"><b>${n.si}</b>${n.si===1?'Vinta':'Vinte'}</div><div class="no"><b>${n.no}</b>${n.no===1?'Persa':'Perse'}</div>${gioca.size?`<p><strong>${gioca.size===1?'1 partita':gioca.size+' partite'}</strong> in campo adesso</p>`:''}${m?`<p>Prossima: <strong>${esc(m.home.name)} - ${esc(m.away.name)}</strong>, ${g} alle ${hm(m.date)}</p>`:''}</div>`;
+}
 function slipHTML(s){
   const ore=new Map(s.picks.map(p=>[p,quando(p)]));s={...s,picks:[...s.picks].sort((a,b)=>ore.get(a)===ore.get(b)?0:ore.get(a)-ore.get(b))};
   const rs=s.picks.map(p=>outcome(p,liveOf(p))),n=x=>rs.filter(r=>r===x).length,won=n('si')+n('nulla'),odd=s.picks.reduce((a,p,i)=>a*(rs[i]==='nulla'?1:p.odd||1),1);
   const st=!s.picks.length?['','Vuota']:n('no')?['no','Persa']:won===s.picks.length?['si','Vinta']:['corso',`${n('si')} su ${s.picks.length} prese`];
   return`<section class="schedina ${st[0]}"><h2><button class="fold" data-piega="${s.id}" aria-expanded="${!s.shut}"><span class="nome">${esc(s.name)}</span><small>${s.picks.length===1?'1 partita':s.picks.length+' partite'}${odd>1?` · quota ${odd.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})}`:''}</small><b class="st ${st[0]}">${st[1]}</b><span class="chev"></span></button></h2>${s.shut?'':`
-    <div class="grid">${s.picks.map((p,i)=>{const m=liveOf(p);return`<div class="giocata ${rs[i]}">${m?matchHTML(m)+(m.state==='pre'?`<p class="quando">${esc(m.date.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'}))} · ${esc(NAMES[m.comp]||'')}</p>`:''):`<p class="persa">${esc(p.home||'?')} - ${esc(p.away||'?')}</p>${fl.key?'':'<div class="barraSel"><button data-sincro>Cerca su FlashScore</button></div>'}`}
+    <div class="grid">${s.picks.map((p,i)=>{const m=liveOf(p);return`<div class="giocata ${rs[i]}">${m?matchHTML(m)+`<p class="quando">${esc([m.state==='in'?'':m.date.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'}),NAMES[m.comp]].filter(Boolean).join(' · '))}</p>`:`<p class="persa">${esc(p.home||'?')} - ${esc(p.away||'?')}</p>${fl.key?'':'<div class="barraSel"><button data-sincro>Cerca su FlashScore</button></div>'}`}
       <button class="bet" data-pick="${p.uid}" data-slip="${s.id}" aria-label="Modifica la giocata"><span><b>${esc(p.text||'Giocata da scrivere')}</b>${p.market?` ${esc(p.market)}`:''}</span>${p.odd?`<i>${p.odd.toFixed(2)}</i>`:''}<b class="st ${rs[i]}">${SAY[rs[i]]}</b></button>${goalLine(p,m)}</div>`}).join('')}</div>
     <div class="barraSel"><button data-carica="${s.id}">+ Screen</button><button data-nuova="${s.id}">+ Partita</button><button data-nome="${s.id}">Rinomina</button><button data-elimina="${s.id}">${sure===s.id?'Sicuro? Elimina':'Elimina'}</button></div>`}</section>`;
 }
-const slipsHTML=()=>`<div class="wrap rest"><div class="barraSel"><button class="forte" data-carica="">Carica screen</button><button data-vuota>Schedina a mano</button></div>${reading?`<p class="warn">${esc(reading)}</p>`:''}${failed.length?'<p class="warn">Aggiornamento non riuscito. Riprovo da solo tra poco.</p>':''}${mine.slips.map(slipHTML).join('')||(reading?'':'<div class="msg"><p>Carica lo screen di una schedina: riconosco le partite e la giocata, e qui segui i risultati. Sul computer puoi anche incollarlo con Ctrl+V.</p></div>')}</div>`;
+const slipsHTML=()=>`<div class="wrap rest"><div class="barraSel"><button class="forte" data-carica="">Carica screen</button><button data-vuota>Schedina a mano</button></div>${reading?`<p class="warn">${esc(reading)}</p>`:''}${failed.length?'<p class="warn">Aggiornamento non riuscito. Riprovo da solo tra poco.</p>':''}${riepilogo()}${mine.slips.map(slipHTML).join('')||(reading?'':'<div class="msg"><p>Carica lo screen di una schedina: riconosco le partite e la giocata, e qui segui i risultati. Sul computer puoi anche incollarlo con Ctrl+V.</p></div>')}</div>`;
 const newSlip=ps=>({id:uid(),name:'Schedina '+(1+Math.max(0,...mine.slips.map(s=>+s.name.match(/^Schedina (\d+)$/)?.[1]||0))),picks:ps});
 const sign=ps=>ps.map(p=>[p.id||plain(p.home+p.away),plain(p.text),plain(p.market)].join()).sort().join('|');
 async function takeImages(files,into){

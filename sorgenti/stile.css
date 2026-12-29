@@ -662,3 +662,7 @@ body:not(.tasti) :focus-visible:not(input,textarea,select){outline:none!importan
 .match.rete .score,.match.rete .score.scorer{font-size:16px}.altroGiorno{min-height:42px}}
 @media(max-width:385px){.match .team{gap:4px;padding-inline:5px 2px;font-size:12.5px}.match>:nth-child(4){padding:0 5px 0 2px}.match .crest{width:20px;height:20px}}
 main .bet:focus-visible{outline-color:var(--blue);outline-offset:-3px}
+/* Riepilogo delle schedine */
+.riepilogo{display:grid;grid-template-columns:repeat(3,1fr);gap:0 8px;margin:0 0 10px;padding:10px 12px;border-radius:14px;background:#0a1c7a94;color:#fff;font-size:12.5px;text-align:center}
+.riepilogo b{display:block;font-size:22px;font-weight:850;line-height:1.1}.riepilogo .si b{color:#6be39a}.riepilogo .no b{color:#ff8f9f}
+.riepilogo p{grid-column:1/-1;margin:7px 0 0;font-size:13px;line-height:1.3}

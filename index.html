@@ -679,6 +679,10 @@ body:not(.tasti) :focus-visible:not(input,textarea,select){outline:none!importan
 .match.rete .score,.match.rete .score.scorer{font-size:16px}.altroGiorno{min-height:42px}}
 @media(max-width:385px){.match .team{gap:4px;padding-inline:5px 2px;font-size:12.5px}.match>:nth-child(4){padding:0 5px 0 2px}.match .crest{width:20px;height:20px}}
 main .bet:focus-visible{outline-color:var(--blue);outline-offset:-3px}
+/* Riepilogo delle schedine */
+.riepilogo{display:grid;grid-template-columns:repeat(3,1fr);gap:0 8px;margin:0 0 10px;padding:10px 12px;border-radius:14px;background:#0a1c7a94;color:#fff;font-size:12.5px;text-align:center}
+.riepilogo b{display:block;font-size:22px;font-weight:850;line-height:1.1}.riepilogo .si b{color:#6be39a}.riepilogo .no b{color:#ff8f9f}
+.riepilogo p{grid-column:1/-1;margin:7px 0 0;font-size:13px;line-height:1.3}
 </style>
 </head>
 <body>
@@ -926,13 +930,13 @@ function cronoHTML(m){
     :`<li class="${e.w}"><b class="min">${esc(e.min)}</b><i class="ic">${e.kind==='sub'?CAMBIO:e.kind==='miss'?NOGOL:ICON[e.kind]}</i>${e.kind==='goal'&&ok?`<b class="ris">${e.ris}</b>`:''}<span class="chi"><strong>${esc(e.who)}</strong>${e.di?` <small>${esc(e.di)}</small>`:''}</span></li>`;
   return`<ul class="crono" aria-label="Cronologia">${m.home.pens!=null?`<li class="tempo"><span>Rigori <b>${esc(m.home.pens)} - ${esc(m.away.pens)}</b></span></li>`:''}${f.reverse().map(riga).join('')}</ul>`;
 }
-// ---- Partite di FlashScore: Ultime, Testa a testa e Classifica. Una richiesta sola quando si tocca la scheda, poi si tiene un'ora ----
+// ---- Partite di FlashScore: marcatori, Ultime, Testa a testa e Classifica. Una richiesta sola quando si tocca la scheda, poi si tiene un'ora ----
 const FLTABS=['partita','ultime','testa','classifica'];
 function flVecchia(x){
   const s=x.scores||{},rig=x.status==='AFTER_PENALTIES'&&s.home_penalties!=null,terra=PAESI[x.country_name]||x.country_name||'Mondo',nome=String(x.tournament_name||'Altra competizione').replace(/[|<>]/g,' '),slug=`fl:${terra}|${nome}`;
   if(!/^(FINISHED|AFTER_)/.test(x.status)||s.home==null||s.away==null)return null;flLega(slug);
-  const side=w=>{const t=x[w+'_team']||{};return{id:String(t.team_id||''),name:t.name||'?',abbr:'',color:'',logo:flLogo(t.image_path),score:Number((rig?s[w+'_full_time']:null)??s[w]),pens:rig?s[w+'_penalties']:undefined}};
-  return{id:'fs-'+x.match_id,date:new Date(x.timestamp*1000),comp:nome,slug,code:rig?'STATUS_FINAL_PEN':x.status==='FINISHED'?'STATUS_FULL_TIME':'STATUS_FINAL_AET',home:side('home'),away:side('away')};
+  const side=w=>{const t=x[w+'_team']||{};return{id:String(t.team_id||''),name:t.name||'?',abbr:'',color:'',logo:flLogo(t.image_path),score:flPunti(s,w,rig),pens:rig?s[w+'_penalties']:undefined}};
+  return{id:'fs-'+x.match_id,date:new Date(x.timestamp*1000),comp:flIt(nome),slug,code:rig?'STATUS_FINAL_PEN':x.status==='FINISHED'?'STATUS_FULL_TIME':'STATUS_FINAL_AET',home:side('home'),away:side('away')};
 }
 // Codice della squadra tra quelle ricevute: prima il nome identico, poi il più simile.
 function flChi(t,squadre){
@@ -952,6 +956,36 @@ function flZona(d){
   if(/play ?-?out|relegation.*play ?-?offs?/i.test(d))return['Spareggi salvezza','#ff9aa3'];
   if(/play ?-?offs?/i.test(d))return['Spareggi promozione','#7fa2ff'];
   return zone(d.replace(/^Promotion - (?=.*(champions league|europa league|conference league))/i,''));
+}
+// Marcatori, cartellini e cambi: solo per la partita aperta, ogni minuto se si gioca (subito se cambia il risultato).
+const flSegno=m=>[m.state,m.home.score,m.away.score].join();
+async function flEventi(m){
+  const segno=flSegno(m),j=await flGet('match/summary?match_id='+m.id.slice(3)),f=[];
+  (Array.isArray(j)?j:[]).forEach((e,i)=>{
+    const n=String(e.period||''),t=String(e.minutes??'').match(/^(\d+)(?:\+(\d+))?/);if(/penal/i.test(n)||!t||!/^(home|away)$/.test(e.team))return;
+    const ps=e.players||[],chi=r=>ps.find(p=>r.test(p.type||'')),v={i,per:/1st/i.test(n)?1:/2nd/i.test(n)?2:+t[1]>105?4:3,min:t[1]+"'"+(t[2]?`+${t[2]}'`:''),raw:'',team:e.team,pid:''},metti=(kind,p,di='')=>f.push({...v,kind,who:p.name||'Giocatore non indicato',di});
+    const rig=chi(/^penalty( goal)?$/i),gol=chi(/^goal$/i),auto=chi(/^own ?goal$/i),no=chi(/^penalty missed$/i),rosso=chi(/red card/i),giallo=chi(/^yellow card$/i),su=chi(/substitution - in/i),ass=chi(/^assist/i)?.name;
+    if(auto)metti('goal',auto,'autogol');else if(rig)metti('goal',rig,'rigore');else if(gol)metti('goal',gol,ass?'assist '+ass:'');
+    if(no)metti('miss',no,'rigore sbagliato');if(rosso)metti('red',rosso,giallo?'doppia ammonizione':'');else if(giallo)metti('yellow',giallo);
+    if(su)metti('sub',su,chi(/substitution - out/i)?.name||'');
+  });
+  // L'autogol può essere scritto dalla parte di chi l'ha fatto: vale il lato che torna col risultato.
+  const conti=()=>['home','away'].every(w=>f.filter(e=>e.kind==='goal'&&e.team===w).length===m[w].score),gira=()=>f.forEach(e=>{if(e.di==='autogol')e.team=e.team==='home'?'away':'home'});
+  if(!conti()){gira();if(!conti())gira()}
+  const fine=(per,t)=>f.push({i:999,per,min:'',raw:'',team:'',pid:'',who:'',di:'',kind:'fine',t});
+  if(f.length){if(m.state==='post'||m.code==='STATUS_HALFTIME'||m.per>1||f.some(e=>e.per>1))fine(1,'halftime');if(m.state==='post'||f.some(e=>e.per>2))fine(2,'end-regular-time')}
+  return{segno,f};
+}
+function flCrono(m){
+  if(m.state==='pre'||!fl.key)return'';
+  const k='ev|'+m.id,o=facts.get(k)?.val;fact(k,o?.segno===flSegno(m)?(m.state==='post'?36e5:6e4):8000,()=>flEventi(m));
+  const v=facts.get(k)?.val;if(!v)return'';
+  lineups.set(m.id,{at:Date.now(),series:[],...lineups.get(m.id),flow:v.f});
+  return cronoHTML({...m,home:{...m.home,id:'home'},away:{...m.away,id:'away'}});
+}
+function flNiente(m){
+  const f=facts.get('ev|'+m.id);if(fl.key&&f?.busy&&!f.val)return'Carico marcatori e cartellini…';if(fl.key&&f?.err&&!f.val)return'Marcatori non arrivati. Riprovo da solo tra poco.';
+  return f?.val&&!(m.home.score+m.away.score)?'Nessun gol o cartellino segnalato.':'Per questa partita FlashScore ha solo il risultato.';
 }
 function flScheda(m){
   if(!fl.key)return wait('Serve la chiave FlashScore: si mette in "Passa a un altro dispositivo".');
@@ -973,7 +1007,7 @@ function cardHTML(m){
   const side=t=>`<div class="side"><span class="plate">${crest(t)}</span><span class="nomeSq">${esc(t.name)}${isFl(m.id)?'':starTeam(t)}</span></div>`;
   const pens=m.home.pens!=null?`<small>rigori ${esc(m.home.pens)} - ${esc(m.away.pens)}</small>`:'';
   return`<div class="head"><button id="shut" aria-label="Chiudi">×</button>${trail.length||m.old?backButton():starGame(m)}<p class="lega">${[...new Set([land(m.comp),NAMES[m.comp]])].map(esc).join(' › ')}<span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',...(m.old?{year:'numeric'}:{})}))}, ${hm(m.date)}</span></p><div class="duel">${side(m.home)}<div class="mid">${played(m)?`${m.home.score} - ${m.away.score}${pens}<small${m.state==='in'?` class="on${/^\d/.test(when(m))?' minuto':''}"`:''}>${esc(when(m))}</small>`:esc(when(m))}</div>${side(m.away)}</div></div>${tabsHTML(isFl(m.id))}
-    ${isFl(m.id)&&tab!=='partita'?flScheda(m):tab==='forma'?lineupHTML(m):tab==='stat'?statsHTML(m):tab==='ultime'?lastHTML(m):tab==='testa'?h2hHTML(m):tab==='classifica'?tableHTML(m):(cronoHTML(m)||`<p class="none">${noEvents(m)}</p>`)}`;
+    ${isFl(m.id)&&tab!=='partita'?flScheda(m):tab==='forma'?lineupHTML(m):tab==='stat'?statsHTML(m):tab==='ultime'?lastHTML(m):tab==='testa'?h2hHTML(m):tab==='classifica'?tableHTML(m):((isFl(m.id)?flCrono(m):cronoHTML(m))||`<p class="none">${noEvents(m)}</p>`)}`;
 }
 // Formazioni: si chiedono solo quando si apre una partita, e ogni minuto se è in corso.
 const lineups=new Map(); // id partita -> {at, state, teams} (teams: null se la richiesta non è riuscita)
@@ -1198,7 +1232,7 @@ function fillOld(m,j){
   }
 }
 function noEvents(m){
-  if(isFl(m.id)&&m.state!=='pre')return'Per questa partita c\'è solo il risultato, da FlashScore.';
+  if(isFl(m.id)&&m.state!=='pre')return flNiente(m);
   if(m.state==='pre')return'La partita non è ancora iniziata.';
   if(m.old){const l=lineups.get(m.id);if(!l||l.busy)return'Carico marcatori e cartellini…';if(!l.teams)return'Dati non arrivati. Torna indietro e riapri la partita per riprovare.';if(m.home.score+m.away.score)return'ESPN non ha i marcatori di questa partita.'}
   return'Nessun gol o cartellino segnalato.';
@@ -1326,9 +1360,10 @@ function toggleStar(e){
 }
 // Preferiti: prima le partite delle mie squadre (in corso, poi le altre), sotto quelle dei campionati.
 function favSopra(tutte,grid){
+  const perComp=l=>[...Map.groupBy(l,m=>m.comp)].sort(([a],[b])=>byPri(a,b)).map(([c,ms])=>`<h3>${logo(c)}${esc([...new Set([land(c),NAMES[c]])].join(' › '))}</h3>${grid(ms)}`).join('');
   const vuoto=!mine.leagues.length&&!Object.keys(mine.teams).length&&!Object.keys(mine.games).length;
   const una=tutte.filter(m=>mine.games[m.id]),sq=tutte.filter(m=>!mine.games[m.id]),altre=Object.values(mine.games).filter(v=>v.slice(0,10)>=today()&&v.slice(0,10)!==current()).sort();
-  return`<div class="wrap rest sopra"><div class="barraSel"><button data-rotella>${ROTELLA}Scegli preferiti</button>${syncBtn()}</div>${vuoto?'<div class="msg"><p>Tocca la rotella e scegli le tue squadre e i tuoi campionati: li ritrovi qui. Per una partita sola, aprila e tocca la stella in alto.</p></div>':flAvviso()+(una.length||altre.length?`<section><h2>Le mie partite</h2>${una.length?grid(una):''}${altre.map(v=>`<button class="altroGiorno" data-go="${v.slice(0,10)}">${esc(short(v.slice(0,10))+' · '+v.slice(11))}</button>`).join('')}</section>`:'')+(sq.length?`<section><h2>Le mie squadre</h2>${[...Map.groupBy(sq,m=>m.comp)].sort(([a],[b])=>byPri(a,b)).map(([c,ms])=>`<h3>${logo(c)}${esc([...new Set([land(c),NAMES[c]])].join(' › '))}</h3>${grid(ms)}`).join('')}</section>`:'')}</div>`;
+  return`<div class="wrap rest sopra"><div class="barraSel"><button data-rotella>${ROTELLA}Scegli preferiti</button>${syncBtn()}</div>${vuoto?'<div class="msg"><p>Tocca la rotella e scegli le tue squadre e i tuoi campionati: li ritrovi qui. Per una partita sola, aprila e tocca la stella in alto.</p></div>':flAvviso()+(una.length||altre.length?`<section><h2>Le mie partite</h2>${perComp(una)}${altre.map(v=>`<button class="altroGiorno" data-go="${v.slice(0,10)}">${esc(short(v.slice(0,10))+' · '+v.slice(11))}</button>`).join('')}</section>`:'')+(sq.length?`<section><h2>Le mie squadre</h2>${perComp(sq)}</section>`:'')}</div>`;
 }
 function favHTML(rest,grid){
   let h='';for(const s of[...mine.leagues].sort(byPri)){const ms=rest.filter(m=>m.comp===s&&!mia(m));if(ms.length)h+=`<section><h2>${logo(s)}${esc(NAMES[s])}<small>${esc(land(s))}</small>${star(s)}</h2>${grid(ms)}</section>`}
@@ -1490,16 +1525,27 @@ function keepSnaps(){
 let sure='';
 // Dentro la schedina le partite si vedono per giorno e ora; quelle senza data in fondo. L'ordine salvato non cambia.
 const quando=p=>{const m=liveOf(p);return m?+m.date:p.k?+parse(p.k)+864e5-1:Infinity};
+// Riepilogo sopra le schedine: come vanno tutte insieme e la prossima partita da seguire.
+function riepilogo(){
+  const n={corso:0,si:0,no:0},gioca=new Set(),poi=new Map();
+  for(const s of mine.slips){
+    if(!s.picks.length)continue;const rs=s.picks.map(p=>outcome(p,liveOf(p))),st=rs.includes('no')?'no':rs.every(r=>r==='si'||r==='nulla')?'si':'corso';n[st]++;
+    for(const p of s.picks){const m=liveOf(p);if(m?.state==='in')gioca.add(m.id);else if(st==='corso'&&m?.state==='pre'&&+m.date>Date.now())poi.set(m.id,m)}
+  }
+  if(!n.corso&&!n.si&&!n.no)return'';
+  const m=[...poi.values()].sort((a,b)=>a.date-b.date)[0],k=m&&key(m.date),g=!m?'':k===today()?'oggi':k===plus(today(),1)?'domani':m.date.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
+  return`<div class="riepilogo"><div><b>${n.corso}</b>In corso</div><div class="si"><b>${n.si}</b>${n.si===1?'Vinta':'Vinte'}</div><div class="no"><b>${n.no}</b>${n.no===1?'Persa':'Perse'}</div>${gioca.size?`<p><strong>${gioca.size===1?'1 partita':gioca.size+' partite'}</strong> in campo adesso</p>`:''}${m?`<p>Prossima: <strong>${esc(m.home.name)} - ${esc(m.away.name)}</strong>, ${g} alle ${hm(m.date)}</p>`:''}</div>`;
+}
 function slipHTML(s){
   const ore=new Map(s.picks.map(p=>[p,quando(p)]));s={...s,picks:[...s.picks].sort((a,b)=>ore.get(a)===ore.get(b)?0:ore.get(a)-ore.get(b))};
   const rs=s.picks.map(p=>outcome(p,liveOf(p))),n=x=>rs.filter(r=>r===x).length,won=n('si')+n('nulla'),odd=s.picks.reduce((a,p,i)=>a*(rs[i]==='nulla'?1:p.odd||1),1);
   const st=!s.picks.length?['','Vuota']:n('no')?['no','Persa']:won===s.picks.length?['si','Vinta']:['corso',`${n('si')} su ${s.picks.length} prese`];
   return`<section class="schedina ${st[0]}"><h2><button class="fold" data-piega="${s.id}" aria-expanded="${!s.shut}"><span class="nome">${esc(s.name)}</span><small>${s.picks.length===1?'1 partita':s.picks.length+' partite'}${odd>1?` · quota ${odd.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})}`:''}</small><b class="st ${st[0]}">${st[1]}</b><span class="chev"></span></button></h2>${s.shut?'':`
-    <div class="grid">${s.picks.map((p,i)=>{const m=liveOf(p);return`<div class="giocata ${rs[i]}">${m?matchHTML(m)+(m.state==='pre'?`<p class="quando">${esc(m.date.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'}))} · ${esc(NAMES[m.comp]||'')}</p>`:''):`<p class="persa">${esc(p.home||'?')} - ${esc(p.away||'?')}</p>${fl.key?'':'<div class="barraSel"><button data-sincro>Cerca su FlashScore</button></div>'}`}
+    <div class="grid">${s.picks.map((p,i)=>{const m=liveOf(p);return`<div class="giocata ${rs[i]}">${m?matchHTML(m)+`<p class="quando">${esc([m.state==='in'?'':m.date.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'}),NAMES[m.comp]].filter(Boolean).join(' · '))}</p>`:`<p class="persa">${esc(p.home||'?')} - ${esc(p.away||'?')}</p>${fl.key?'':'<div class="barraSel"><button data-sincro>Cerca su FlashScore</button></div>'}`}
       <button class="bet" data-pick="${p.uid}" data-slip="${s.id}" aria-label="Modifica la giocata"><span><b>${esc(p.text||'Giocata da scrivere')}</b>${p.market?` ${esc(p.market)}`:''}</span>${p.odd?`<i>${p.odd.toFixed(2)}</i>`:''}<b class="st ${rs[i]}">${SAY[rs[i]]}</b></button>${goalLine(p,m)}</div>`}).join('')}</div>
     <div class="barraSel"><button data-carica="${s.id}">+ Screen</button><button data-nuova="${s.id}">+ Partita</button><button data-nome="${s.id}">Rinomina</button><button data-elimina="${s.id}">${sure===s.id?'Sicuro? Elimina':'Elimina'}</button></div>`}</section>`;
 }
-const slipsHTML=()=>`<div class="wrap rest"><div class="barraSel"><button class="forte" data-carica="">Carica screen</button><button data-vuota>Schedina a mano</button>${syncBtn()}</div>${reading?`<p class="warn">${esc(reading)}</p>`:''}${failed.length?'<p class="warn">Aggiornamento non riuscito. Riprovo da solo tra poco.</p>':''}${mine.slips.map(slipHTML).join('')||(reading?'':'<div class="msg"><p>Carica lo screen di una schedina: riconosco le partite e la giocata, e qui segui i risultati. Sul computer puoi anche incollarlo con Ctrl+V.</p></div>')}</div>`;
+const slipsHTML=()=>`<div class="wrap rest"><div class="barraSel"><button class="forte" data-carica="">Carica screen</button><button data-vuota>Schedina a mano</button>${syncBtn()}</div>${reading?`<p class="warn">${esc(reading)}</p>`:''}${failed.length?'<p class="warn">Aggiornamento non riuscito. Riprovo da solo tra poco.</p>':''}${riepilogo()}${mine.slips.map(slipHTML).join('')||(reading?'':'<div class="msg"><p>Carica lo screen di una schedina: riconosco le partite e la giocata, e qui segui i risultati. Sul computer puoi anche incollarlo con Ctrl+V.</p></div>')}</div>`;
 const newSlip=ps=>({id:uid(),name:'Schedina '+(1+Math.max(0,...mine.slips.map(s=>+s.name.match(/^Schedina (\d+)$/)?.[1]||0))),picks:ps});
 const sign=ps=>ps.map(p=>[p.id||plain(p.home+p.away),plain(p.text),plain(p.market)].join()).sort().join('|');
 async function takeImages(files,into){
@@ -1769,7 +1815,7 @@ async function flGet(path){
   if(flConta()>=FLMAX){fl.err='Raggiunto il limite di richieste di oggi: riprende domani.';fl.fino=Date.now()+600000;throw Error('limite')}
   let r;try{r=await fetch(FLU+path,{cache:'no-store',headers:{'x-rapidapi-key':fl.key,'x-rapidapi-host':FLH},signal:AbortSignal.timeout(path.startsWith('list')?40000:15000)})}catch(e){fl.err='FlashScore non risponde. Riprovo da solo tra poco.';fl.fino=Date.now()+10000;throw e}
   if(!r.ok){
-    if(/^(h2h|standings)/.test(path)&&[400,404,422].includes(r.status))return[]; // manca solo quella scheda: il resto continua
+    if(/^(h2h|standings|match\/)/.test(path)&&[400,404,422].includes(r.status))return[]; // manca solo quella scheda: il resto continua
     fl.err=r.status===401||r.status===403?'La chiave non è valida, oppure il piano FlashScore non è attivo.':r.status===429?'Richieste finite per oggi, o troppe insieme. Riprovo più tardi.':'FlashScore non risponde. Riprovo da solo tra poco.';
     fl.fino=Date.now()+(r.status===429||r.status<404?600000:60000);throw Error('FlashScore '+r.status);
   }
@@ -1778,7 +1824,8 @@ async function flGet(path){
 const TERRA={}; // Paese dei campionati di FlashScore, in italiano
 const PAESI={England:'Inghilterra',Scotland:'Scozia',Wales:'Galles','Northern Ireland':'Irlanda del Nord',World:'Mondo'};
 try{const it=new Intl.DisplayNames('it',{type:'region',fallback:'none'}),en=new Intl.DisplayNames('en',{type:'region',fallback:'none'});for(let i=0;i<676;i++){const c=String.fromCharCode(65+(i/26|0),65+i%26),a=it.of(c),b=en.of(c);if(a&&b)PAESI[b]??=a}}catch{}
-const flNome=m=>{if(m?.lega){NAMES[m.comp]??=m.lega;TERRA[m.comp]??=m.terra}return m};
+const flIt=n=>String(n).replace(/\bGroup ([A-Z]|\d{1,2})\b/g,'Girone $1'); // solo per i nomi mostrati: i codici restano come li scrive FlashScore
+const flNome=m=>{if(m?.lega){NAMES[m.comp]??=flIt(m.lega);TERRA[m.comp]??=m.terra}return m};
 // Stemmi: gli elenchi li danno a 30 punti (sfocati), il dettaglio di una partita a 100. L'app ricorda quello grande: inizio del nome del file piccolo -> file grande.
 const flLogo=u=>/^https:\/\/static\.flashscore\.com\/[\w./-]+$/.test(u)?u:'',flSigla=u=>String(u).split('/').pop().split('-')[0];
 let flGrandi={};try{flGrandi=JSON.parse(localStorage.getItem('flStemmi')||'{}')||{}}catch{}
@@ -1791,10 +1838,12 @@ function flImpara(t){
 function flNitido(m){
   if(fl.key&&!m.old&&[m.home,m.away].some(t=>t.logo&&flGrande(t.logo)===t.logo))fact('st|'+m.id,864e5,async()=>{const x=await flGet('details?match_id='+m.id.slice(3));flImpara(x.home_team);flImpara(x.away_team);return 1});
 }
+// Dopo i rigori FlashScore aggiunge un gol a chi passa: si mostra il pareggio, con i rigori a parte.
+const flPunti=(g,w,rig)=>rig&&Math.abs(g.home-g.away)===1?Math.min(g.home,g.away):Number(g[w])||0;
 function flPartita(x,torneo,paese){
   flImpara(x.home_team);flImpara(x.away_team);
   const s=x.match_status||{},g=x.scores||{},st=String(s.stage||''),fine=s.is_finished||/^(finished|after|awarded)/i.test(st);
-  const side=(t,w)=>({id:'',name:t?.name||'?',full:'',logo:flLogo(t?.small_image_path),abbr:t?.short_name||'',color:'',score:Number(g[w])||0,pens:g[w+'_penalties']??undefined,win:false,events:[]});
+  const side=(t,w)=>({id:'',name:t?.name||'?',full:'',logo:flLogo(t?.small_image_path),abbr:t?.short_name||'',color:'',score:flPunti(g,w,s.is_finished_after_penalties),pens:g[w+'_penalties']??undefined,win:false,events:[]});
   const code=s.is_postponed?'STATUS_POSTPONED':s.is_cancelled?'STATUS_CANCELED':/abandon/i.test(st)?'STATUS_ABANDONED':/interrupt|suspend/i.test(st)?'STATUS_SUSPENDED':s.is_finished_after_penalties?'STATUS_FINAL_PEN':s.is_finished_after_extra_time?'STATUS_FINAL_AET':fine?'STATUS_FULL_TIME':/half.?time/i.test(st)?'STATUS_HALFTIME':/penalt/i.test(st)?'STATUS_SHOOTOUT':/extra/i.test(st)?'STATUS_EXTRA_TIME':s.is_in_progress?'STATUS_IN_PROGRESS':'STATUS_SCHEDULED';
   const state=fine||/POSTPONED|CANCEL|ABANDON/.test(code)?'post':s.is_in_progress?'in':'pre',t=String(s.live_time??'').match(/^(\d+)(?:\+(\d+))?/);
   return flNome({id:'fs-'+x.match_id,comp:'fs.'+torneo.id,lega:torneo.nome,terra:PAESI[paese]||paese||'Altre competizioni',date:new Date(x.timestamp*1000),state,code,clock:t?t[1]+"'"+(t[2]?`+${t[2]}'`:''):'',per:s.period_number||0,home:side(x.home_team,'home'),away:side(x.away_team,'away')});
@@ -2040,7 +2089,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-rotella]'))prAp
 document.addEventListener('error',e=>{if(e.target.matches?.('#preferiti .crest img,.notizie .crest img'))e.target.style.visibility='hidden'},true); // squadre senza stemma
 // ---- FlashScore nei Preferiti: solo per squadre e campionati scelti dall'utente che ESPN non ha, e solo mentre si guardano i Preferiti ----
 // Campionato: "fl:Paese|Nome". Squadra: codice "fl-…" e nome "Squadra (Paese)". Così si riconoscono anche su un altro dispositivo.
-function flLega(s){const x=String(s).match(/^fl:([^|<>]{1,40})\|([^|<>]{1,80})$/);if(x){NAMES[s]??=x[2];TERRA[s]??=x[1]}return!!x};
+function flLega(s){const x=String(s).match(/^fl:([^|<>]{1,40})\|([^|<>]{1,80})$/);if(x){NAMES[s]??=flIt(x[2]);TERRA[s]??=x[1]}return!!x};
 const flSq=(terra,nome)=>({id:('fl-'+plain(nome+' '+terra).replace(/ /g,'-')).slice(0,40),name:`${nome} (${terra})`});
 const flNomeSq=n=>{const x=String(n).match(/^(.*) \(([^()]+)\)$/);return x?{name:x[1],terra:x[2]}:null};
 // Campionati che ESPN ha già: lì FlashScore non serve.
@@ -2112,7 +2161,7 @@ function flCatalogo(){
   })().finally(()=>{flCatP=null});
 }
 const flDentro=(q,x)=>{const s=' '+plain(x);return q.split(' ').every(t=>s.includes(' '+t))};
-const flLegheDi=q=>fl.key?flCat.l.filter(([t,n])=>flDentro(q,n+' '+t)).slice(0,12).map(([t,n])=>`fl:${t}|${n}`):[];
+const flLegheDi=q=>fl.key?flCat.l.filter(([t,n])=>flDentro(q,n+' '+flIt(n)+' '+t)).slice(0,12).map(([t,n])=>`fl:${t}|${n}`):[];
 const flSquadreDi=(q,espn)=>fl.key?flCat.t.filter(([,n])=>flDentro(q,n)&&!espn.some(e=>flSimile(n,{name:e.name})>.8)).slice(0,10).map(([t,n])=>({...flSq(t,n),dove:t+' · partite da FlashScore'})):[];
 function matchHTML(m){
   const g=goals.get(m.id),fresh=g?.until>Date.now();
@@ -2345,7 +2394,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
-const VERS=1798527217;
+const VERS=1798540804;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.

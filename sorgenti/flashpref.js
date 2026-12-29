@@ -1,6 +1,6 @@
 // ---- FlashScore nei Preferiti: solo per squadre e campionati scelti dall'utente che ESPN non ha, e solo mentre si guardano i Preferiti ----
 // Campionato: "fl:Paese|Nome". Squadra: codice "fl-…" e nome "Squadra (Paese)". Così si riconoscono anche su un altro dispositivo.
-function flLega(s){const x=String(s).match(/^fl:([^|<>]{1,40})\|([^|<>]{1,80})$/);if(x){NAMES[s]??=x[2];TERRA[s]??=x[1]}return!!x};
+function flLega(s){const x=String(s).match(/^fl:([^|<>]{1,40})\|([^|<>]{1,80})$/);if(x){NAMES[s]??=flIt(x[2]);TERRA[s]??=x[1]}return!!x};
 const flSq=(terra,nome)=>({id:('fl-'+plain(nome+' '+terra).replace(/ /g,'-')).slice(0,40),name:`${nome} (${terra})`});
 const flNomeSq=n=>{const x=String(n).match(/^(.*) \(([^()]+)\)$/);return x?{name:x[1],terra:x[2]}:null};
 // Campionati che ESPN ha già: lì FlashScore non serve.
@@ -72,5 +72,5 @@ function flCatalogo(){
   })().finally(()=>{flCatP=null});
 }
 const flDentro=(q,x)=>{const s=' '+plain(x);return q.split(' ').every(t=>s.includes(' '+t))};
-const flLegheDi=q=>fl.key?flCat.l.filter(([t,n])=>flDentro(q,n+' '+t)).slice(0,12).map(([t,n])=>`fl:${t}|${n}`):[];
+const flLegheDi=q=>fl.key?flCat.l.filter(([t,n])=>flDentro(q,n+' '+flIt(n)+' '+t)).slice(0,12).map(([t,n])=>`fl:${t}|${n}`):[];
 const flSquadreDi=(q,espn)=>fl.key?flCat.t.filter(([,n])=>flDentro(q,n)&&!espn.some(e=>flSimile(n,{name:e.name})>.8)).slice(0,10).map(([t,n])=>({...flSq(t,n),dove:t+' · partite da FlashScore'})):[];

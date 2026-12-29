@@ -208,7 +208,7 @@ r("\nreadMine();\n","\n"+fs.readFileSync(D+'flash.js','utf8')+"readMine();\n");
 r("return!p?'Altre competizioni':","return!p?TERRA[s]||'Altre competizioni':");
 r("const ids=new Set(picks().map(p=>p.id));return(await fetchLeague('all',slug.split('@')[1])).filter(m=>ids.has(m.id))}","const d=slug.split('@')[1],mie=picks().filter(p=>p.k===d&&p.id),ids=new Set(picks().map(p=>p.id)),fs=[...new Set(mie.map(p=>p.id).filter(isFl))],[a,b]=await Promise.all([mie.some(p=>!isFl(p.id))||!fs.length?fetchLeague('all',d):[],fs.length?flPartite(fs):[]]);return[...a.filter(m=>ids.has(m.id)),...b]}");
 r("async function loadLineup(m){\n","async function loadLineup(m){\n  if(isFl(m.id))return; // di queste partite c'è solo il risultato\n");
-r("function noEvents(m){\n","function noEvents(m){\n  if(isFl(m.id)&&m.state!=='pre')return'Per questa partita c\\'è solo il risultato, da FlashScore.';\n");
+r("function noEvents(m){\n","function noEvents(m){\n  if(isFl(m.id)&&m.state!=='pre')return flNiente(m);\n");
 r("</div></div>${tabsHTML()}","</div></div>${tabsHTML(isFl(m.id))}");
 r("const tabsHTML=()=>`","const tabsHTML=solo=>`");r("Object.entries(TABS).map(([k,n])=>`<button data-tab=","Object.entries(TABS).filter(([k])=>!solo||FLTABS.includes(k)).map(([k,n])=>`<button data-tab=");
 r("if(p.m)p.m.date=new Date(p.m.date)}","if(p.m){p.m.date=new Date(p.m.date);flNome(p.m)}}");
@@ -243,6 +243,7 @@ r("aria-label=\"Chiudi\">×</button>${backButton()}<p class=\"lega\">","aria-lab
 r("function cardHTML(m){\n",fs.readFileSync(D+'flscheda.js','utf8')+"function cardHTML(m){\n  if(isFl(m.id)&&!FLTABS.includes(tab))tab='partita';\n  if(isFl(m.id))flNitido(m);\n");
 r("<img src=\"${esc(t.logo)}\" alt=\"\">`:shield(t)","<img src=\"${esc(flGrande(t.logo))}\" alt=\"\">`:shield(t)");
 r("${tab==='forma'?lineupHTML(m)","${isFl(m.id)&&tab!=='partita'?flScheda(m):tab==='forma'?lineupHTML(m)");
+r(":(cronoHTML(m)||",":((isFl(m.id)?flCrono(m):cronoHTML(m))||");
 r("()=>getTable(m.comp))","()=>isFl(m.id)?flTabella(m):getTable(m.comp))");
 r("${esc(t.name)}${starTeam(t)}</span></div>`;\n  const pens","${esc(t.name)}${isFl(m.id)?'':starTeam(t)}</span></div>`;\n  const pens");
 fs.writeFileSync('index.html',s);
