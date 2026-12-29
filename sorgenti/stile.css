@@ -883,3 +883,6 @@ main h2,main h2 *{font-stretch:100%}main h2{font-weight:800}
 .match .score:not(:empty),.match.rete .score:not(:empty),.match.rete .score.scorer{min-width:18px;margin:0;padding:0 3px}
 /* il cartellino resta alla stessa distanza dal numero */
 .match:not(.rete) .team>.dieci{margin-right:3px}.match:not(.rete)>:nth-child(4)>.dieci{margin-right:auto;margin-left:3px}
+/* Trattino tra i due numeri del risultato (chiesto dall'utente) */
+.match:not(.pre)>:nth-child(3):not(:empty){position:relative;margin-right:2.5px!important}.match:not(.pre)>:nth-child(5):not(:empty){margin-left:2.5px!important}
+.match:not(.pre)>:nth-child(3):not(:empty)::after{content:"-";position:absolute;left:calc(100% + 2.5px);top:50%;translate:-50% calc(-50% - .5px);font-size:16px;line-height:1}
