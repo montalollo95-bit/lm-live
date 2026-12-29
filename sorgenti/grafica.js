@@ -270,5 +270,7 @@ r("aria-label=\"Chiudi\">×</button></div>\n    <input type=\"search\"","aria-la
 r("function cardHTML(m){\n",fs.readFileSync(D+'tinte.js','utf8')+"function cardHTML(m){\n");
 r("color:m.color,","color:m.color,alt:m.alternateColor,");
 r("<div class=\"head\"><button id=\"shut\"","<div class=\"head\" style=\"${tinte(m)}\"><button id=\"shut\"");
+// Nomi lunghi: caratteri più stretti sul telefono, così gli stemmi grandi non li tagliano.
+r("${crest(t)}<span>${esc(t.name)}</span>${dieciHTML(m,w)}","${crest(t)}<span${t.name.length>10?` class=\"${t.name.length>13?'lungo lunghissimo':'lungo'}\"`:''}>${esc(t.name)}</span>${dieciHTML(m,w)}");
 fs.writeFileSync('index.html',s);
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');

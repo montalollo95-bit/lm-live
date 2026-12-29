@@ -702,3 +702,16 @@ main .bet:focus-visible{outline-color:var(--blue);outline-offset:-3px}
   body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}#toast{bottom:calc(72px + env(safe-area-inset-bottom))}
   .marchio{height:66px}.top{padding:8px 0 10px 4px;column-gap:10px}h1{font-size:27px}#menu{max-height:min(56vh,560px)}
 }
+/* Risultato in due riquadri staccati: rosso in diretta, blu a partita finita. Al gol restano fermi. */
+.match .score:not(:empty),.match.rete .score:not(:empty),.match.rete .score.scorer{align-self:center;height:27px;min-width:25px;margin:0 2px;padding:0 5px;border-radius:7px;background:#17349f;color:#fff;font-weight:850}
+.match.live .score:not(:empty){background:var(--live)}.match.rete .score:not(:empty),.match.rete .score.scorer{background:#b00a2e}
+/* Stemmi più grandi nelle righe (la riga resta alta uguale) */
+.match .crest{width:30px;height:30px}.match .team{gap:8px}
+@media(max-width:560px){.match .crest{width:32px;height:32px}.match .team{gap:7px}.match .lungo{font-stretch:74%;letter-spacing:-.01em}.match .lunghissimo{font-stretch:66%;letter-spacing:-.02em}}
+@media(max-width:400px){.match .crest{width:28px;height:28px}.match .team{gap:5px}}
+@media(max-width:385px){.match .crest{width:25px;height:25px}.match .team{gap:4px}.match .lungo{font-stretch:68%}.match .lunghissimo{font-stretch:62%;letter-spacing:-.03em}}
+@media(max-width:560px){.match.rete .crest{width:26px;height:26px}}
+/* Il cartellino degli espulsi sta tra stemma e nome: vicino al risultato, rosso anche lui in diretta, si confondeva */
+.match .team>span:nth-child(2){order:1}.match .team>.gol{order:2}
+.match.rete .score .ball{right:calc(100% + 3px)}.match.rete>:nth-child(5) .ball{right:auto;left:calc(100% + 3px)}
+@media(max-width:400px){.match .lunghissimo{font-stretch:62%;letter-spacing:-.03em}}

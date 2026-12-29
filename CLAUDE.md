@@ -28,7 +28,8 @@ La pagina cambia solo quando le modifiche arrivano su `main`. Dopo il push contr
 - Una partita per riga, anche su PC. Nessun cerchio bianco attorno a loghi e pulsanti. Niente bianco dietro i risultati finiti. Niente barre di scorrimento grigie.
 - Minuto in diretta rosso con testo bianco in grassetto. Al gol tutta la riga diventa rossa, "GOAL" al centro, e il punteggio non si sposta.
 - Sul telefono le sezioni stanno in una barra in basso con le icone e il logo è piccolo; sul computer restano in alto.
-- Non sbiadire il nome di chi perde: proposta rifiutata.
+- Risultato in due riquadri staccati (rosso in diretta, blu finita), stemmi grandi nelle righe. Mai rosso accanto a rosso: il cartellino degli espulsi sta tra stemma e nome, lontano dal risultato.
+- Non sbiadire il nome di chi perde, niente colori delle squadre sulle righe, niente marcatori nell'elenco: proposte rifiutate.
 - Niente "partita in evidenza" in cima all'elenco: proposta e rifiutata.
 - Formazioni su campo verticale, in una scheda propria.
 - Spostare un campionato nell'ordine sposta solo quello.
