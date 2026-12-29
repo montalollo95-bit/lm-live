@@ -842,3 +842,8 @@ body::before{background:linear-gradient(#0b1c42f0,#0d2754b3 34%,#0d2142a1 62%,#0
 .match:not(.rete) .team>.dieci{order:3;margin:0 -2.5px 0 auto;translate:0 -.65px}.match:not(.rete)>:nth-child(4)>.dieci{margin:0 auto 0 -2.5px}
 /* Altezze intere: numeri e cartellino cadono sugli stessi pixel */
 .top p{line-height:17px}#day{line-height:17px}#live h2{line-height:19px}#live h3{line-height:17px}.giocata .quando{line-height:16px}
+/* iPhone: barra in basso piena e sopra la lineetta; in alto nulla passa sotto l'ora */
+@media(max-width:560px){#viste{background:#142445;padding-bottom:max(5px,calc(env(safe-area-inset-bottom) - 8px))}
+  #card,.finestra{max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}}
+header{padding-top:env(safe-area-inset-top)}body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+html::before{content:"";position:fixed;z-index:7;inset:0 0 auto;height:env(safe-area-inset-top);background:#0b1b3d}

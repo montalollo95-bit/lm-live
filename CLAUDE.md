@@ -27,7 +27,7 @@ La pagina cambia solo quando le modifiche arrivano su `main`. Dopo il push contr
 - Niente giallo e niente nero (giallo solo per il cartellino e nei loghi); caratteri piccoli; compatta sul telefono, senza spazi vuoti.
 - Una partita per riga, anche su PC. Nessun cerchio bianco attorno a loghi e pulsanti. Niente bianco dietro i risultati finiti. Niente barre di scorrimento grigie.
 - Minuto in diretta rosso con testo bianco in grassetto. Al gol tutta la riga diventa rossa, "GOAL" lampeggia veloce al posto del nome di chi ha segnato e poi resta il pallone accanto al numero di chi ha segnato; il punteggio non si sposta. Pallone: `stemmi/pallone.png` (immagine scelta e mandata dall'utente), non cambiarlo né ridisegnarlo.
-- Sul telefono le sezioni stanno in una barra in basso con le icone e il logo è piccolo; sul computer restano in alto.
+- Sul telefono le sezioni stanno in una barra in basso con le icone e il logo è piccolo; sul computer restano in alto. La barra è piena (nulla si intravede sotto) e lascia spazio alla lineetta dell'iPhone: servono `viewport-fit=cover` e `env(safe-area-inset-bottom)`.
 - Risultato con i soli numeri, senza riquadri o quadrati intorno (provati e rifiutati); stemmi grandi nelle righe. Il cartellino degli espulsi sta accanto al risultato, centrato sulla linea dei numeri, anche in diretta (scelto dall'utente vedendo le immagini).
 - Non sbiadire il nome di chi perde, niente colori delle squadre sulle righe, niente marcatori nell'elenco: proposte rifiutate.
 - Niente conto alla rovescia sulle partite: proposto e rifiutato.

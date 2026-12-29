@@ -308,5 +308,7 @@ r("start:!!p.starter,","start:!!p.starter,nome:p.athlete?.displayName||p.athlete
 r("${out(p)}</span></div>`;\n","${out(p)}</span>${p.id?`<button class=\"tocca\" data-pl=\"${w}|${esc(p.id)}\" aria-label=\"${esc(p.who)}\"></button>`:''}</div>`;\n");
 r(" ${out(p)}</span></li>`)"," ${out(p)}</span>${p.id?`<button class=\"tocca\" data-pl=\"${w}|${esc(p.id)}\" aria-label=\"${esc(p.who)}\"></button>`:''}</li>`)");
 r("  if(open===m.id)showCard(m.id);\n}\nfunction lineupHTML(","  if(open===m.id)showCard(m.id);if(gioca?.id===m.id)gcDisegna();\n}\nfunction lineupHTML(");
+// Aperta dalla schermata Home l'app arriva fino al bordo: serve per conoscere lo spazio della lineetta dell'iPhone.
+r('content="width=device-width,initial-scale=1"','content="width=device-width,initial-scale=1,viewport-fit=cover"');
 fs.writeFileSync('index.html',s);
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');
