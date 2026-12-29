@@ -714,17 +714,22 @@ main .bet:focus-visible{outline-color:var(--blue);outline-offset:-3px}
 .match .team>span:nth-child(2){order:1}.match .team>.gol{order:2}
 .match.rete .score .ball{right:calc(100% + 3px)}.match.rete>:nth-child(5) .ball{right:auto;left:calc(100% + 3px)}
 @media(max-width:400px){.match .lunghissimo{font-stretch:62%;letter-spacing:-.03em}}
-/* Gol: GOAL attraversa veloce la riga tre volte (parte dal lato di chi ha segnato), poi restano la riga rossa e il pallone accanto al numero */
-.match.rete{position:relative}
-.corsa{position:absolute;z-index:2;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit}
-.corsa i{position:absolute;top:0;bottom:0;left:0;display:grid;place-items:center;width:100%;color:#fff;font-size:33px;font-weight:900;font-stretch:125%;letter-spacing:.06em;line-height:1;background:linear-gradient(90deg,#e4103f00,var(--live) 22%,var(--live) 78%,#e4103f00);transform:translateX(-101%);animation:corsa .85s cubic-bezier(.35,.1,.65,.9) 3 both}
-.corsa.ospite i{animation-direction:reverse}
-@keyframes corsa{from{transform:translateX(-101%)}to{transform:translateX(101%)}}
-@media(prefers-reduced-motion:reduce){.corsa{display:none}}
-.match.rete .score .ball{width:21px;height:21px;filter:drop-shadow(0 0 1px #fff);animation:palla .5s 2.5s ease-out backwards}
+/* Gol: GOAL lampeggia veloce al posto del nome di chi ha segnato (stemma e risultato sempre visibili), poi restano la riga rossa e il pallone accanto al numero */
+.match.rete .team{position:relative}
+.lampo{--da:48px;position:absolute;top:0;bottom:0;left:var(--da);right:0;display:flex;align-items:center;color:#fff;font-size:25px;font-weight:900;font-stretch:125%;font-style:italic;letter-spacing:.04em;line-height:1;pointer-events:none;animation:lampo .5s step-end 7 both}
+.match>:nth-child(4) .lampo{left:0;right:var(--da);justify-content:flex-end}
+.team:has(.lampo)>span:nth-child(2),.team:has(.lampo)>.dieci{animation:spento .5s step-end 7 both}
+@keyframes lampo{0%{opacity:1}55%,to{opacity:0}}
+@keyframes spento{0%{opacity:0}55%,to{opacity:1}}
+@media(max-width:560px){.lampo{--da:45px;font-size:24px}}@media(max-width:400px){.lampo{--da:39px;font-size:21px}}@media(max-width:385px){.lampo{--da:34px;font-size:19px}}
+@media(prefers-reduced-motion:reduce){.lampo{display:none}.team:has(.lampo)>span:nth-child(2),.team:has(.lampo)>.dieci{animation:none}}
+.match.rete .score .ball{width:15px;height:15px;filter:drop-shadow(0 0 1px #fff);animation:palla .4s 3.4s ease-out backwards}
 @keyframes palla{from{transform:scale(0) rotate(-200deg)}60%{transform:scale(1.25)}to{transform:none}}
-.match.rete .team:nth-child(2):has(+.scorer){padding-right:27px}.match.rete .team:nth-child(4):has(+.scorer){padding-left:27px}
+.match.rete .team:nth-child(2):has(+.scorer){padding-right:21px}.match.rete .team:nth-child(4):has(+.scorer){padding-left:21px}
 .match.rete .dieci{display:inline-grid;background:#fff;color:var(--live)}
 @media(max-width:560px){.match.rete .team{font-stretch:84%;letter-spacing:0;gap:7px}.match.rete .team span+span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:inherit;line-height:inherit}.match.rete .crest{width:32px;height:32px}}
 @media(max-width:400px){.match.rete .team{gap:5px}.match.rete .crest{width:28px;height:28px}}@media(max-width:385px){.match.rete .crest{width:25px;height:25px}}
 #card .crono .ic img{display:block;width:17px;height:17px;margin:0}
+/* Pallone allineato al centro delle cifre (misurato al pixel) e vicino al numero */
+.match.rete .score .ball{top:50%;translate:0 calc(-50% - .5px);right:calc(100% - 2px)}.match.rete>:nth-child(5) .ball{right:auto;left:calc(100% - 2px)}
+.match.rete .team:nth-child(2):has(+.scorer){padding-right:15px}.match.rete .team:nth-child(4):has(+.scorer){padding-left:15px}

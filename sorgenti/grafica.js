@@ -272,9 +272,9 @@ r("color:m.color,","color:m.color,alt:m.alternateColor,");
 r("<div class=\"head\"><button id=\"shut\"","<div class=\"head\" style=\"${tinte(m)}\"><button id=\"shut\"");
 // Nomi lunghi: caratteri più stretti sul telefono, così gli stemmi grandi non li tagliano.
 r("${crest(t)}<span>${esc(t.name)}</span>${dieciHTML(m,w)}","${crest(t)}<span${t.name.length>10?` class=\"${t.name.length>13?'lungo lunghissimo':'lungo'}\"`:''}>${esc(t.name)}</span>${dieciHTML(m,w)}");
-// Gol: pallone scelto dall'utente e scritta GOAL che attraversa la riga tre volte, solo nei primi secondi.
+// Gol: pallone scelto dall'utente e scritta GOAL che lampeggia al posto del nome di chi ha segnato, solo nei primi secondi.
 {const i=s.indexOf("const BALL='"),j=s.indexOf('\n',i);if(i<0)throw Error('BALL');s=s.slice(0,i)+"const BALL='<img class=\"ball\" src=\"stemmi/pallone.png\" width=\"20\" height=\"20\" alt=\"Gol\">';"+s.slice(j)}
 r("${fresh&&g[w]?'<b class=\"gol\">GOAL</b>':''}</div>","</div>");
-r("${row(m.home,'home')}${row(m.away,'away')}</article>`","${row(m.home,'home')}${row(m.away,'away')}${fresh&&Date.now()<g.until-GOAL_MS+3500?`<b class=\"corsa${g.home?'':' ospite'}\" aria-hidden=\"true\"><i>GOAL</i></b>`:''}</article>`");
+r("${esc(t.name)}</span>${dieciHTML(m,w)}</div>","${esc(t.name)}</span>${dieciHTML(m,w)}${fresh&&g[w]&&Date.now()<g.until-GOAL_MS+4000?'<b class=\"lampo\" aria-hidden=\"true\">GOAL</b>':''}</div>");
 fs.writeFileSync('index.html',s);
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');
