@@ -294,5 +294,8 @@ r("out.push(`Gol! ${m.home.name}","suonaGol(m);out.push(`Gol! ${m.home.name}");
 // Forma delle due squadre prima dell'inizio (arrivano.js).
 r("function cardHTML(m){\n",fs.readFileSync(D+'arrivano.js','utf8')+"function cardHTML(m){\n");
 r(":spintaHTML(m)+((isFl(m.id)",":arrivanoHTML(m)+spintaHTML(m)+((isFl(m.id)");
+// Testata con diagonali, luci e alone (modello mandato dall'utente).
+r("<div class=\"head\" style=\"${tinte(m)}\">","<div class=\"head\" style=\"${tinte(m)}\">${fondoTestata()}");
+r("].map(esc).join(' › ')}<span>${esc(m.date","].map((x,i,l)=>i&&i===l.length-1?`<b>${esc(x)}</b>`:esc(x)).join(' › ')}<span>${esc(m.date");
 fs.writeFileSync('index.html',s);
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');

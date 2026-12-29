@@ -33,6 +33,7 @@ La pagina cambia solo quando le modifiche arrivano su `main`. Dopo il push contr
 - Niente conto alla rovescia sulle partite: proposto e rifiutato.
 - Niente schedina a schermo pieno (c'è già Selezionate), statistiche personali, riassunto della serata: proposte e rifiutate, non riproporle.
 - Niente "partita in evidenza" in cima all'elenco: proposta e rifiutata.
+- Testata della partita aperta: modello mandato dall'utente (diagonali, luci dello stadio `stadio-testata.webp`, alone dietro agli stemmi, campionato in oro: unica eccezione al "niente giallo"). Squadre bianche in argento, filo bianco attorno agli stemmi per quelli scuri.
 - Formazioni su campo verticale, in una scheda propria.
 - Spostare un campionato nell'ordine sposta solo quello.
 - Loghi mancanti: cercarli e salvarli in `stemmi/`, sfondo trasparente.

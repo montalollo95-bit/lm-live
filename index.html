@@ -780,6 +780,19 @@ main .bet:focus-visible{outline-color:var(--blue);outline-offset:-3px}
 #card .arrivano p{margin:0;color:var(--soft);font-size:12.5px;text-align:center}
 @media(max-width:380px){.arrivano .cinque{gap:3px}.arrivano .cinque span{width:35px}#card .arrivano .fila{gap:6px}#card .arrivano .chi{font-size:13px}}
 #card .arrivano+.none{display:none}
+/* Testata della partita aperta: diagonali, luci dello stadio, alone dietro agli stemmi */
+#card .head{--notte:#0a1630;background:var(--notte);isolation:isolate}
+#card .head .fondo{position:absolute;z-index:-1;inset:0;width:100%;height:100%}
+#card .head::after{content:"";position:absolute;z-index:-1;inset:0;background:url(stadio-testata.webp) 50% 0/100% 100%;opacity:.9;pointer-events:none;mix-blend-mode:screen}
+.fondo .ca{--c:var(--a)}.fondo .cb{--c:var(--b)}
+.fondo .s1{stop-color:color-mix(in srgb,var(--c) 48%,var(--notte))}.fondo .s2{stop-color:color-mix(in srgb,var(--c) 7%,var(--notte))}.fondo .cb .s2{stop-color:color-mix(in srgb,var(--c) 26%,var(--notte))}
+.fondo .ang{fill:color-mix(in srgb,var(--c) 72%,var(--notte))}.fondo .filo{fill:none;stroke-width:5}
+.fondo #la stop{stop-color:color-mix(in srgb,var(--a) 65%,#fff)}.fondo #lb stop{stop-color:color-mix(in srgb,var(--b) 65%,#fff)}
+.fondo #fa .s1{stop-color:color-mix(in srgb,var(--a) 48%,var(--notte))}.fondo #fa .s2{stop-color:color-mix(in srgb,var(--a) 7%,var(--notte))}.fondo #fb .s1{stop-color:color-mix(in srgb,var(--b) 52%,var(--notte))}.fondo #fb .s2{stop-color:color-mix(in srgb,var(--b) 24%,var(--notte))}
+#card .plate{position:relative}#card .plate::before{content:"";position:absolute;z-index:-1;inset:-46%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 68%,#fff) 30%,color-mix(in srgb,var(--c) 62%,transparent) 58%,transparent)}
+#card .side:first-child{--c:var(--a)}#card .side:last-child{--c:var(--b)}
+#card .plate .crest{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fffc) drop-shadow(0 2px 6px #0006)}
+#card .head .lega b{color:#dcb54a;font:inherit}
 </style>
 </head>
 <body>
@@ -1203,13 +1216,17 @@ function tinta(t){
   for(const c of[t.color,t.alt]){
     if(!/^[0-9a-f]{6}$/i.test(c||''))continue;
     const q=[0,2,4].map(i=>parseInt(c.slice(i,i+2),16)),[r,g,b]=q,max=Math.max(...q),min=Math.min(...q);
+    if(min>200)return'rgb(152 167 204)'; // squadre bianche: argento, così stella e scritte si leggono
     if(max<70||max-min<45||r>170&&g>150&&b<130)continue;
     const luce=r*.299+g*.587+b*.114,k=Math.min(1,125/luce);
+    if(b===max&&r<b*.3)q[1]=Math.max(g,b*.34); // i blu elettrici di ESPN (0000fa) diventano un blu da maglia
     return`rgb(${q.map(x=>Math.round(x*k)).join(' ')})`;
   }
   return'#2f62ff';
 }
 const tinte=m=>`--a:${tinta(m.home)};--b:${tinta(m.away)}`;
+// Fondo della testata: campo scuro diviso in diagonale, angoli accesi con un filo di luce, stadio sopra (stadio-testata.webp, disegnato da noi).
+const fondoTestata=()=>`<svg class="fondo" viewBox="0 0 1600 640" preserveAspectRatio="none" aria-hidden="true"><defs>${[['a',0,1],['b',1,0]].map(([k,x,y])=>`<linearGradient id="f${k}" x1="${x}" x2="${y}" y1="0" y2="0"><stop offset="0" class="s1"></stop><stop offset="1" class="s2"></stop></linearGradient><linearGradient id="l${k}" x1="${x}" x2="${y}" y1="1" y2="0"><stop offset="0" stop-opacity="0"></stop><stop offset=".5"></stop><stop offset="1" stop-opacity="0"></stop></linearGradient>`).join('')}</defs><g class="ca"><path fill="url(#fa)" d="M0 0H925L690 640H0Z"></path><path class="ang" d="M0 0H300L0 460Z"></path><path class="filo" stroke="url(#la)" d="M299 0L0 459"></path></g><g class="cb"><path fill="url(#fb)" d="M925 0H1600V640H690Z"></path><path class="ang" d="M1600 300V640H1385Z"></path><path class="filo" stroke="url(#lb)" d="M1600 301L1386 640"></path></g></svg>`;
 // ---- "Chi spinge di più": spinta minuto per minuto, calcolata dalle azioni ESPN (quanto arrivano vicino alla porta, più i tiri) ----
 // Le azioni arrivano a pagine: quelle piene non cambiano più, in diretta si richiede solo l'ultima. Serie B, C e minori non le hanno: niente riquadro.
 const SPPAG=300,SPBASE=[45,45,15,15],SPDA=[0,45,90,105],spinte=new Map();
@@ -1286,7 +1303,7 @@ function cardHTML(m){
   if(isFl(m.id))flNitido(m);
   const side=(t,w)=>`<div class="side"><span class="plate">${crest(t)}</span><span class="nomeSq">${esc(t.name)}${isFl(m.id)?'':starTeam(t)}</span>${dieciRiga(m,w)}</div>`;
   const pens=m.home.pens!=null?`<small>rigori ${esc(m.home.pens)} - ${esc(m.away.pens)}</small>`:'';
-  return`<div class="head" style="${tinte(m)}"><button id="shut" aria-label="Chiudi">×</button>${trail.length||m.old?backButton():starGame(m)}<p class="lega">${[...new Set([land(m.comp),NAMES[m.comp]])].map(esc).join(' › ')}<span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',...(m.old?{year:'numeric'}:{})}))}, ${hm(m.date)}</span></p><div class="duel">${side(m.home,'home')}<div class="mid">${played(m)?`${m.home.score} - ${m.away.score}${pens}<small${m.state==='in'?` class="on${/^\d/.test(when(m))?' minuto':''}"`:''}>${esc(when(m))}</small>`:esc(when(m))}</div>${side(m.away,'away')}</div></div>${tabsHTML(isFl(m.id))}
+  return`<div class="head" style="${tinte(m)}">${fondoTestata()}<button id="shut" aria-label="Chiudi">×</button>${trail.length||m.old?backButton():starGame(m)}<p class="lega">${[...new Set([land(m.comp),NAMES[m.comp]])].map((x,i,l)=>i&&i===l.length-1?`<b>${esc(x)}</b>`:esc(x)).join(' › ')}<span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',...(m.old?{year:'numeric'}:{})}))}, ${hm(m.date)}</span></p><div class="duel">${side(m.home,'home')}<div class="mid">${played(m)?`${m.home.score} - ${m.away.score}${pens}<small${m.state==='in'?` class="on${/^\d/.test(when(m))?' minuto':''}"`:''}>${esc(when(m))}</small>`:esc(when(m))}</div>${side(m.away,'away')}</div></div>${tabsHTML(isFl(m.id))}
     ${isFl(m.id)&&tab!=='partita'?flScheda(m):tab==='forma'?lineupHTML(m):tab==='stat'?statsHTML(m):tab==='ultime'?lastHTML(m):tab==='testa'?h2hHTML(m):tab==='classifica'?tableHTML(m):arrivanoHTML(m)+spintaHTML(m)+((isFl(m.id)?flCrono(m):cronoHTML(m))||`<p class="none">${noEvents(m)}</p>`)+clHTML(m)}`;
 }
 // Formazioni: si chiedono solo quando si apre una partita, e ogni minuto se è in corso.
@@ -2822,7 +2839,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende, senza disturbare.
-const VERS=1798557587;
+const VERS=1798558190;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.
