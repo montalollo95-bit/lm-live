@@ -938,3 +938,5 @@ main h2,main h2 *{font-stretch:100%}main h2{font-weight:800}
 #card .cronaca .cr-gol{margin:4px -10px;padding:10px;border:0;border-radius:10px;background:var(--live);color:#fff}#card .cronaca .cr-gol .min{color:#fff}#card .cronaca .cr-gol strong{font-size:16px}
 #card .cronaca .cr-gol .crest{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)}
 #card .cronaca .cr-tempo .fr,#card .cronaca .cr-info .fr{color:var(--soft)}#card .cronaca .cr-tempo strong{color:var(--deep)}
+/* Caselle del risultato su punti interi (3 + 3 px attorno al trattino, non 2,5 + 2,5): su iPhone, a metà punto, restavano due lineette scure verticali ai lati del risultato */
+.match:not(.pre)>:nth-child(3):not(:empty){margin-right:3px!important}.match:not(.pre)>:nth-child(5):not(:empty){margin-left:3px!important}.match:not(.pre)>:nth-child(3):not(:empty)::after{left:calc(100% + 3px)}
