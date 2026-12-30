@@ -342,6 +342,7 @@ r("${syncBtn()}</div>${vuoto?","${syncBtn()}</div>${persoHTML()}${vuoto?");
 r("function cardHTML(m){\n",fs.readFileSync(D+'recupero.js','utf8')+"function cardHTML(m){\n");
 r("${esc(corta(m))}</small>`","${esc(corta(m))}</small>${recuperoHTML(m)}`");
 r("tick();setInterval(tick,1000);",fs.readFileSync(D+'sbircia.js','utf8')+fs.readFileSync(D+'scorri.js','utf8')+"tick();setInterval(tick,1000);");
+r("Orari nel fuso del tuo dispositivo.</footer>","Orari nel fuso del tuo dispositivo. Meteo: Open-Meteo.</footer>");
 // Seguite (segui.js): riga trascinata a destra, sezione sotto i menù di Partite.
 r("tick();setInterval(tick,1000);",fs.readFileSync(D+'segui.js','utf8')+"tick();setInterval(tick,1000);");
 r("(view==='sel'?copia(picks().find(p=>p.id===id)):undefined);","(view==='sel'&&copia(picks().find(p=>p.id===id))||seTrova(id));");

@@ -919,3 +919,4 @@ main h2,main h2 *{font-stretch:100%}main h2{font-weight:800}
 .puntina{flex:none;width:20px;height:20px;fill:#fff;stroke:#fff;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
 .apre.seg .seguite{margin:8px 0 10px}.seguite h2 .puntina{margin:0 10px 0 4px}
 #trascina{position:fixed;z-index:3;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:6px;overflow:hidden;border-radius:12px;background:#1747ffb0;color:#fff;font-size:15px;font-weight:800;white-space:nowrap;pointer-events:none;transition:background .15s}#trascina.si{background:#1747ff}#trascina .puntina{width:17px;height:17px}
+#toast{animation:avvisoSu .35s cubic-bezier(.25,.8,.35,1)}@keyframes avvisoSu{from{opacity:0;transform:translateY(14px)}}
