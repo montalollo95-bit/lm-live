@@ -20,5 +20,5 @@ const VERS=__VERS__;
   for(const t of['pointerdown','keydown','wheel','touchmove'])addEventListener(t,()=>{tocco=Date.now()},{capture:true,passive:true});
   document.addEventListener('click',e=>{if(e.target.closest?.('[data-carica],input[type=file]'))foto=Date.now()+300000},true);
   document.addEventListener('visibilitychange',()=>document.hidden?prendi():cerca(true));addEventListener('pageshow',e=>{if(e.persisted)cerca(true)});
-  setInterval(()=>cerca(false),60000);
+  setTimeout(()=>cerca(false),4000);setInterval(()=>cerca(false),60000); // appena aperta c'è la copia salvata: si guarda subito se online ce n'è una più nuova
 }

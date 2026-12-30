@@ -19,6 +19,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="stemmi/icona192.png">
 <link rel="apple-touch-icon" href="stemmi/icona180.png">
+<link rel="apple-touch-startup-image" href="avvio/1320x2868.png">
 <link rel="apple-touch-startup-image" href="avvio/1320x2868.png" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
 <link rel="apple-touch-startup-image" href="avvio/1206x2622.png" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
 <link rel="apple-touch-startup-image" href="avvio/1290x2796.png" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
@@ -3115,7 +3116,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende solo quando l'app va in secondo piano, mai davanti agli occhi (chiesto dall'utente).
-const VERS=1798580109;
+const VERS=1798623556;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.
@@ -3136,7 +3137,7 @@ const VERS=1798580109;
   for(const t of['pointerdown','keydown','wheel','touchmove'])addEventListener(t,()=>{tocco=Date.now()},{capture:true,passive:true});
   document.addEventListener('click',e=>{if(e.target.closest?.('[data-carica],input[type=file]'))foto=Date.now()+300000},true);
   document.addEventListener('visibilitychange',()=>document.hidden?prendi():cerca(true));addEventListener('pageshow',e=>{if(e.persisted)cerca(true)});
-  setInterval(()=>cerca(false),60000);
+  setTimeout(()=>cerca(false),4000);setInterval(()=>cerca(false),60000); // appena aperta c'è la copia salvata: si guarda subito se online ce n'è una più nuova
 }
 wireMine();load(true);takeMine();wireSync();addEventListener('hashchange',()=>takeMine());
 }
