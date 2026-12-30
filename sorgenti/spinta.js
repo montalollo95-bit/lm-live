@@ -9,8 +9,9 @@ function spLeggi(m,items){
     if(!s||!SPBASE[p]||x.shootout)continue;
     const X=x.fieldPosition2X??x.fieldPositionX,Y=x.fieldPosition2Y??x.fieldPositionY;let v=0;
     if(X!=null&&spPalla.test(t))v=Math.max(0,(X-50)/50)**2*(1-Math.abs((Y??50)-50)/100);
-    if(spTiro.test(t))v+=1.6;
-    out.push([p,Math.max(0,Math.floor(((x.clock?.value||0)+(x.addedClock?.value||0))/60)-SPDA[p]),s*v]);
+    const tiro=spTiro.test(t),T=((x.clock?.value||0)+(x.addedClock?.value||0))/60;if(tiro)v+=1.6;
+    // dopo il terzo valore: minuto esatto, tiro, tiro in porta e palla in area (con il segno della squadra), per le frecce di aria.js
+    out.push([p,Math.max(0,Math.floor(T)-SPDA[p]),s*v,T,+tiro,+(tiro&&!/own-goal|off-target|blocked/.test(t)),X>83&&spPalla.test(t)&&Math.abs((Y??50)-50)<30?s:0]);
   }
   return out;
 }
@@ -22,7 +23,7 @@ async function spPrendi(m,c){
     const altre=await Promise.all(Array.from({length:Math.max(0,tot-da)},(_,i)=>pag(da+1+i)));altre.forEach((a,i)=>{pagine[da+i]=spLeggi(m,a.items)});
     c.pagine=pagine;c.fine=fine;c.err=false;
   }catch{c.err=true}
-  c.at=Date.now();c.busy=false;if(open===m.id&&tab==='partita')showCard(m.id);
+  c.at=Date.now();c.busy=false;ariaGuarda();if(open===m.id&&tab==='partita')showCard(m.id);
 }
 function spintaHTML(m){
   if(isFl(m.id)||m.state==='pre'||!/^\d+$/.test(m.id))return'';

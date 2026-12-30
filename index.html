@@ -993,6 +993,18 @@ main h2,main h2 *{font-stretch:100%}main h2{font-weight:800}
 /* Trattino tra i due numeri del risultato (chiesto dall'utente) */
 .match:not(.pre)>:nth-child(3):not(:empty){position:relative;margin-right:2.5px!important}.match:not(.pre)>:nth-child(5):not(:empty){margin-left:2.5px!important}
 .match:not(.pre)>:nth-child(3):not(:empty)::after{content:"-";position:absolute;left:calc(100% + 2.5px);top:50%;translate:-50% calc(-50% - .5px);font-size:16px;line-height:1}
+
+/* Riquadri che si aprono e si chiudono scorrendo, senza salti */
+.apre{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .4s ease,opacity .3s}.apre>div{overflow:hidden;min-height:0}.apre.su{grid-template-rows:1fr;opacity:1}.apre:not(.su){pointer-events:none;visibility:hidden;transition:grid-template-rows .4s ease,opacity .3s,visibility 0s .4s}
+/* Frecce: grande occasione */
+.match .team{position:relative}.frecce{position:absolute;top:50%;right:5px;z-index:1;display:flex;gap:1px;translate:0 -50%;order:4}.frecce svg{width:9px;height:15px;fill:none;stroke:#1747ff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;animation:freccia 1s ease-in-out infinite both}.frecce svg:nth-child(2){animation-delay:.16s}.frecce svg:nth-child(3){animation-delay:.32s}
+.frecce.away{right:auto;left:5px;rotate:180deg}.dieci~.frecce{right:25px}.dieci~.frecce.away{left:25px;right:auto}@keyframes freccia{0%,60%,100%{opacity:.22}25%{opacity:1}}.match.rete .frecce{display:none}@media(prefers-reduced-motion:reduce){.frecce svg{animation:none}.apre{transition:none!important}}
+#card .aria{display:flex;align-items:center;gap:12px;margin:9px 8px 0;padding:11px 14px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 2px #1747ff;color:var(--ink);font-size:16.5px;line-height:1.2}#card .aria .crest{width:34px;height:34px}#card .aria b{font-weight:800}
+/* Tempo allo stadio: sotto la data, nello spazio che c'è già */
+#card .lega .meteo{position:absolute;left:0;right:0;top:100%;display:flex;align-items:center;justify-content:center;gap:4px;height:18px;font-size:12.5px;font-weight:650;opacity:1;animation:compare .5s both}.meteo canvas{width:34px;height:18px}@keyframes compare{from{opacity:0}}
+/* Mentre non c'eri */
+.sopra .perso{margin:10px 0 2px;padding:12px 14px 6px;border-radius:18px;background:#0f2a6b;box-shadow:inset 0 0 0 1px #ffffff3a;color:#fff}.sopra .perso h2{display:flex;align-items:center;justify-content:space-between;margin:0;padding:0;background:none;color:#fff;font-size:18px;font-weight:800;font-stretch:100%}.perso h2 button{width:40px;height:36px;margin:-6px -10px -6px 0;padding:0;border:0;background:none;box-shadow:none;color:#fff;font-size:26px;font-weight:400;line-height:1}.perso small{display:block;margin:1px 0 7px;color:#b9c6ea;font-size:13px}
+.perso .v{display:flex;align-items:center;gap:9px;width:100%;margin:0;padding:8px 0;border:0;border-top:1px solid #ffffff22;border-radius:0;background:none;box-shadow:none;color:#fff;font:inherit;font-size:15px;font-weight:700;text-align:left}.perso .v span{flex:1 1 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.perso .v span.crest{flex:none;width:32px;height:32px;padding:4px;border-radius:50%;background:#fff}.perso .v b~span:not(.crest){text-align:right}.perso .v>b:not(.dieci){font-size:18px;font-weight:850;font-stretch:112%;white-space:nowrap}
 </style>
 <header><div class="wrap">
   <div class="top"><img class="marchio" src="stemmi/lmlive.png" width="308" height="400" alt="Diretta Risultati Live"><h1><span>LM <em>LIVE</em></span></h1><p><span id="day"></span><span id="status">Caricamento…</span><span id="clock" aria-hidden="true"></span></p></div>
@@ -1154,7 +1166,7 @@ async function fetchLeague(slug,k){
         events:ev.filter(d=>d.scoringPlay||d.redCard||d.yellowCard).map(d=>({kind:d.scoringPlay?'goal':d.redCard?'red':'yellow',at:d.clock?.value||0,min:d.clock?.displayValue||'',pid:d.ownGoal?null:String(d.athletesInvolved?.[0]?.id||''),who:(d.athletesInvolved?.[0]?.shortName||'Giocatore non indicato')+(d.scoringPlay&&d.ownGoal?' (aut.)':d.scoringPlay&&d.penaltyKick?' (rig.)':'')})).sort((a,b)=>a.at-b.at)}};
     const l=e.uid?.match(/l:(\d+)/)?.[1],comp=slug!=='all'?slug:IDS[l]||'?'+l;
     NAMES[comp]??=c.altGameNote?.split(',')[0]||'Altra competizione';
-    return{id:e.id,comp,date:new Date(e.date),state:t.state,code:t.name,clock:e.status.displayClock,per:e.status.period,home:side('home'),away:side('away')};
+    return{id:e.id,comp,date:new Date(e.date),state:t.state,code:t.name,clock:e.status.displayClock,per:e.status.period,posto:c.venue?.address?.city&&c.venue.address.country?[c.venue.address.city,c.venue.address.country]:null,home:side('home'),away:side('away')};
   });
 }
 
@@ -1438,8 +1450,9 @@ function spLeggi(m,items){
     if(!s||!SPBASE[p]||x.shootout)continue;
     const X=x.fieldPosition2X??x.fieldPositionX,Y=x.fieldPosition2Y??x.fieldPositionY;let v=0;
     if(X!=null&&spPalla.test(t))v=Math.max(0,(X-50)/50)**2*(1-Math.abs((Y??50)-50)/100);
-    if(spTiro.test(t))v+=1.6;
-    out.push([p,Math.max(0,Math.floor(((x.clock?.value||0)+(x.addedClock?.value||0))/60)-SPDA[p]),s*v]);
+    const tiro=spTiro.test(t),T=((x.clock?.value||0)+(x.addedClock?.value||0))/60;if(tiro)v+=1.6;
+    // dopo il terzo valore: minuto esatto, tiro, tiro in porta e palla in area (con il segno della squadra), per le frecce di aria.js
+    out.push([p,Math.max(0,Math.floor(T)-SPDA[p]),s*v,T,+tiro,+(tiro&&!/own-goal|off-target|blocked/.test(t)),X>83&&spPalla.test(t)&&Math.abs((Y??50)-50)<30?s:0]);
   }
   return out;
 }
@@ -1451,7 +1464,7 @@ async function spPrendi(m,c){
     const altre=await Promise.all(Array.from({length:Math.max(0,tot-da)},(_,i)=>pag(da+1+i)));altre.forEach((a,i)=>{pagine[da+i]=spLeggi(m,a.items)});
     c.pagine=pagine;c.fine=fine;c.err=false;
   }catch{c.err=true}
-  c.at=Date.now();c.busy=false;if(open===m.id&&tab==='partita')showCard(m.id);
+  c.at=Date.now();c.busy=false;ariaGuarda();if(open===m.id&&tab==='partita')showCard(m.id);
 }
 function spintaHTML(m){
   if(isFl(m.id)||m.state==='pre'||!/^\d+$/.test(m.id))return'';
@@ -1566,14 +1579,141 @@ function sqApri(w){
   sqDisegna();d.showModal();d.scrollTop=0;
 }
 document.addEventListener('click',e=>{const g=e.target.closest('[data-pl]'),s=e.target.closest('[data-squadra]');if(g)gcApri(g.dataset.pl);else if(s)sqApri(s.dataset.squadra)});
+// ---- Frecce "grande occasione" (chieste dall'utente: spente sempre, accese solo quando una squadra sta per fare gol) ----
+// Conto ricavato da 943 partite vere (agosto-dicembre 2026) e verificato su 331 tenute da parte: accese in 1 partita in corso su 25; quella squadra segna poi 26 volte su 100 entro 10 minuti e 64 su 100 prima della fine.
+// Usa le stesse azioni di "Chi spinge di più": Serie B, C e minori non le hanno, quindi niente frecce.
+const AR={w:[-.20872,-.0038357,.03785,-.015473,.047259,.0048829,.0078581,-.007841,.0090484,-.049053,.036722,.030027,-.0062687,.025166,.010211,.4171,.24629],b:-1.6623508,so:.27971,ora:5.7144,OGNI:25000,MAX:12};
+const accese=new Map(); // id partita -> 'home' o 'away'
+function ariaConta(m){
+  const c=spinte.get(m.id);if(!c||m.state!=='in'||/HALFTIME/.test(m.code)||Date.now()-c.at>120000)return'';
+  const az=c.pagine.flat();if(az.length<30)return'';
+  const p=Math.max(...az.map(a=>a[0])),T=Math.max(...az.filter(a=>a[0]===p).map(a=>a[3]));
+  if(p>1||T-45*p<8||T-45*p>45||minuti(m.clock)-T>4)return''; // solo tempi regolamentari senza recupero (lì il conto non è verificato), e solo se le azioni sono fresche
+  if(['home','away'].some(w=>m[w].events.some(e=>e.kind==='goal'&&T-minuti(e.min)<2&&T>=minuti(e.min)-1))||goals.get(m.id)?.until>Date.now())return''; // appena segnato: spente
+  const som=(s,n)=>{const r=[0,0,0,0];for(const[q,,v,t,ti,po,ar]of az)if(Math.sign(s)===Math.sign(v||ar)&&(n?q===p&&t>T-n:true)){r[0]+=Math.abs(v);r[1]+=ti;r[2]+=po;r[3]+=+ar!==0?1:0}return r};
+  const t=Math.min(T,45*p+44),esito=[['home',1],['away',-1]].map(([w,s])=>{
+    const a=som(s,12),b=som(-s,12),A=som(s),B=som(-s),o=w==='home'?'away':'home',x=[w==='home'?0:1,t,Math.max(-2,Math.min(2,m[w].score-m[o].score)),a[0],a[1],a[3],A[0],A[1],A[2],b[0],b[1],b[3],B[0],B[1],B[2],A[0]/t,B[0]/t];
+    return{w,q:1/(1+Math.exp(-x.reduce((n,v,i)=>n+v*AR.w[i],AR.b))),ora:som(s,3)[0]};
+  }).filter(e=>e.q>=AR.so&&e.ora>=AR.ora).sort((a,b)=>b.q-a.q);
+  return esito[0]?.w||'';
+}
+function ariaGuarda(){
+  if(document.hidden)return;
+  const vive=[...data.values()].flat().filter(m=>m.state==='in'&&!isFl(m.id)&&/^\d+$/.test(m.id)),ora=Date.now();
+  vive.sort((a,b)=>(b.id===open)-(a.id===open)||isFav(b)-isFav(a)||mainAt(a.comp)-mainAt(b.comp));
+  for(const m of vive.slice(0,AR.MAX)){
+    let c=spinte.get(m.id);if(!c)spinte.set(m.id,c={pagine:[],at:0});
+    if(!c.busy&&ora-c.at>(c.err?60000:c.at&&c.pagine.flat().length<30?300000:AR.OGNI))spPrendi(m,c);
+  }
+  let nuovo=false;
+  for(const m of vive){const w=ariaConta(m);if((accese.get(m.id)||'')!==w){w?accese.set(m.id,w):accese.delete(m.id);nuovo=true}}
+  for(const id of accese.keys())if(!vive.some(m=>m.id===id)){accese.delete(id);nuovo=true}
+  if(nuovo)render();
+}
+setInterval(ariaGuarda,3000);
+const FRECCE=(w,n)=>`<i class="frecce ${w}" role="img" aria-label="Grande occasione">${'<svg viewBox="0 0 9 15" aria-hidden="true"><path d="M2 2l5 5.500-5 5.500"></path></svg>'.repeat(n)}</i>`;
+const ariaRiga=(m,w)=>m.state==='in'&&accese.get(m.id)===w?FRECCE(w,inMeno(m,w)||m[w].name.length>13?1:m[w].name.length>10?2:3):'';
+// Nella partita aperta: la scheda si apre e si chiude scorrendo, senza salti.
+let ariaUlt={};
+function ariaScheda(m){
+  const w=m.state==='in'&&accese.get(m.id);if(w)ariaUlt={id:m.id,w};
+  const t=ariaUlt.id===m.id&&m[ariaUlt.w];
+  return`<div class="apre${w?' su':''}"${w?'':' aria-hidden="true"'}><div>${t?`<p class="aria">${crest(t)}<b>Aria di gol per ${esc(t.name)}</b></p>`:''}</div></div>`;
+}
+// ---- Tempo allo stadio (scelto dall'utente: solo gocce o neve accanto ai gradi, sotto la data, senza contorno) ----
+// Città dello stadio da ESPN, posizione e tempo da open-meteo.com (gratuito, senza chiave, uso personale). Compare solo se piove o nevica.
+const METEO='https://api.open-meteo.com/v1/forecast?',tempi=new Map();
+let citta={};try{citta=JSON.parse(localStorage.getItem('citta')||'{}')}catch{}
+const METEOPAESI={England:['GB','England'],Scotland:['GB','Scotland'],Wales:['GB','Wales'],'Northern Ireland':['GB','Northern Ireland']};
+async function dove([c,p]){
+  const k=c+'|'+p;if(k in citta)return citta[k];
+  const nome=c.split(',')[0].replace(/-/g,' ').trim(),l=(await ask('https://geocoding-api.open-meteo.com/v1/search?count=10&language=en&name='+encodeURIComponent(nome))).results||[],g=METEOPAESI[p];
+  const x=l.find(r=>g?r.country_code===g[0]&&r.admin1===g[1]:plain(r.country)===plain(p));
+  citta[k]=x?[+x.latitude.toFixed(2),+x.longitude.toFixed(2)]:null;
+  try{localStorage.setItem('citta',JSON.stringify(Object.fromEntries(Object.entries(citta).slice(-400))))}catch{}
+  return citta[k];
+}
+const cheTempo=n=>n>=71&&n<=77||n===85||n===86?'neve':n>=95?'temporale':n>=51&&n<=67||n>=80&&n<=82?'pioggia':'';
+async function meteoPrendi(m,c){
+  c.busy=true;
+  try{
+    const q=await dove(m.posto);c.v=null;
+    if(q){
+      const ora=m.state==='in'?new Date():m.date,g=ora.toISOString(),j=await ask(`${METEO}latitude=${q[0]}&longitude=${q[1]}&timezone=UTC&start_date=${g.slice(0,10)}&end_date=${g.slice(0,10)}&hourly=temperature_2m,weather_code${m.state==='in'?'&current=temperature_2m,weather_code':''}`);
+      const i=ora.getUTCHours(),x=j.current||{temperature_2m:j.hourly?.temperature_2m?.[i],weather_code:j.hourly?.weather_code?.[i]},t=cheTempo(x.weather_code);
+      if(t&&x.temperature_2m!=null)c.v={t,g:Math.round(x.temperature_2m)||0};
+    }
+    c.err=false;
+  }catch{c.err=true}
+  c.at=Date.now();c.st=m.state;c.busy=false;if(open===m.id)showCard(m.id);
+}
+function meteoHTML(m){
+  const gg=(m.date-Date.now())/864e5;if(!m.posto||m.old||gg>14||gg<-80||/POSTPONED|CANCEL/.test(m.code))return'';
+  let c=tempi.get(m.id);if(!c)tempi.set(m.id,c={at:0});
+  if(!c.busy&&(!c.at||c.st!==m.state||Date.now()-c.at>(c.err?60000:m.state==='post'?1/0:900000)))meteoPrendi(m,c);
+  if(!c.v)return'';
+  requestAnimationFrame(meteoMuovi);
+  return`<span class="meteo"><canvas width="102" height="54" data-t="${c.v.t}" aria-hidden="true"></canvas>${c.v.t} ${c.v.g}°</span>`;
+}
+// Un solo disegno per volta; la posizione dipende solo dall'orologio, così aggiornando la pagina non fa scatti.
+let meteoGira=0;
+const meteoCaso=(i,s)=>{const x=Math.sin(i*127.1+s*311.7)*43758.5453;return x-Math.floor(x)};
+function meteoMuovi(){
+  cancelAnimationFrame(meteoGira);const c=document.querySelector('#card[open] .meteo canvas');if(!c||document.hidden)return;
+  const g=c.getContext('2d'),W=34,H=18,neve=c.dataset.t==='neve',fermo=matchMedia('(prefers-reduced-motion:reduce)').matches,t=fermo?1:performance.now()/1000;
+  g.setTransform(3,0,0,3,0,0);g.clearRect(0,0,W,H);g.lineCap='round';
+  for(let i=0;i<(neve?20:17);i++){
+    const z=.45+.55*meteoCaso(i,1),y=(meteoCaso(i,2)*(H+10)+t*(neve?11:62)*z)%(H+10)-5,x=2+meteoCaso(i,3)*(W-4),s=Math.max(0,Math.min(1,y/4,(H-y)/4));
+    if(neve){g.fillStyle=`rgba(255,255,255,${(.45+.5*z)*s})`;g.beginPath();g.arc(x+Math.sin(t*1.3+i)*2,y,.6+.9*z,0,7);g.fill()}
+    else{g.strokeStyle=`rgba(214,230,255,${(.4+.5*z)*s})`;g.lineWidth=.7+.5*z;g.beginPath();g.moveTo(x,y);g.lineTo(x-.9*z,y+5.5*z);g.stroke()}
+  }
+  if(!fermo)meteoGira=requestAnimationFrame(meteoMuovi);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)meteoMuovi()});
+// ---- "Mentre non c'eri" (chiesto dall'utente): in Preferiti, riaprendo l'app dopo almeno 5 minuti, le partite preferite con un gol o un rosso nuovo. Una riga per partita, solo il risultato più recente, niente marcatore. ----
+const PE_MIN=5*60000,PE_MAX=6*36e5,PE_RIGHE=6;
+let peFoto=null,pePrima=null,peOra=null,peUlt='';
+try{const o=JSON.parse(localStorage.getItem('visto')||'null');if(o?.t&&o.s)pePrima=o}catch{}
+const peStato=m=>[m.home.score,m.away.score,inMeno(m,'home'),inMeno(m,'away')].map(Number);
+function peSalva(esce){ // cosa si è visto finora: solo su questo dispositivo; in sottofondo non si salva, l'utente non sta guardando
+  if(document.hidden&&!esce||pePrima||!data.size||!lastOk||current()!==today())return;
+  const s={...(peFoto?.k===today()?peFoto.s:{})};for(const m of[...data.values()].flat())if(isFav(m)&&m.state!=='pre')s[m.id]=peStato(m);
+  peFoto={k:today(),t:Date.now(),s};try{localStorage.setItem('visto',JSON.stringify(peFoto))}catch{}
+}
+function peConfronta(){ // con i dati appena arrivati
+  if(document.hidden)return;if(!pePrima){peSalva();return}
+  if(view!=='fav'||current()!==today()||!lastOk||lastOk<peRientro||failed.length)return;
+  const v=pePrima,via=peRientro-v.t;pePrima=null;
+  if(via>=PE_MIN&&via<=PE_MAX){
+    const ids=[];
+    for(const m of[...data.values()].flat()){
+      if(!isFav(m)||!played(m))continue;
+      const old=v.s[m.id]||(+m.date>v.t-6e5?[0,0,0,0]:null),n=peStato(m);if(old&&n.some((x,i)=>x>old[i]))ids.push(m.id);
+    }
+    if(ids.length)peOra={ids,min:Math.round(via/60000)};
+  }
+  peSalva();
+}
+let peRientro=Date.now();
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){peSalva(true);if(peFoto)peFoto.t=Date.now();try{if(peFoto)localStorage.setItem('visto',JSON.stringify(peFoto))}catch{}}
+  else{peRientro=Date.now();if(peFoto&&peRientro-peFoto.t>=PE_MIN){pePrima=peFoto;peOra=null}}
+});
+const peQuanto=n=>n<60?`Negli ultimi ${n} minuti`:n<90?'Nell\'ultima ora':`Nelle ultime ${Math.round(n/60)} ore`;
+function persoHTML(){
+  const l=peOra&&view==='fav'&&current()===today()?[...data.values()].flat().filter((m,i,a)=>peOra.ids.includes(m.id)&&a.findIndex(x=>x.id===m.id)===i).sort((a,b)=>(b.state==='in')-(a.state==='in')||b.date-a.date):[];
+  if(l.length)peUlt=`<section class="perso"><h2>Mentre non c'eri<button data-perso aria-label="Chiudi">×</button></h2><small>${peQuanto(peOra.min)}</small>${l.slice(0,PE_RIGHE).map(m=>`<button class="v" data-apri="${esc(m.id)}">${crest(m.home)}<span>${esc(m.home.name)}</span>${dieciHTML(m,'home')}<b>${m.home.score} - ${m.away.score}</b>${dieciHTML(m,'away')}<span>${esc(m.away.name)}</span>${crest(m.away)}</button>`).join('')}${l.length>PE_RIGHE?`<small>e altre ${l.length-PE_RIGHE}</small>`:''}</section>`;
+  return`<div class="apre${l.length?' su':''}"${l.length?'':' aria-hidden="true"'}><div>${peUlt}</div></div>`;
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-perso]')){peOra=null;render()}const b=e.target.closest('[data-apri]');if(b)showCard(b.dataset.apri)});
 function cardHTML(m){
   if(isFl(m.id)&&!FLTABS.includes(tab))tab='partita';
   if(isFl(m.id))flNitido(m);
   const side=(t,w)=>`<div class="side"><span class="plate">${crest(t)}${t.id&&!isFl(m.id)?`<button class="tocca" data-squadra="${w}" aria-label="Partite di ${esc(t.name)}"></button>`:''}</span><span class="nomeSq">${esc(t.name)}${isFl(m.id)?'':starTeam(t)}</span>${dieciRiga(m,w)}</div>`;
   const pens=m.home.pens!=null?`<small>rigori ${esc(m.home.pens)} - ${esc(m.away.pens)}</small>`:'';
   const gg=goloneHTML(m),tg=gg&&tinta(m[golone.w]);
-  return`<div class="head${gg?' segna':''}" style="${gg?`--a:${tg};--b:${tg}`:tinte(m)}">${fondoTestata()}<button id="shut" aria-label="Chiudi">×</button>${trail.length||m.old?backButton():starGame(m)}<p class="lega">${[...new Set([land(m.comp),NAMES[m.comp]])].map((x,i,l)=>i&&i===l.length-1?`<b>${esc(x)}</b>`:esc(x)).join(' › ')}<span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',...(m.old?{year:'numeric'}:{})}))}, ${hm(m.date)}</span></p><div class="duel">${side(m.home,'home')}<div class="mid">${played(m)?`${m.home.score} - ${m.away.score}${pens}<small${m.state==='in'?` class="on${/^\d/.test(when(m))?' minuto':''}"`:''} aria-label="${esc(when(m))}">${esc(corta(m))}</small>`:esc(when(m))}</div>${side(m.away,'away')}</div>${gg}</div>${tabsHTML(isFl(m.id))}
-    ${isFl(m.id)&&tab!=='partita'?flScheda(m):tab==='forma'?lineupHTML(m):tab==='stat'?statsHTML(m):tab==='ultime'?lastHTML(m):tab==='testa'?h2hHTML(m):tab==='classifica'?tableHTML(m):arrivanoHTML(m)+spintaHTML(m)+((isFl(m.id)?flCrono(m):cronoHTML(m))||`<p class="none">${noEvents(m)}</p>`)+clHTML(m)}`;
+  return`<div class="head${gg?' segna':''}" style="${gg?`--a:${tg};--b:${tg}`:tinte(m)}">${fondoTestata()}<button id="shut" aria-label="Chiudi">×</button>${trail.length||m.old?backButton():starGame(m)}<p class="lega">${[...new Set([land(m.comp),NAMES[m.comp]])].map((x,i,l)=>i&&i===l.length-1?`<b>${esc(x)}</b>`:esc(x)).join(' › ')}<span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',...(m.old?{year:'numeric'}:{})}))}, ${hm(m.date)}</span>${meteoHTML(m)}</p><div class="duel">${side(m.home,'home')}<div class="mid">${played(m)?`${m.home.score} - ${m.away.score}${pens}<small${m.state==='in'?` class="on${/^\d/.test(when(m))?' minuto':''}"`:''} aria-label="${esc(when(m))}">${esc(corta(m))}</small>`:esc(when(m))}</div>${side(m.away,'away')}</div>${gg}</div>${tabsHTML(isFl(m.id))}
+    ${isFl(m.id)&&tab!=='partita'?flScheda(m):tab==='forma'?lineupHTML(m):tab==='stat'?statsHTML(m):tab==='ultime'?lastHTML(m):tab==='testa'?h2hHTML(m):tab==='classifica'?tableHTML(m):ariaScheda(m)+arrivanoHTML(m)+spintaHTML(m)+((isFl(m.id)?flCrono(m):cronoHTML(m))||`<p class="none">${noEvents(m)}</p>`)+clHTML(m)}`;
 }
 // Formazioni: si chiedono solo quando si apre una partita, e ogni minuto se è in corso.
 const lineups=new Map(); // id partita -> {at, state, teams} (teams: null se la richiesta non è riuscita)
@@ -1968,7 +2108,7 @@ function favSopra(tutte,grid){
   const perComp=l=>[...Map.groupBy(l,m=>m.comp)].sort(([a],[b])=>byPri(a,b)).map(([c,ms])=>`<h3>${logo(c)}${esc([...new Set([land(c),NAMES[c]])].join(' › '))}</h3>${grid(ms)}`).join('');
   const vuoto=!mine.leagues.length&&!Object.keys(mine.teams).length&&!Object.keys(mine.games).length;
   const una=tutte.filter(m=>mine.games[m.id]),sq=tutte.filter(m=>!mine.games[m.id]),altre=Object.values(mine.games).filter(v=>v.slice(0,10)>=today()&&v.slice(0,10)!==current()).sort();
-  return`<div class="wrap rest sopra"><div class="barraSel"><button data-rotella>${ROTELLA}Scegli preferiti</button>${syncBtn()}</div>${vuoto?'<div class="msg"><p>Tocca la rotella e scegli le tue squadre e i tuoi campionati: li ritrovi qui. Per una partita sola, aprila e tocca la stella in alto.</p></div>':flAvviso()+(una.length||altre.length?`<section><h2>Le mie partite</h2>${perComp(una)}${altre.map(v=>`<button class="altroGiorno" data-go="${v.slice(0,10)}">${esc(short(v.slice(0,10))+' · '+v.slice(11))}</button>`).join('')}</section>`:'')+(sq.length?`<section><h2>Le mie squadre</h2>${perComp(sq)}</section>`:'')}</div>`;
+  return`<div class="wrap rest sopra"><div class="barraSel"><button data-rotella>${ROTELLA}Scegli preferiti</button>${syncBtn()}</div>${persoHTML()}${vuoto?'<div class="msg"><p>Tocca la rotella e scegli le tue squadre e i tuoi campionati: li ritrovi qui. Per una partita sola, aprila e tocca la stella in alto.</p></div>':flAvviso()+(una.length||altre.length?`<section><h2>Le mie partite</h2>${perComp(una)}${altre.map(v=>`<button class="altroGiorno" data-go="${v.slice(0,10)}">${esc(short(v.slice(0,10))+' · '+v.slice(11))}</button>`).join('')}</section>`:'')+(sq.length?`<section><h2>Le mie squadre</h2>${perComp(sq)}</section>`:'')}</div>`;
 }
 function favHTML(rest,grid){
   let h='';for(const s of[...mine.leagues].sort(byPri)){const ms=rest.filter(m=>m.comp===s&&!mia(m));if(ms.length)h+=`<section><h2>${logo(s)}${esc(NAMES[s])}<small>${esc(land(s))}</small>${star(s)}</h2>${grid(ms)}</section>`}
@@ -2882,7 +3022,7 @@ document.addEventListener('click',e=>{
 const daGiocare=m=>!played(m);
 function matchHTML(m){
   const g=goals.get(m.id),fresh=g?.until>Date.now();
-  const row=(t,w)=>`<div class="team${t.win?' win':''}${fresh&&g[w]?' scorer':''}">${crest(t)}<span${t.name.length>10?` class="${t.name.length>13?'lungo lunghissimo':'lungo'}"`:''}>${esc(t.name)}</span>${dieciHTML(m,w)}${fresh&&g[w]&&Date.now()<g.until-GOAL_MS+4000?'<b class="lampo" aria-hidden="true">GOAL</b>':''}</div>
+  const row=(t,w)=>`<div class="team${t.win?' win':''}${fresh&&g[w]?' scorer':''}">${crest(t)}<span${t.name.length>10?` class="${t.name.length>13?'lungo lunghissimo':'lungo'}"`:''}>${esc(t.name)}</span>${dieciHTML(m,w)}${ariaRiga(m,w)}${fresh&&g[w]&&Date.now()<g.until-GOAL_MS+4000?'<b class="lampo" aria-hidden="true">GOAL</b>':''}</div>
     <div class="score${fresh&&g[w]?' scorer':''}">${fresh&&g[w]?BALL:''}${played(m)?t.score+(t.pens!=null?` <span class="pens">(${esc(t.pens)})</span>`:''):daGiocare(m)&&w==='home'?esc(when(m)):''}</div>`;
   return`<article class="match${m.state==='in'?' live':daGiocare(m)?/^\d/.test(when(m))?' pre':' pre parola':''}${fresh?' rete':''}${m.id===open?' sel':''}" data-id="${esc(m.id)}" role="button" tabindex="0" aria-haspopup="dialog"><div class="when${/^\d/.test(when(m))&&!daGiocare(m)?' big':sigla(m)||daGiocare(m)?' sigla':''}">${daGiocare(m)?'<span aria-hidden="true">-</span>':sigla(m)||esc(when(m)).replace(/\+.*/,'<small>$&</small>')}</div>${row(m.home,'home')}${row(m.away,'away')}</article>`;
 }
@@ -3038,7 +3178,7 @@ async function load(fresh){
   const news=[];failed=[];
   res.forEach((r,i)=>{if(r.status==='fulfilled'){r.value.forEach(daTabellone);data.set(ask[i],r.value);askedAt.set(ask[i],Date.now());news.push(...compare(r.value))}else failed.push(ask[i])});
   if(failed.length<ask.length||!ask.length)lastOk=new Date();
-  render();window.avvioPronto?.();
+  peConfronta();render();window.avvioPronto?.();
   if(news.length)toast(news.join(' · '));
   schedule();flRitrova();
 }
@@ -3116,7 +3256,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende solo quando l'app va in secondo piano, mai davanti agli occhi (chiesto dall'utente).
-const VERS=1798623556;
+const VERS=1798629286;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.
