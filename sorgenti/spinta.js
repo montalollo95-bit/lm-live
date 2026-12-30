@@ -36,13 +36,15 @@ function spintaHTML(m){
   const ult=Math.max(...az.map(a=>a[0])),n=Math.max(2,ult+1),val=Array.from({length:n},()=>[]);
   for(const[p,i,v]of az)val[p][i]=(val[p][i]||0)+v;
   const d=val.map(q=>{const w=Array.from(q,x=>x||0);return w.map((x,i)=>.2*(w[i-1]??x)+.6*x+.2*(w[i+1]??x))});
-  const max=Math.max(1.2,...d.flat().map(Math.abs)); // solo il picco più alto tocca il bordo: mai tagliare le punte (richiesta dell'utente)
+  // Curva morbida tra un minuto e l'altro (4 punti per minuto): due minuti forti di fila fanno una punta tonda, non piatta. Il 12% di spazio la tiene staccata dal bordo: sembrava tagliata (segnalato due volte dall'utente)
+  const SP=4,morbida=q=>{const r=[];q.forEach((b,i)=>{const a=q[i-1]??b,c=q[i+1],e=q[i+2]??c;r.push(b);if(c!=null)for(let k=1;k<SP;k++){const t=k/SP;r.push(.5*(2*b+(c-a)*t+(2*a-5*b+4*c-e)*t*t+(3*b-a-3*c+e)*t*t*t))}});return r},dd=d.map(morbida);
+  const max=Math.max(1.2,...dd.flat().map(Math.abs))*1.12;
   const W=340,A=34,Y=18+A,H=2*Y,gap=3,viva=m.state==='in',lung=d.map((q,p)=>Math.max(q.length,p<ult||!viva&&p===ult&&q.length>SPBASE[p]?q.length:SPBASE[p])),u=(W-gap*(n-1))/lung.reduce((a,b)=>a+b),off=[];
   lung.reduce((x,l)=>{off.push(x);return x+l*u+gap},0);
   const f=x=>+x.toFixed(1),area=(q,o,s)=>{
     let P=`M${f(o)} ${Y}`;
-    q.forEach((v,i)=>{const w=q[i-1];if(i&&w*v<0)P+=`L${f(o+(i-.5+w/(w-v))*u)} ${Y}`;P+=`L${f(o+(i+.5)*u)} ${f(Y-(s*v>0?v/max:0)*A)}`});
-    return P+`L${f(o+q.length*u)} ${Y}Z`;
+    q.forEach((v,i)=>{const w=q[i-1];if(i&&w*v<0)P+=`L${f(o+((i-1+w/(w-v))/SP+.5)*u)} ${Y}`;P+=`L${f(o+(i/SP+.5)*u)} ${f(Y-(s*v>0?v/max:0)*A)}`});
+    return P+`L${f(o+((q.length-1)/SP+1)*u)} ${Y}Z`;
   };
   const segni=[['home',2,3],['away',H-16,H-14]].flatMap(([w,yg,yr])=>m[w].events.filter(e=>e.kind!=='yellow').map(e=>{
     const[a,b]=(String(e.min).match(/\d+/g)||[]).map(Number);if(!a)return'';
@@ -50,5 +52,5 @@ function spintaHTML(m){
     return e.kind==='goal'?`<image href="stemmi/pallone.png" x="${f(x-7)}" y="${yg}" width="14" height="14"></image>`:`<rect class="rosso" x="${f(x-3.5)}" y="${yr}" width="7" height="11" rx="1.5"></rect>`;
   })).join('');
   const casa=d.flat().filter(v=>v>0).length/d.flat().length;
-  return`<section class="spinta"><h4>Chi spinge di più</h4><div class="gr"><div class="squa">${crest(m.home)}${crest(m.away)}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${m.home.name} ha spinto di più nel ${Math.round(casa*100)}% dei minuti, ${m.away.name} nel ${Math.round(100-casa*100)}%`)}">${off.map((x,p)=>`<rect class="home chiaro" x="${f(x)}" y="18" width="${f(lung[p]*u)}" height="${A}"></rect><rect class="away chiaro" x="${f(x)}" y="${Y}" width="${f(lung[p]*u)}" height="${A}"></rect>`).join('')}${d.map((q,p)=>q.length?`<path class="home" d="${area(q,off[p],1)}"></path><path class="away" d="${area(q,off[p],-1)}"></path>`:'').join('')}${viva?`<path class="ora" d="M${f(off[ult]+d[ult].length*u)} 16V${H-16}"></path>`:''}${segni}</svg></div></section>`;
+  return`<section class="spinta"><h4>Chi spinge di più</h4><div class="gr"><div class="squa">${crest(m.home)}${crest(m.away)}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${m.home.name} ha spinto di più nel ${Math.round(casa*100)}% dei minuti, ${m.away.name} nel ${Math.round(100-casa*100)}%`)}">${off.map((x,p)=>`<rect class="home chiaro" x="${f(x)}" y="18" width="${f(lung[p]*u)}" height="${A}"></rect><rect class="away chiaro" x="${f(x)}" y="${Y}" width="${f(lung[p]*u)}" height="${A}"></rect>`).join('')}${d.map((q,p)=>q.length?`<path class="home" d="${area(dd[p],off[p],1)}"></path><path class="away" d="${area(dd[p],off[p],-1)}"></path>`:'').join('')}${viva?`<path class="ora" d="M${f(off[ult]+d[ult].length*u)} 16V${H-16}"></path>`:''}${segni}</svg></div></section>`;
 }

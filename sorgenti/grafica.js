@@ -347,6 +347,17 @@ r("Orari nel fuso del tuo dispositivo.</footer>","Orari nel fuso del tuo disposi
 r("tick();setInterval(tick,1000);",fs.readFileSync(D+'segui.js','utf8')+"tick();setInterval(tick,1000);");
 r("(view==='sel'?copia(picks().find(p=>p.id===id)):undefined);","(view==='sel'&&copia(picks().find(p=>p.id===id))||seTrova(id));");
 r("  if(view==='fav')html+=favHTML(rest,grid);else if(","  if(view==='tutte')html+=seHTML();\n  if(view==='fav')html+=favHTML(rest,grid);else if(");
+// Cronaca scritta (cronaca.js): scheda accanto a "Partita", stessi dati del tabellino, nessuna richiesta in più.
+r("function cardHTML(m){\n",fs.readFileSync(D+'cronaca.js','utf8')+"function cardHTML(m){\n");
+r("const TABS={partita:'Partita',","const TABS={partita:'Partita',cronaca:'Cronaca',");
+r("fil={ultime:'tutte',testa:'tutte'}","fil={ultime:'tutte',testa:'tutte',cronaca:'tutto'}");
+r("tiri=readTiri(j);\n","tiri=readTiri(j);cron=readCronaca(j)||cron;\n");
+r("tiri=old?.tiri;const segno","tiri=old?.tiri,cron=old?.cron;const segno");
+r("flow,tiri,segno}","flow,tiri,cron,segno}");
+r(":tab==='forma'?lineupHTML(m)",":tab==='cronaca'?cronacaHTML(m):tab==='forma'?lineupHTML(m)");
+r("  open=id;morph(c,","  const fermo=open===id?crFermo():null;open=id;morph(c,");
+r("  if(c.scrollTop!==y)c.scrollTop=y;loadLineup(m);","  const yy=y+(fermo?.e.isConnected?fermo.e.offsetTop-fermo.y:0);if(c.scrollTop!==yy)c.scrollTop=yy;loadLineup(m);");
+r("function patch(a,b){\n","function patch(a,b){\n  if(a.className==='cronaca')crSpazio(a,b);\n");
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');
 // Primo disegno il più presto possibile: in testa solo il fondo blu e la schermata di avvio, subito dopo <body> l'immagine, poi tutto lo stile. Senza questo l'iPhone mostra per un attimo la pagina bianca.
 r('<meta charset="utf-8">','<meta charset="utf-8">\n<meta name="color-scheme" content="dark light">\n<meta name="theme-color" content="#0b1b3d">\n<style>'+fs.readFileSync(D+'avvio.css','utf8')+'</style>');

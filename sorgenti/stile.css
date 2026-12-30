@@ -926,3 +926,15 @@ main h2,main h2 *{font-stretch:100%}main h2{font-weight:800}
 @media(max-width:400px){.match.rete{--via:8px}}@media(min-width:561px){.match.rete{--via:14px}}
 @keyframes pallaluce{0%,to{opacity:1}50%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.match.rete .score .ball{animation:none}}
+/* Cronaca scritta: minuto, stemma, frase; il gol è una riga rossa come nell'elenco */
+#card .cronaca{margin:8px 8px 12px;padding:2px 10px;border-radius:12px;background:var(--tile);list-style:none}
+#card .cronaca li{display:flex;align-items:flex-start;gap:9px;min-height:0;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px;line-height:1.35}
+#card .cronaca li:last-child{border:0}
+#card .cronaca .min{flex:none;min-width:38px;color:var(--deep);font-size:12.5px;font-weight:750;font-stretch:90%;line-height:18px;white-space:nowrap}
+#card .cronaca .crest{flex:none;width:18px;height:18px;margin:0}
+#card .cronaca .fr{flex:1;min-width:0;overflow-wrap:break-word}#card .cronaca .fr>*{display:block}
+#card .cronaca strong{display:flex!important;align-items:center;gap:6px;font-weight:750;line-height:18px}
+#card .cronaca strong img,#card .cronaca strong svg{width:15px;height:15px;margin:0}#card .cronaca .crRis{color:inherit;font-weight:850;white-space:nowrap}
+#card .cronaca .cr-gol{margin:4px -10px;padding:10px;border:0;border-radius:10px;background:var(--live);color:#fff}#card .cronaca .cr-gol .min{color:#fff}#card .cronaca .cr-gol strong{font-size:16px}
+#card .cronaca .cr-gol .crest{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)}
+#card .cronaca .cr-tempo .fr,#card .cronaca .cr-info .fr{color:var(--soft)}#card .cronaca .cr-tempo strong{color:var(--deep)}
