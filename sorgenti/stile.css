@@ -898,3 +898,19 @@ main h2,main h2 *{font-stretch:100%}main h2{font-weight:800}
 /* Mentre non c'eri */
 .sopra .perso{margin:10px 0 2px;padding:12px 14px 6px;border-radius:18px;background:#0f2a6b;box-shadow:inset 0 0 0 1px #ffffff3a;color:#fff}.sopra .perso h2{display:flex;align-items:center;justify-content:space-between;margin:0;padding:0;background:none;color:#fff;font-size:18px;font-weight:800;font-stretch:100%}.perso h2 button{width:40px;height:36px;margin:-6px -10px -6px 0;padding:0;border:0;background:none;box-shadow:none;color:#fff;font-size:26px;font-weight:400;line-height:1}.perso small{display:block;margin:1px 0 7px;color:#b9c6ea;font-size:13px}
 .perso .v{display:flex;align-items:center;gap:9px;width:100%;margin:0;padding:8px 0;border:0;border-top:1px solid #ffffff22;border-radius:0;background:none;box-shadow:none;color:#fff;font:inherit;font-size:15px;font-weight:700;text-align:left}.perso .v span{flex:1 1 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.perso .v span.crest{flex:none;width:32px;height:32px;padding:4px;border-radius:50%;background:#fff}.perso .v b~span:not(.crest){text-align:right}.perso .v>b:not(.dieci){font-size:18px;font-weight:850;font-stretch:112%;white-space:nowrap}
+
+/* Recupero previsto, sotto il minuto */
+#card .mid{position:relative}#card .mid .recu{position:absolute;top:100%;left:50%;width:max-content;margin-left:-75px;min-width:150px;text-align:center;color:#fff;font-size:13px;font-weight:700;font-stretch:100%;line-height:1.2;text-shadow:0 1px 4px #0006;animation:compare .5s both}
+/* Sbircia: dito tenuto su una partita */
+.match{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#sbircia{position:fixed;inset:0;z-index:60;background:#071330b0;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .16s,visibility 0s .16s}#sbircia.su{opacity:1;visibility:visible;transition:opacity .16s}
+#sbircia>div{position:absolute;overflow:hidden;border-radius:14px;background:var(--piano);color:var(--ink);box-shadow:0 18px 50px #000a;scale:.97;transition:scale .18s}#sbircia.su>div{scale:1}
+#sbircia .match{border-radius:0;background:#fff;box-shadow:none}#sbircia ul{margin:0;padding:3px 14px;list-style:none}#sbircia li{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px;font-weight:700}#sbircia li+li{border-top:1px solid var(--line)}#sbircia li em{flex:none;width:44px;color:#1747ff;font-style:normal;font-weight:800}#sbircia li .crest{flex:none;width:24px;height:24px}#sbircia li .crest img{width:100%;height:100%;object-fit:contain}#sbircia li b{margin-left:auto;font-weight:850;white-space:nowrap}
+#sbircia p{margin:0;padding:15px;color:var(--soft);font-size:14.5px;text-align:center}#sbircia .num{display:flex;gap:8px;padding:4px 12px 12px}#sbircia .num div{flex:1;padding:8px 2px;border-radius:11px;background:#fff;text-align:center}#sbircia .num small{display:block;color:var(--soft);font-size:12.5px}#sbircia .num b{font-size:17px;font-weight:850}
+/* Scorri tra le partite: la copia che esce */
+.foto{position:fixed;inset:0;width:auto;height:auto;margin:0;padding:0;border:0;overflow:hidden;background:none;pointer-events:none}
+#sbircia .arrivano{margin:8px 8px 10px;padding:10px;border-radius:14px;background:var(--tile);color:var(--ink)}#sbircia .arrivano h4{margin:0 0 8px;color:var(--ink);font-size:14px;font-weight:750;text-align:center}
+#sbircia .arrivano .fila{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:center;margin:0 0 10px;font-size:14px}#sbircia .arrivano .crest,#sbircia .arrivano .crest img{width:24px;height:24px;margin:0}
+#sbircia .arrivano .chi{font-weight:750;line-height:1.1;overflow-wrap:break-word}.arrivano .cinque{display:flex;gap:5px}.arrivano .cinque small{color:var(--soft);font-size:12.5px}
+#sbircia .arrivano p{margin:0;color:var(--soft);font-size:12.5px;text-align:center}
+#sbircia .arrivano+.none{display:none}

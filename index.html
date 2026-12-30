@@ -1005,6 +1005,22 @@ main h2,main h2 *{font-stretch:100%}main h2{font-weight:800}
 /* Mentre non c'eri */
 .sopra .perso{margin:10px 0 2px;padding:12px 14px 6px;border-radius:18px;background:#0f2a6b;box-shadow:inset 0 0 0 1px #ffffff3a;color:#fff}.sopra .perso h2{display:flex;align-items:center;justify-content:space-between;margin:0;padding:0;background:none;color:#fff;font-size:18px;font-weight:800;font-stretch:100%}.perso h2 button{width:40px;height:36px;margin:-6px -10px -6px 0;padding:0;border:0;background:none;box-shadow:none;color:#fff;font-size:26px;font-weight:400;line-height:1}.perso small{display:block;margin:1px 0 7px;color:#b9c6ea;font-size:13px}
 .perso .v{display:flex;align-items:center;gap:9px;width:100%;margin:0;padding:8px 0;border:0;border-top:1px solid #ffffff22;border-radius:0;background:none;box-shadow:none;color:#fff;font:inherit;font-size:15px;font-weight:700;text-align:left}.perso .v span{flex:1 1 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.perso .v span.crest{flex:none;width:32px;height:32px;padding:4px;border-radius:50%;background:#fff}.perso .v b~span:not(.crest){text-align:right}.perso .v>b:not(.dieci){font-size:18px;font-weight:850;font-stretch:112%;white-space:nowrap}
+
+/* Recupero previsto, sotto il minuto */
+#card .mid{position:relative}#card .mid .recu{position:absolute;top:100%;left:50%;width:max-content;margin-left:-75px;min-width:150px;text-align:center;color:#fff;font-size:13px;font-weight:700;font-stretch:100%;line-height:1.2;text-shadow:0 1px 4px #0006;animation:compare .5s both}
+/* Sbircia: dito tenuto su una partita */
+.match{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#sbircia{position:fixed;inset:0;z-index:60;background:#071330b0;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .16s,visibility 0s .16s}#sbircia.su{opacity:1;visibility:visible;transition:opacity .16s}
+#sbircia>div{position:absolute;overflow:hidden;border-radius:14px;background:var(--piano);color:var(--ink);box-shadow:0 18px 50px #000a;scale:.97;transition:scale .18s}#sbircia.su>div{scale:1}
+#sbircia .match{border-radius:0;background:#fff;box-shadow:none}#sbircia ul{margin:0;padding:3px 14px;list-style:none}#sbircia li{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px;font-weight:700}#sbircia li+li{border-top:1px solid var(--line)}#sbircia li em{flex:none;width:44px;color:#1747ff;font-style:normal;font-weight:800}#sbircia li .crest{flex:none;width:24px;height:24px}#sbircia li .crest img{width:100%;height:100%;object-fit:contain}#sbircia li b{margin-left:auto;font-weight:850;white-space:nowrap}
+#sbircia p{margin:0;padding:15px;color:var(--soft);font-size:14.5px;text-align:center}#sbircia .num{display:flex;gap:8px;padding:4px 12px 12px}#sbircia .num div{flex:1;padding:8px 2px;border-radius:11px;background:#fff;text-align:center}#sbircia .num small{display:block;color:var(--soft);font-size:12.5px}#sbircia .num b{font-size:17px;font-weight:850}
+/* Scorri tra le partite: la copia che esce */
+.foto{position:fixed;inset:0;width:auto;height:auto;margin:0;padding:0;border:0;overflow:hidden;background:none;pointer-events:none}
+#sbircia .arrivano{margin:8px 8px 10px;padding:10px;border-radius:14px;background:var(--tile);color:var(--ink)}#sbircia .arrivano h4{margin:0 0 8px;color:var(--ink);font-size:14px;font-weight:750;text-align:center}
+#sbircia .arrivano .fila{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:center;margin:0 0 10px;font-size:14px}#sbircia .arrivano .crest,#sbircia .arrivano .crest img{width:24px;height:24px;margin:0}
+#sbircia .arrivano .chi{font-weight:750;line-height:1.1;overflow-wrap:break-word}.arrivano .cinque{display:flex;gap:5px}.arrivano .cinque small{color:var(--soft);font-size:12.5px}
+#sbircia .arrivano p{margin:0;color:var(--soft);font-size:12.5px;text-align:center}
+#sbircia .arrivano+.none{display:none}
 </style>
 <header><div class="wrap">
   <div class="top"><img class="marchio" src="stemmi/lmlive.png" width="308" height="400" alt="Diretta Risultati Live"><h1><span>LM <em>LIVE</em></span></h1><p><span id="day"></span><span id="status">Caricamento…</span><span id="clock" aria-hidden="true"></span></p></div>
@@ -1445,6 +1461,8 @@ const SPPAG=300,SPBASE=[45,45,15,15],SPDA=[0,45,90,105],spinte=new Map();
 const spTiro=/^(goal|own-goal|shot-(on-target|off-target|blocked|hit-woodwork)|penalty---.*)$|^goal---/,spPalla=/^(pass|cross|take-on|ball-touch|corner-awarded|free-kick|dispossessed)$/;
 function spLeggi(m,items){
   const out=[];
+  // tutti i minuti delle azioni, con inizio (1) e fine (2) delle interruzioni: servono al recupero previsto (recupero.js)
+  out.tempi=(items||[]).map(x=>[(x.period?.number||0)-1,((x.clock?.value||0)+(x.addedClock?.value||0))/60,x.type?.type==='start-delay'?1:x.type?.type==='end-delay'?2:0]);
   for(const x of items||[]){
     const id=String(x.team?.$ref||'').match(/teams\/(\d+)/)?.[1],s=id===m.home.id?1:id===m.away.id?-1:0,p=(x.period?.number||0)-1,t=x.type?.type||'';
     if(!s||!SPBASE[p]||x.shootout)continue;
@@ -1706,13 +1724,25 @@ function persoHTML(){
   return`<div class="apre${l.length?' su':''}"${l.length?'':' aria-hidden="true"'}><div>${peUlt}</div></div>`;
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-perso]')){peOra=null;render()}const b=e.target.closest('[data-apri]');if(b)showCard(b.dataset.apri)});
+// ---- Recupero previsto (chiesto dall'utente, sempre numeri interi): compare verso il 43' e l'87', prima del tabellone del quarto uomo ----
+// Somma dei minuti di gioco fermo visti nelle azioni ESPN. Formula da 612 partite, verificata su 330: sbaglia al massimo di 1 minuto 84 volte su 100 nel primo tempo e 73 su 100 nel secondo.
+const RECU=[{fino:42,p:[.1887,.7779,.2627,.8404]},{fino:86,p:[.2645,.7091,.183,3.9994]}];
+function recuperoHTML(m){
+  const c=spinte.get(m.id);if(m.state!=='in'||!c||c.pagine.flat().length<30||/HALFTIME|EXTRA|OVERTIME|SHOOTOUT|PENALT/.test(m.code))return'';
+  const adesso=minuti(m.clock),per=adesso>=86?1:adesso>=42&&adesso<=60&&(m.per||1)===1?0:-1,k=RECU[per];if(!k||m.per>2)return'';
+  const tutti=c.pagine.flatMap(p=>p.tempi||[]).filter(x=>x[0]===per);if(!tutti.some(x=>x[1]>=k.fino))return''; // servono tutte le azioni fino a quel minuto
+  const q=tutti.filter(x=>x[1]<k.fino).sort((a,b)=>a[1]-b[1]);let da=null,fermi=0,vuoti=0,n=0;
+  q.forEach(([,t,s],i)=>{if(i)vuoti+=Math.max(0,t-q[i-1][1]-.75);if(s===1){n++;da??=t}else if(s===2&&da!=null){fermi+=Math.min(8,t-da);da=null}});
+  const r=Math.max(1,Math.round(fermi*k.p[0]+vuoti*k.p[1]+n*k.p[2]+k.p[3]));
+  return adesso-45*(per+1)>=r?'':`<span class="recu">recupero: circa ${r}'</span>`;
+}
 function cardHTML(m){
   if(isFl(m.id)&&!FLTABS.includes(tab))tab='partita';
   if(isFl(m.id))flNitido(m);
   const side=(t,w)=>`<div class="side"><span class="plate">${crest(t)}${t.id&&!isFl(m.id)?`<button class="tocca" data-squadra="${w}" aria-label="Partite di ${esc(t.name)}"></button>`:''}</span><span class="nomeSq">${esc(t.name)}${isFl(m.id)?'':starTeam(t)}</span>${dieciRiga(m,w)}</div>`;
   const pens=m.home.pens!=null?`<small>rigori ${esc(m.home.pens)} - ${esc(m.away.pens)}</small>`:'';
   const gg=goloneHTML(m),tg=gg&&tinta(m[golone.w]);
-  return`<div class="head${gg?' segna':''}" style="${gg?`--a:${tg};--b:${tg}`:tinte(m)}">${fondoTestata()}<button id="shut" aria-label="Chiudi">×</button>${trail.length||m.old?backButton():starGame(m)}<p class="lega">${[...new Set([land(m.comp),NAMES[m.comp]])].map((x,i,l)=>i&&i===l.length-1?`<b>${esc(x)}</b>`:esc(x)).join(' › ')}<span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',...(m.old?{year:'numeric'}:{})}))}, ${hm(m.date)}</span>${meteoHTML(m)}</p><div class="duel">${side(m.home,'home')}<div class="mid">${played(m)?`${m.home.score} - ${m.away.score}${pens}<small${m.state==='in'?` class="on${/^\d/.test(when(m))?' minuto':''}"`:''} aria-label="${esc(when(m))}">${esc(corta(m))}</small>`:esc(when(m))}</div>${side(m.away,'away')}</div>${gg}</div>${tabsHTML(isFl(m.id))}
+  return`<div class="head${gg?' segna':''}" style="${gg?`--a:${tg};--b:${tg}`:tinte(m)}">${fondoTestata()}<button id="shut" aria-label="Chiudi">×</button>${trail.length||m.old?backButton():starGame(m)}<p class="lega">${[...new Set([land(m.comp),NAMES[m.comp]])].map((x,i,l)=>i&&i===l.length-1?`<b>${esc(x)}</b>`:esc(x)).join(' › ')}<span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',...(m.old?{year:'numeric'}:{})}))}, ${hm(m.date)}</span>${meteoHTML(m)}</p><div class="duel">${side(m.home,'home')}<div class="mid">${played(m)?`${m.home.score} - ${m.away.score}${pens}<small${m.state==='in'?` class="on${/^\d/.test(when(m))?' minuto':''}"`:''} aria-label="${esc(when(m))}">${esc(corta(m))}</small>${recuperoHTML(m)}`:esc(when(m))}</div>${side(m.away,'away')}</div>${gg}</div>${tabsHTML(isFl(m.id))}
     ${isFl(m.id)&&tab!=='partita'?flScheda(m):tab==='forma'?lineupHTML(m):tab==='stat'?statsHTML(m):tab==='ultime'?lastHTML(m):tab==='testa'?h2hHTML(m):tab==='classifica'?tableHTML(m):ariaScheda(m)+arrivanoHTML(m)+spintaHTML(m)+((isFl(m.id)?flCrono(m):cronoHTML(m))||`<p class="none">${noEvents(m)}</p>`)+clHTML(m)}`;
 }
 // Formazioni: si chiedono solo quando si apre una partita, e ogni minuto se è in corso.
@@ -3250,13 +3280,85 @@ function tick(){
   const agg=view==='news'?nz.at:lastOk,s=agg?Math.max(0,Math.round((Date.now()-agg)/1000)):0;
   $('clock').innerHTML=`<b>${new Date().toLocaleTimeString('it-IT')}</b>${agg?` · aggiornato ${s<3?'adesso':s<100?s+' s fa':Math.round(s/60)+' min fa'}`:''}`;
 }
+// ---- Sbircia (chiesto dall'utente): tenendo il dito su una partita si vedono gol, rossi e numeri senza aprirla; togliendo il dito sparisce ----
+let sbId=null,sbAtt=0,sbGiro=0,sbFine=0,sbDa=null;
+function sbHTML(m){
+  const ev=['home','away'].flatMap(w=>m[w].events.filter(e=>e.kind!=='yellow').map(e=>({...e,w}))).sort((a,b)=>a.at-b.at),n={home:0,away:0};
+  const righe=ev.map(e=>{if(e.kind==='goal')n[e.w]++;return`<li><em>${esc(e.min)}</em>${crest(m[e.w])}<span>${esc(e.who)}</span>${e.kind==='goal'?`<b>${n.home} - ${n.away}</b>`:'<b class="dieci" role="img" aria-label="espulso">1</b>'}</li>`}).join('');
+  const s=lineups.get(m.id)?.stats,num=s?.home&&s.away?[['totalShots','Tiri'],['shotsOnTarget','In porta'],['wonCorners','Angoli']].filter(([k])=>s.home[k]!=null&&s.away[k]!=null).map(([k,t])=>`<div><small>${t}</small><b>${s.home[k]} - ${s.away[k]}</b></div>`).join(''):'';
+  const poi=!played(m)?arrivanoHTML(m)||`<p>${/^\d/.test(when(m))?esc(m.date.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'}))+', ore '+hm(m.date):esc(when(m))}</p>`:righe?'':'<p>Ancora nessun gol</p>'.replace('Ancora n',m.state==='in'?'Ancora n':'N');
+  return matchHTML(m)+(righe?`<ul>${righe}</ul>`:'')+poi+(num?`<div class="num">${num}</div>`:'');
+}
+function sbDisegna(){
+  const m=sbId&&inList(sbId);if(!m)return sbChiudi();
+  morph($('sbircia').firstElementChild,sbHTML(m));
+}
+function sbApri(a){
+  const m=inList(a.dataset.id);if(!m||open)return;
+  sbId=m.id;let o=$('sbircia');
+  if(!o){o=document.createElement('div');o.id='sbircia';o.innerHTML='<div></div>';document.body.append(o)}
+  if(!isFl(m.id)&&played(m))loadLineup(m); // FlashScore: nessuna chiamata in più
+  sbDisegna();o.className='';const r=a.getBoundingClientRect(),b=o.firstElementChild;b.style.left=r.left+'px';b.style.width=r.width+'px';b.style.top='0';
+  b.style.top=Math.max(10,Math.min(r.top,innerHeight-Math.max(b.offsetHeight,230)-24))+'px';void o.offsetWidth;o.className='su';
+  clearInterval(sbGiro);sbGiro=setInterval(sbDisegna,400);
+}
+function sbChiudi(){clearTimeout(sbAtt);clearInterval(sbGiro);if(!sbId)return;sbId=null;sbFine=Date.now();$('sbircia').className=''}
+$('main').addEventListener('touchstart',e=>{
+  clearTimeout(sbAtt);const a=e.target.closest('.match');if(!a||e.touches.length>1)return sbChiudi();
+  sbDa=[e.touches[0].clientX,e.touches[0].clientY];sbAtt=setTimeout(()=>sbApri(a),380);
+},{passive:true});
+$('main').addEventListener('touchmove',e=>{
+  if(sbId){e.preventDefault();return} // aperta: la pagina sotto sta ferma
+  if(sbDa&&Math.hypot(e.touches[0].clientX-sbDa[0],e.touches[0].clientY-sbDa[1])>9)clearTimeout(sbAtt);
+},{passive:false});
+$('main').addEventListener('touchend',e=>{if(sbId)e.preventDefault();sbChiudi()},{passive:false});$('main').addEventListener('touchcancel',sbChiudi);
+$('main').addEventListener('contextmenu',e=>{if(e.target.closest('.match')&&(sbId||matchMedia('(hover:none)').matches))e.preventDefault()});
+document.addEventListener('click',e=>{if(Date.now()-sbFine<400&&e.target.closest('.match')){e.stopPropagation();e.preventDefault()}},true); // il dito che si alza non apre la partita
+addEventListener('scroll',()=>clearTimeout(sbAtt),{passive:true});document.addEventListener('visibilitychange',()=>{if(document.hidden)sbChiudi()});
+// ---- Scorri tra le partite (chiesto dall'utente): con una partita aperta, il dito di lato passa alla successiva o alla precedente dell'elenco ----
+{
+  const c=$('card');let da=null,via=null,x=0,w=0,chi=null,fermo=false;
+  const vicina=d=>{const l=[...new Set([...$('main').querySelectorAll('.match')].map(a=>a.dataset.id))],i=l.indexOf(open);return i<0?null:l[i+d]||null};
+  const scorrevole=t=>{for(let e=t;e&&e!==c;e=e.parentElement)if(e.scrollWidth>e.clientWidth+2&&/auto|scroll/.test(getComputedStyle(e).overflowX))return true;return false};
+  const sposta=(v,ms)=>{for(const[e,k]of[[c,chi?.d*w||0],[chi?.foto,0]])if(e){e.style.transition=ms?`transform ${ms}ms cubic-bezier(.25,.8,.35,1)`:'none';e.style.transform=`translateX(${v+k}px)`}};
+  const pulisci=()=>{chi?.foto?.parentElement.remove();chi=null;c.style.transition=c.style.transform='';fermo=false};
+  // La partita di adesso diventa una copia ferma che esce, quella vera mostra già la vicina e le sta accanto.
+  function prepara(d){
+    const id=vicina(d);if(!id)return;
+    const r=c.getBoundingClientRect(),su=c.scrollTop,o=document.createElement('div'),f=c.cloneNode(true),prima=open;
+    o.popover='manual';o.className='foto';const q=f.querySelector('.meteo canvas'),v=c.querySelector('.meteo canvas');if(q&&v)q.getContext('2d').drawImage(v,0,0);
+    f.setAttribute('open','');f.inert=true;f.style.cssText=`position:absolute;inset:auto;margin:0;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;max-height:none`;
+    o.append(f);c.after(o);o.showPopover();f.scrollTop=su;chi={d,foto:f,prima,su};showCard(id);c.scrollTop=0;
+  }
+  // Cambiando partita l'elemento sotto il dito può sparire: i movimenti si ascoltano su di lui, che li riceve comunque.
+  c.addEventListener('touchstart',e=>{
+    if(e.touches[0].clientX<22||!c.showPopover||fermo||document.body.classList.contains('side')||trail.length||e.touches.length>1||scorrevole(e.target)||e.target.closest('.barra i')){da=null;return}
+    da=[e.touches[0].clientX,e.touches[0].clientY,Date.now()];via=null;x=0;w=innerWidth;
+    const t=e.target,via2=()=>{t.removeEventListener('touchmove',muovi);for(const n of['touchend','touchcancel'])t.removeEventListener(n,basta)},basta=e=>{via2();fine(e)};
+    t.addEventListener('touchmove',muovi,{passive:false});for(const n of['touchend','touchcancel'])t.addEventListener(n,basta);
+  },{passive:true});
+  c.addEventListener('touchmove',()=>{},{passive:false});
+  const muovi=e=>{
+    if(!da)return;if(e.touches.length>1&&!via){da=null;return}
+    const dx=e.touches[0].clientX-da[0],dy=e.touches[0].clientY-da[1];
+    if(via===null){if(Math.hypot(dx,dy)<9)return;if(Math.abs(dx)<Math.abs(dy)*1.4){da=null;return}via=dx<0?1:-1;prepara(via)}
+    e.preventDefault();x=via>0?Math.min(0,dx):Math.max(0,dx);sposta(chi?x:x*.22);
+  };
+  const fine=e=>{
+    if(!da||via===null){da=null;return}
+    const veloce=Math.abs(x)/(Date.now()-da[2])>.45&&Math.abs(x)>30,passa=chi&&e.type==='touchend'&&(Math.abs(x)>w*.28||veloce);da=null;fermo=true;
+    sposta(passa?-chi.d*w:0,240);
+    setTimeout(()=>{if(chi&&!passa){const{prima,su}=chi;if(open)showCard(prima);c.scrollTop=su}pulisci()},250);
+  };
+  c.addEventListener('close',()=>{da=null;pulisci()});
+}
 tick();setInterval(tick,1000);
 setInterval(()=>{if(Date.now()>=due)load()},1000);
 // Appena si torna sulla pagina, o torna la rete, i dati sono subito freschi.
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende solo quando l'app va in secondo piano, mai davanti agli occhi (chiesto dall'utente).
-const VERS=1798629286;
+const VERS=1798632112;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.

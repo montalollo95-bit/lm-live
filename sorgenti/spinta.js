@@ -4,6 +4,8 @@ const SPPAG=300,SPBASE=[45,45,15,15],SPDA=[0,45,90,105],spinte=new Map();
 const spTiro=/^(goal|own-goal|shot-(on-target|off-target|blocked|hit-woodwork)|penalty---.*)$|^goal---/,spPalla=/^(pass|cross|take-on|ball-touch|corner-awarded|free-kick|dispossessed)$/;
 function spLeggi(m,items){
   const out=[];
+  // tutti i minuti delle azioni, con inizio (1) e fine (2) delle interruzioni: servono al recupero previsto (recupero.js)
+  out.tempi=(items||[]).map(x=>[(x.period?.number||0)-1,((x.clock?.value||0)+(x.addedClock?.value||0))/60,x.type?.type==='start-delay'?1:x.type?.type==='end-delay'?2:0]);
   for(const x of items||[]){
     const id=String(x.team?.$ref||'').match(/teams\/(\d+)/)?.[1],s=id===m.home.id?1:id===m.away.id?-1:0,p=(x.period?.number||0)-1,t=x.type?.type||'';
     if(!s||!SPBASE[p]||x.shootout)continue;
