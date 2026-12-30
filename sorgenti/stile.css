@@ -914,3 +914,8 @@ main h2,main h2 *{font-stretch:100%}main h2{font-weight:800}
 #sbircia .arrivano .chi{font-weight:750;line-height:1.1;overflow-wrap:break-word}.arrivano .cinque{display:flex;gap:5px}.arrivano .cinque small{color:var(--soft);font-size:12.5px}
 #sbircia .arrivano p{margin:0;color:var(--soft);font-size:12.5px;text-align:center}
 #sbircia .arrivano+.none{display:none}
+
+/* Seguite: sezione sotto i menù e gesto sulla riga */
+.puntina{flex:none;width:20px;height:20px;fill:#fff;stroke:#fff;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
+.apre.seg .seguite{margin:8px 0 10px}.seguite h2 .puntina{margin:0 10px 0 4px}
+#trascina{position:fixed;z-index:3;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:6px;overflow:hidden;border-radius:12px;background:#1747ffb0;color:#fff;font-size:15px;font-weight:800;white-space:nowrap;pointer-events:none;transition:background .15s}#trascina.si{background:#1747ff}#trascina .puntina{width:17px;height:17px}

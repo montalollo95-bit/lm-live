@@ -1021,6 +1021,11 @@ main h2,main h2 *{font-stretch:100%}main h2{font-weight:800}
 #sbircia .arrivano .chi{font-weight:750;line-height:1.1;overflow-wrap:break-word}.arrivano .cinque{display:flex;gap:5px}.arrivano .cinque small{color:var(--soft);font-size:12.5px}
 #sbircia .arrivano p{margin:0;color:var(--soft);font-size:12.5px;text-align:center}
 #sbircia .arrivano+.none{display:none}
+
+/* Seguite: sezione sotto i menù e gesto sulla riga */
+.puntina{flex:none;width:20px;height:20px;fill:#fff;stroke:#fff;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
+.apre.seg .seguite{margin:8px 0 10px}.seguite h2 .puntina{margin:0 10px 0 4px}
+#trascina{position:fixed;z-index:3;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:6px;overflow:hidden;border-radius:12px;background:#1747ffb0;color:#fff;font-size:15px;font-weight:800;white-space:nowrap;pointer-events:none;transition:background .15s}#trascina.si{background:#1747ff}#trascina .puntina{width:17px;height:17px}
 </style>
 <header><div class="wrap">
   <div class="top"><img class="marchio" src="stemmi/lmlive.png" width="308" height="400" alt="Diretta Risultati Live"><h1><span>LM <em>LIVE</em></span></h1><p><span id="day"></span><span id="status">Caricamento…</span><span id="clock" aria-hidden="true"></span></p></div>
@@ -1973,7 +1978,7 @@ function closeCard(){
 }
 addEventListener('scroll',fitCard,{passive:true});addEventListener('resize',fitCard);
 wide.addEventListener('change',()=>{if(!open)return;$('card').close();document.body.classList.remove('side');fitCard();showCard(open)});
-const inList=id=>[...data.values()].flat().find(m=>m.id===id)||(view==='sel'?copia(picks().find(p=>p.id===id)):undefined);
+const inList=id=>[...data.values()].flat().find(m=>m.id===id)||(view==='sel'&&copia(picks().find(p=>p.id===id))||seTrova(id));
 // Partite vecchie aperte da "Ultime partite" e "Testa a testa": trail ricorda da dove si è partiti.
 const older=new Map();let trail=[],moving=false;
 const root=()=>trail[0]?.id||open;
@@ -3110,6 +3115,7 @@ function render(){
   const fav=view==='fav',ora=!only?[]:fav?now.filter(m=>!mia(m)):now;if(fav)html+=favSopra(all.filter(m=>mia(m)&&(!only||m.state==='in')),grid);
   if(ora.length)html+=`<section id="live"><div class="wrap"><h2><span>Live</span> <small>${ora.length===1?'1 partita':ora.length+' partite'}</small></h2>${split(ora).map(([s,ms])=>`<h3>${logo(s)}${esc(land(s))} › ${esc(NAMES[s])}</h3>${grid(ms)}`).join('')}</div></section>`;
   html+='<div class="wrap rest">'+warn;const ordBtn='<button data-ordina>Ordina i campionati</button>';if(view==='tutte'&&(league==='main'||league==='all')&&data.size)html+=`<div class="barraSel comandi">${ordBtn}${league==='all'?'<!--paesi-->':''}</div>`;
+  if(view==='tutte')html+=seHTML();
   if(view==='fav')html+=favHTML(rest,grid);else if(league==='all'){
     const lands=[];for(const x of split(rest)){const p=land(x[0]),z=lands.at(-1);if(z?.[0]===p)z[1].push(x);else lands.push([p,[x],lands.some(y=>y[0]===p)?p+'·'+x[0]:p])}const shut=lands.every(([,,q])=>closed.has(q));
     if(lands.length>1)html=html.replace('<!--paesi-->',`<button class="all" data-all="${shut?'open':'shut'}">${shut?'Apri tutti i Paesi':'Chiudi tutti i Paesi'}</button>`);
@@ -3318,7 +3324,7 @@ addEventListener('scroll',()=>clearTimeout(sbAtt),{passive:true});document.addEv
 // ---- Scorri tra le partite (chiesto dall'utente): con una partita aperta, il dito di lato passa alla successiva o alla precedente dell'elenco ----
 {
   const c=$('card');let da=null,via=null,x=0,w=0,chi=null,fermo=false;
-  const vicina=d=>{const l=[...new Set([...$('main').querySelectorAll('.match')].map(a=>a.dataset.id))],i=l.indexOf(open);return i<0?null:l[i+d]||null};
+  const vicina=d=>{const L=q=>[...new Set([...$('main').querySelectorAll(q)].map(a=>a.dataset.id))];let l=L('.match:not(.seguite *)');if(!l.includes(open))l=L('.match');const i=l.indexOf(open);return i<0?null:l[i+d]||null};
   const scorrevole=t=>{for(let e=t;e&&e!==c;e=e.parentElement)if(e.scrollWidth>e.clientWidth+2&&/auto|scroll/.test(getComputedStyle(e).overflowX))return true;return false};
   const sposta=(v,ms)=>{for(const[e,k]of[[c,chi?.d*w||0],[chi?.foto,0]])if(e){e.style.transition=ms?`transform ${ms}ms cubic-bezier(.25,.8,.35,1)`:'none';e.style.transform=`translateX(${v+k}px)`}};
   const pulisci=()=>{chi?.foto?.parentElement.remove();chi=null;c.style.transition=c.style.transform='';fermo=false};
@@ -3352,13 +3358,76 @@ addEventListener('scroll',()=>clearTimeout(sbAtt),{passive:true});document.addEv
   };
   c.addEventListener('close',()=>{da=null;pulisci()});
 }
+// ---- Seguite (scelto dall'utente): trascinando una riga verso destra la partita va nella sezione "Seguite", sotto i menù, solo in Partite. Stessi colori delle altre righe ----
+let seguite=[],seVia='',seViaTimer=0,seGiro=false;
+const seVale=m=>m.date-Date.now()>-6*3600000; // spariscono da sole 6 ore dopo il fischio d'inizio
+try{seguite=(JSON.parse(localStorage.getItem('seguite'))||[]).map(m=>({...m,date:new Date(m.date)})).filter(seVale)}catch{}
+const seSalva=()=>{try{localStorage.setItem('seguite',JSON.stringify(seguite))}catch{}};
+const seTrova=id=>seguite.find(m=>m.id===id);
+const sePuo=m=>!!m&&!isFl(m.id)&&!m.old&&(!!seTrova(m.id)||m.state!=='post'); // niente FlashScore: costerebbe chiamate
+const PUNTINA='<svg class="puntina" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 4 4v2H6v-2l4-4z"></path><path d="M12 15v6"></path></svg>';
+function seHTML(){ // il contenitore c'è sempre: aggiungere o togliere una partita non sposta gli altri campionati sotto
+  const vive=new Map([...data.values()].flat().map(m=>[m.id,m])),o={in:0,pre:1,post:2};
+  seguite=seguite.filter(seVale).map(m=>vive.get(m.id)||m);
+  const l=[...seguite].sort((a,b)=>o[a.state]-o[b.state]||a.date-b.date);
+  if(l.length)seVia=`<section class="seguite"><h2>${PUNTINA}Seguite</h2><div class="grid">${l.map(matchHTML).join('')}</div></section>`;
+  return`<div class="apre seg${l.length?' su':''}"><div>${seVia}</div></div>`;
+}
+function seCambia(m){
+  const c=!!seTrova(m.id);seguite=c?seguite.filter(x=>x.id!==m.id):[...seguite,m];seSalva();render();
+  if(!seguite.length){clearTimeout(seViaTimer);seViaTimer=setTimeout(()=>{if(!seguite.length){seVia='';render()}},350)}
+  toast(c?`${m.home.name} - ${m.away.name}: tolta dalle seguite`:`${m.home.name} - ${m.away.name}: la trovi in Partite, sotto i menù`);clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('toast').textContent=''},2600);
+}
+// Le seguite che non sono nel giorno o nel campionato mostrato si chiedono a parte, solo mentre si guarda Partite.
+async function seAggiorna(){
+  if(!seguite.length||document.hidden||seGiro||view!=='tutte')return;
+  const c=new Set([...data.values()].flat().map(m=>m.id)),q=seguite.filter(m=>!c.has(m.id)&&m.state!=='post'&&m.date-Date.now()<600000);
+  if(!q.length)return seSalva();
+  seGiro=true;
+  const res=await Promise.allSettled([...Map.groupBy(q,m=>m.comp+'|'+key(m.date)).values()].map(([m])=>fetchLeague(m.comp,key(m.date))));
+  const nuove=new Map(res.flatMap(r=>r.value||[]).map(m=>[m.id,m]));
+  seguite=seguite.map(m=>nuove.has(m.id)&&!c.has(m.id)?daTabellone(nuove.get(m.id)):m);seGiro=false;seSalva();render();
+}
+setInterval(seAggiorna,LIVE);document.addEventListener('visibilitychange',()=>{if(!document.hidden)seAggiorna()});
+// Il gesto: la riga si sposta con un'animazione guidata dal dito, così gli aggiornamenti dei dati non la fanno saltare.
+{
+  const SOGLIA=84,MAX=130;let g=null,dito=0; // dito: ultimo tocco, per ignorare il finto mouse che il telefono manda dopo
+  const mostra=()=>{const v=Math.max(0,g.x);g.an.currentTime=v;let e=$('trascina');if(!e){e=document.createElement('div');e.id='trascina';document.body.append(e)}
+    if(!g.pronta){e.innerHTML=PUNTINA+`<span>${seTrova(g.m.id)?'Togli':'Segui'}</span>`;g.pronta=true}
+    e.style.cssText=`left:${g.r.left}px;top:${g.r.top}px;height:${g.r.height}px;width:${Math.max(0,v-8)}px`;e.className=v>=SOGLIA?'si':''};
+  const parte=(a,x,y)=>{const m=a&&(view==='tutte'||view==='fav')&&!a.closest('#sbircia')&&inList(a.dataset.id);g=sePuo(m)&&x>=22&&!sbId?{a,m,da:[x,y],t:Date.now(),via:null}:null};
+  const muove=(x,y)=>{
+    if(!g)return false;const dx=x-g.da[0],dy=y-g.da[1];
+    if(g.via===null){
+      if(Math.hypot(dx,dy)<9)return false;if(dx<Math.abs(dy)*1.4||sbId){g=null;return false}
+      clearTimeout(sbAtt);g.via=true;g.r=g.a.getBoundingClientRect();g.an=g.a.animate([{transform:'none'},{transform:`translateX(${MAX}px)`}],{duration:MAX,fill:'both'});g.an.pause();
+    }
+    g.x=dx<=SOGLIA?dx:Math.min(MAX,SOGLIA+(dx-SOGLIA)*.35);mostra();return true;
+  };
+  const lascia=ok=>{
+    const k=g;g=null;if(!k?.via)return false;
+    const si=ok&&(k.x>=SOGLIA||k.x>45&&k.x/(Date.now()-k.t)>.5),e=$('trascina'),v=Math.max(0,k.x),t={duration:200,easing:'cubic-bezier(.25,.8,.35,1)'};
+    k.an.cancel();k.a.animate([{transform:`translateX(${v}px)`},{transform:'none'}],t);e.animate([{width:e.style.width},{width:'0px'}],t).onfinish=()=>{if(!g?.via)e.style.width='0'};
+    if(si)setTimeout(()=>seCambia(inList(k.m.id)||k.m),200);sbFine=Date.now();return true;
+  };
+  $('main').addEventListener('touchstart',e=>{
+    dito=Date.now();
+    if(e.touches.length>1){lascia(false);return}
+    const t=e.target;parte(t.closest('.match'),e.touches[0].clientX,e.touches[0].clientY);if(!g)return;
+    const mv=e=>{if(muove(e.touches[0].clientX,e.touches[0].clientY))e.preventDefault()},fi=e=>{dito=Date.now();t.removeEventListener('touchmove',mv);for(const n of['touchend','touchcancel'])t.removeEventListener(n,fi);lascia(e.type==='touchend')};
+    t.addEventListener('touchmove',mv,{passive:false});for(const n of['touchend','touchcancel'])t.addEventListener(n,fi);
+  },{passive:true});
+  $('main').addEventListener('mousedown',e=>{if(e.button||Date.now()-dito<1000)return;parte(e.target.closest('.match'),e.clientX,e.clientY)});
+  addEventListener('mousemove',e=>{if(g&&!e.buttons)return void lascia(false);if(muove(e.clientX,e.clientY))e.preventDefault()});
+  addEventListener('mouseup',()=>lascia(true));
+}
 tick();setInterval(tick,1000);
 setInterval(()=>{if(Date.now()>=due)load()},1000);
 // Appena si torna sulla pagina, o torna la rete, i dati sono subito freschi.
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende solo quando l'app va in secondo piano, mai davanti agli occhi (chiesto dall'utente).
-const VERS=1798632112;
+const VERS=1798634391;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.

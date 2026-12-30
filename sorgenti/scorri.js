@@ -1,7 +1,7 @@
 // ---- Scorri tra le partite (chiesto dall'utente): con una partita aperta, il dito di lato passa alla successiva o alla precedente dell'elenco ----
 {
   const c=$('card');let da=null,via=null,x=0,w=0,chi=null,fermo=false;
-  const vicina=d=>{const l=[...new Set([...$('main').querySelectorAll('.match')].map(a=>a.dataset.id))],i=l.indexOf(open);return i<0?null:l[i+d]||null};
+  const vicina=d=>{const L=q=>[...new Set([...$('main').querySelectorAll(q)].map(a=>a.dataset.id))];let l=L('.match:not(.seguite *)');if(!l.includes(open))l=L('.match');const i=l.indexOf(open);return i<0?null:l[i+d]||null};
   const scorrevole=t=>{for(let e=t;e&&e!==c;e=e.parentElement)if(e.scrollWidth>e.clientWidth+2&&/auto|scroll/.test(getComputedStyle(e).overflowX))return true;return false};
   const sposta=(v,ms)=>{for(const[e,k]of[[c,chi?.d*w||0],[chi?.foto,0]])if(e){e.style.transition=ms?`transform ${ms}ms cubic-bezier(.25,.8,.35,1)`:'none';e.style.transform=`translateX(${v+k}px)`}};
   const pulisci=()=>{chi?.foto?.parentElement.remove();chi=null;c.style.transition=c.style.transform='';fermo=false};
