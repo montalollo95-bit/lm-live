@@ -31,15 +31,15 @@ function nzCerca(nome){
 }
 const nzMetti=j=>{nz.n=j.n.filter(x=>/^https:\/\/([\w-]+\.)*tuttomercatoweb\.com\//.test(x.u));nz.at=j.at*1000};
 try{const j=JSON.parse(localStorage.getItem('notizie')||'null');if(Array.isArray(j?.n))nzMetti(j)}catch{} // ultime notizie ricevute: si vedono subito, anche senza rete
-async function nzCarica(){
-  if(view!=='news'||nz.busy||Date.now()-nz.letto<(nz.err?10000:300000))return;
+async function nzCarica(perPartita){ // perPartita: le chiede l'anteprima (anteprima.js)
+  if(!perPartita&&view!=='news'||nz.busy||Date.now()-nz.letto<(nz.err?10000:300000))return;
   nz.busy=true;
   try{
     const j=await nzFile('notizie.json',j=>Array.isArray(j.n));
     if(j.at*1000>=nz.at){nzMetti(j);try{localStorage.setItem('notizie',JSON.stringify({at:j.at,n:j.n.slice(0,1500)}))}catch{}}
     nz.err=false;
   }catch{nz.err=true}
-  nz.busy=false;nz.letto=Date.now();if(view==='news')render();
+  nz.busy=false;nz.letto=Date.now();if(view==='news')render();if(perPartita&&open)showCard(open);
 }
 const nzQuando=t=>{const m=Math.floor((Date.now()-t)/60000),k=key(new Date(t)),o=hm(new Date(t));return m<1?'adesso':m<60?m+' min fa':k===today()?'oggi '+o:k===plus(today(),-1)?'ieri '+o:short(k)+' '+o};
 function nzHTML(){
