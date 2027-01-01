@@ -367,8 +367,8 @@ r("async function load(fresh){\n","async function load(fresh){\n  if(sport!=='ca
 r("function go(k){","function go(k){if(sport!=='calcio'){spDay=k===spOggi()?null:k;load(true);return centra(true)}");
 r("$('today').onclick=()=>go(today());","$('today').onclick=()=>go(sport==='calcio'?today():spOggi());");
 r("function setView(v){view=v;","function setView(v){if(!v)return;sport='calcio';try{localStorage.setItem('sport',sport)}catch{}view=v;");
-r("if(a)showCard(a.dataset.id)};","if(a)a.dataset.nb?nbApri(a.dataset.nb):showCard(a.dataset.id)};");
-r("e.preventDefault();showCard(e.target.dataset.id,true)}};","e.preventDefault();e.target.dataset.nb?nbApri(e.target.dataset.nb):showCard(e.target.dataset.id,true)}};");
+r("if(a)showCard(a.dataset.id)};","if(a?.dataset.id)showCard(a.dataset.id)};");
+r("e.preventDefault();showCard(e.target.dataset.id,true)}};","if(!e.target.dataset.id)return;e.preventDefault();showCard(e.target.dataset.id,true)}};");
 r("tick();setInterval(tick,1000);",'// Dettagli NBA a partita in corso'+fs.readFileSync(D+'sport.js','utf8').match(/\nsetInterval[\s\S]*$/)[0]+"tick();setInterval(tick,1000);");
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');
 // Primo disegno il più presto possibile: in testa solo il fondo blu e la schermata di avvio, subito dopo <body> l'immagine, poi tutto lo stile. Senza questo l'iPhone mostra per un attimo la pagina bianca.

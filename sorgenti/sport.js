@@ -1,13 +1,12 @@
 // ---- Basket (NBA) e tennis: si cambia sport con le tre palline in alto a destra (chiesto dall'utente). Dati e disegno separati dal calcio, che resta com'è ----
 const SPB='https://site.api.espn.com/apis/site/v2/sports/',NBA=SPB+'basketball/nba/';
-let spDay=null,spVista='part',sp={k:'',l:[],ok:false,err:false},spRun=0; // spDay nullo: la notte NBA o il giorno di tennis di adesso
-// La notte NBA porta la data americana: di notte e al mattino in Italia è ancora quella del giorno prima, da mezzogiorno si passa alla prossima.
-const nbNotte=()=>new Date(Date.now()-6*3600000).toLocaleDateString('sv-SE',{timeZone:'America/New_York'});
-const spOggi=()=>sport==='nba'?nbNotte():today();
+let spSeg={nba:[],tennis:[]},spPr={nba:{},tennis:{},g:{}},spDay=null,spVista='part',sp={k:'',l:[],ok:false,err:false},spRun=0; // spDay nullo: oggi
+// Giorno italiano anche per la NBA, come nel calcio (chiesto dall'utente): ESPN usa la data americana, perciò si chiedono due giornate e si tiene quella giusta.
+const spOggi=()=>today();
 const spMostra={nba:'NBA',tennis:'Tennis'};
 function spScegli(s){
   if(s===sport){if(s==='calcio')return;spDay=null;spVista='part';return load(true)}
-  closeCard();showMenu(false);sport=s;try{localStorage.setItem('sport',s)}catch{}
+  closeCard();showMenu(false);seVia='';sport=s;try{localStorage.setItem('sport',s)}catch{}
   spDay=null;spVista='part';sp={k:'',l:[],ok:false,err:false};only=false;scrollTo({top:0,behavior:'instant'});load(true);
 }
 const spNum=x=>x==null||x===''?null:+x;
@@ -15,7 +14,7 @@ const spNum=x=>x==null||x===''?null:+x;
 const nbCol=c=>/^[0-9a-f]{6}$/i.test(c||'')?'#'+c:'#1747ff';
 function nbLeggi(e){
   const c=e.competitions[0],s=e.status||c.status,w=x=>{const q=c.competitors.find(y=>y.homeAway===x),t=q.team;return{id:t.id,name:t.shortDisplayName||t.displayName,tutto:t.displayName,logo:`https://a.espncdn.com/i/teamlogos/nba/500/${String(t.abbreviation||'').toLowerCase()}.png`,nero:`https://a.espncdn.com/i/teamlogos/nba/500-dark/${String(t.abbreviation||'').toLowerCase()}.png`,col:nbCol(t.color),score:spNum(q.score),win:!!q.winner,q:(q.linescores||[]).map(l=>l.displayValue??String(l.value)),rec:q.records?.find(r=>/overall|total/i.test(r.name+r.type))?.summary||''}};
-  return{id:e.id,date:new Date(e.date),state:s.type.state,nome:s.type.name,per:s.period||0,clock:s.displayClock||'',home:w('home'),away:w('away')};
+  return{id:e.id,sp:'nba',date:new Date(e.date),state:s.type.state,nome:s.type.name,per:s.period||0,clock:s.displayClock||'',home:w('home'),away:w('away')};
 }
 const nbQuarto=p=>p>4?(p>5?p-4:'')+'OT':p+'° Q';
 const nbFerma=m=>/POSTPONED/.test(m.nome)?'Rinviata':/CANCEL/.test(m.nome)?'Annullata':/SUSPEND|DELAY/.test(m.nome)?'Sospesa':'';
@@ -24,7 +23,7 @@ const nbTempo=m=>/HALFTIME/.test(m.nome)?'HT':/END_PERIOD/.test(m.nome)||/^0?:?0
 function nbRiga(m){
   const f=nbFerma(m),pre=m.state==='pre'||f,t=(x,w)=>`<div class="team${x.win?' win':''}">${crest(x)}<span${x.name.length>10?' class="lungo"':''}>${esc(x.name)}</span></div><div class="score">${pre?(w==='home'?esc(f||hm(m.date)):''):x.score}</div>`;
   const q=pre?'<span aria-hidden="true">-</span>':m.state==='post'?nbFine(m):/HALFTIME/.test(m.nome)?'HT':`${esc(nbQuarto(m.per))}<small>${/END_PERIOD/.test(m.nome)?'fine':esc(m.clock)}</small>`;
-  return`<article class="match nb${m.state==='in'?' live':pre?' pre'+(f?' parola':''):''}" data-nb="${esc(m.id)}" role="button" tabindex="0" aria-haspopup="dialog"><div class="when sigla">${q}</div>${t(m.home,'home')}${t(m.away,'away')}</article>`;
+  return`<article class="match nb${m.state==='in'?' live':pre?' pre'+(f?' parola':''):''}" data-sp="${esc(m.id)}" role="button" tabindex="0" aria-haspopup="dialog"><div class="when sigla">${q}</div>${t(m.home,'home')}${t(m.away,'away')}</article>`;
 }
 // ---- Tennis: elenco, una riga per partita con i set ----
 const TNG={'mens-singles':'Singolare maschile','womens-singles':'Singolare femminile','mens-doubles':'Doppio maschile','womens-doubles':'Doppio femminile','mixed-doubles':'Doppio misto'};
@@ -32,9 +31,9 @@ const tnTurno=r=>{r=String(r||'');const q=/Qualifying/.test(r)?'Qualificazioni, 
 function tnLeggi(j){
   const o=[];
   for(const e of j.events||[])for(const g of e.groupings||[])for(const c of g.competitions||[]){
-    const s=c.status.type,gi=['home','away'].map(w=>{const x=c.competitors.find(y=>y.homeAway===w)||{},a=x.athlete?[x.athlete]:x.roster?.athletes||[];return{name:(a.length>1?a.map(y=>y.shortName||y.displayName).join(' / '):a[0]?.displayName)||x.roster?.displayName||'',flag:a.map(y=>y.flag?.href).filter(Boolean),win:!!x.winner,set:(x.linescores||[]).map(l=>({v:l.value,t:l.tiebreak,w:!!l.winner}))}});
+    const s=c.status.type,gi=['home','away'].map(w=>{const x=c.competitors.find(y=>y.homeAway===w)||{},a=x.athlete?[x.athlete]:x.roster?.athletes||[];return{ids:String(x.id||'').split('-'),name:(a.length>1?a.map(y=>y.shortName||y.displayName).join(' / '):a[0]?.displayName)||x.roster?.displayName||'',flag:a.map(y=>y.flag?.href).filter(Boolean),win:!!x.winner,set:(x.linescores||[]).map(l=>({v:l.value,t:l.tiebreak,w:!!l.winner}))}});
     if(!gi.some(x=>x.name&&!/^TBD$/i.test(x.name)))continue;
-    o.push({id:c.id,date:new Date(c.date),ora:c.timeValid!==false,state:s.state,nome:s.name,per:c.status.period||1,tor:String(e.name).replace(/ (presented|powered) by .*/i,''),tipo:g.grouping.slug,turno:tnTurno(c.round?.displayName),campo:c.venue?.court||'',g:gi});
+    o.push({id:c.id,sp:'tennis',home:gi[0],away:gi[1],date:new Date(c.date),ora:c.timeValid!==false,state:s.state,nome:s.name,per:c.status.period||1,tor:String(e.name).replace(/ (presented|powered) by .*/i,''),tipo:g.grouping.slug,turno:tnTurno(c.round?.displayName),campo:c.venue?.court||'',g:gi});
   }
   return o;
 }
@@ -42,30 +41,35 @@ function tnRiga(m){
   const fin=m.state==='post',viva=m.state==='in',n=Math.max(...m.g.map(x=>x.set.length)),st=/RETIRED/.test(m.nome)?'Ritiro':/WALKOVER/.test(m.nome)?'W.O.':/POSTPONED/.test(m.nome)?'Rinviata':/CANCEL/.test(m.nome)?'Annullata':/SUSPEND|DELAY/.test(m.nome)?'Sospesa':fin?'FT':viva?m.per+'° set':m.ora?hm(m.date):'-';
   const r=x=>`<div class="tnG${fin&&x.win?' vince':''}"><span class="fl">${x.flag.map(f=>`<img src="${esc(f)}" alt="">`).join('')}</span><b>${esc(x.name&&!/^TBD$/i.test(x.name)?x.name:'Da decidere')}</b>${Array.from({length:n},(_,i)=>{const s=x.set[i];return`<i class="${s?.w?'suo':''}${viva&&i===n-1?' ora':''}">${s?s.v:''}${s?.t!=null?`<sup>${s.t}</sup>`:''}</i>`}).join('')}</div>`;
   const sotto=[m.turno,String(m.campo).replace(/^Court (\d+)/,'Campo $1').replace(/^Show Court (\d+)/,'Campo $1')].filter(Boolean).join(' · ');
-  return`<article class="tn${viva?' live':fin?' fin':''}"><div class="when sigla">${esc(st)}</div><div class="tnD">${m.g.map(r).join('')}${sotto?`<small>${esc(sotto)}</small>`:''}</div></article>`;
+  return`<article class="tn${viva?' live':fin?' fin':''}" data-sp="${esc(m.id)}" role="button" tabindex="0" aria-haspopup="dialog"><div class="when sigla">${esc(st)}</div><div class="tnD">${m.g.map(r).join('')}${sotto?`<small>${esc(sotto)}</small>`:''}</div></article>`;
 }
 // ---- Caricamento e disegno della sezione ----
+async function spGiorno(s,k){
+  const d=k.replaceAll('-','');
+  if(s==='nba'){const r=await Promise.all([plus(k,-1),k].map(x=>ask(`${NBA}scoreboard?dates=${x.replaceAll('-','')}&_=${Date.now()}`))),v=new Map();for(const j of r)for(const e of j.events||[]){const m=nbLeggi(e);v.set(m.id,{...m,k:key(m.date)})}return[...v.values()]}
+  const r=await Promise.allSettled(['atp','wta'].map(t=>ask(`${SPB}tennis/${t}/scoreboard?dates=${d}&_=${Date.now()}`)));if(r.every(x=>x.status==='rejected'))throw r[0].reason;
+  const v=new Map();for(const x of r)if(x.value)for(const m of tnLeggi(x.value))v.set(m.id,{...m,k:key(m.date)});return[...v.values()];
+}
 async function spCarica(fresh){
   due=Date.now()+SLOW;const id=++spRun,k=current(),s=sport;
   if(fresh||sp.k!==s+k){sp={k:s+k,l:[],ok:false,err:false};data=new Map();failed=[];lastOk=null;loadedDay='';render()}
   if(spVista==='clas')spClas();
   try{
-    let l;const d=k.replaceAll('-','');
-    if(s==='nba')l=((await ask(`${NBA}scoreboard?dates=${d}&_=${Date.now()}`)).events||[]).map(nbLeggi);
-    else{
-      const r=await Promise.allSettled(['atp','wta'].map(t=>ask(`${SPB}tennis/${t}/scoreboard?dates=${d}&_=${Date.now()}`)));if(r.every(x=>x.status==='rejected'))throw r[0].reason;
-      const v=new Map();for(const x of r)if(x.value)for(const m of tnLeggi(x.value))v.set(m.id,m);
-      l=[...v.values()].filter(m=>key(m.date)===k||m.state==='in'&&k===today());
-    }
+    let l=await spGiorno(s,k);
     if(id!==spRun||s!==sport)return;
+    sp.torneo=l;l=l.filter(m=>key(m.date)===k||m.state==='in'&&k===today());
+    // Le seguite di un altro giorno si chiedono a parte, solo quando stanno per iniziare o sono in corso
+    const ci=new Set(l.map(m=>m.id)),q=[...new Set(spSeg[s].filter(m=>!ci.has(m.id)&&m.state!=='post'&&m.date-Date.now()<600000).map(m=>m.k))];
+    const altre=q.length?(await Promise.allSettled(q.map(x=>spGiorno(s,x)))).flatMap(r=>r.value||[]):[];if(id!==spRun||s!==sport)return;
+    const nuove=new Map([...altre,...sp.torneo||[],...l].map(m=>[m.id,m]));spSeg[s]=spSeg[s].filter(seVale).map(m=>nuove.get(m.id)||m);spSegSalva();
     sp.l=l.sort((a,b)=>a.date-b.date);sp.ok=true;sp.err=false;lastOk=new Date();
   }catch(e){if(id!==spRun||s!==sport)return;sp.err=true}
-  const viva=sp.l.some(m=>m.state==='in'),quasi=sp.l.some(m=>m.state==='pre'&&Math.abs(m.date-Date.now())<15*60000);
+  const mie=[...sp.l,...spSeg[s]],viva=mie.some(m=>m.state==='in'),quasi=mie.some(m=>m.state==='pre'&&Math.abs(m.date-Date.now())<15*60000);
   due=Date.now()+(document.hidden?IDLE:sp.err?FAST:viva?(s==='nba'?LIVE:15000):quasi?FAST:SLOW);
   render();window.avvioPronto?.();nbFinestra();
 }
 function spRender(){
-  const k=current(),b=document.body,now=sp.l.filter(m=>m.state==='in').length,nba=sport==='nba',cl=spVista==='clas';
+  const k=current(),b=document.body,pref=spVista==='pref',now=sp.l.filter(m=>m.state==='in').length,nba=sport==='nba',cl=spVista==='clas';
   for(const c of['v-sel','v-news','v-fav'])b.classList.remove(c);b.classList.add('v-sport');b.classList.toggle('v-clas',cl);
   $('day').textContent=cl?long(today()):long(k);strip(k);if($('pick').value!==k){$('pick').value=k;$('pick').innerHTML=CAL+'<span>'+esc(short(k))+'</span>';$('pick').setAttribute('aria-label','Scegli una data: '+short(k))}
   $('today').setAttribute('aria-pressed',spDay===null);$('only').setAttribute('aria-pressed',only);
@@ -74,10 +78,11 @@ function spRender(){
   if(sp.err)h+='<p class="warn">Aggiornamento non riuscito. Riprovo da solo tra poco.</p>';
   if(cl)h+=spClasHTML();
   else{
-    const l=only?sp.l.filter(m=>m.state==='in'):sp.l;
+    const l=sp.l.filter(m=>(!only||m.state==='in')&&(!pref||spMia(m)));
+    h+=pref?`<div class="barraSel"><button data-sprot>${ROTELLA}${nba?'Scegli le squadre':'Scegli i giocatori'}</button></div>`:spSegHTML();
     if(!sp.ok)h+=sp.err?'':'<div class="msg"><p>Carico le partite…</p></div>';
-    else if(!l.length)h+=`<div class="msg"><p>${only?'Nessuna partita in corso in questo momento.':'Nessuna partita in questa data.'}</p></div>`;
-    else if(nba)for(const [g,ms] of Map.groupBy(l,m=>key(m.date)))h+=`<section><h2><span class="crest"><img src="https://a.espncdn.com/i/teamlogos/leagues/500/nba.png" alt=""></span>NBA<small>${esc((g===k?'':'nella notte, ')+long(g))}</small></h2><div class="grid">${ms.map(nbRiga).join('')}</div></section>`;
+    else if(!l.length)h+=`<div class="msg"><p>${pref&&!Object.keys(spPr[sport]).length?nba?'Tocca la rotella e scegli le tue squadre: qui trovi le loro partite.':'Tocca la rotella e scegli i tuoi giocatori: qui trovi le loro partite.':pref?`Nessuna partita ${nba?'delle tue squadre':'dei tuoi giocatori'} ${only?'in corso in questo momento':'in questa data'}.`:only?'Nessuna partita in corso in questo momento.':'Nessuna partita in questa data.'}</p></div>`;
+    else if(nba)h+=`<section><h2><span class="crest"><img src="https://a.espncdn.com/i/teamlogos/leagues/500/nba.png" alt=""></span>NBA<small>${esc(long(k))}</small></h2><div class="grid">${l.map(nbRiga).join('')}</div></section>`;
     else for(const [t,ms] of Map.groupBy(l,m=>m.tor+'|'+m.tipo)){const [n,g]=t.split('|');h+=`<section><h2>${palSport('tennis')}${esc(n)}<small>${esc(TNG[g]||'')}</small></h2><div class="grid">${ms.map(tnRiga).join('')}</div></section>`}
   }
   morph($('main'),h+'</div>');
@@ -94,11 +99,11 @@ async function spClas(){
       spCl.nba=j.children.map(c=>({n:/East/.test(c.name)?'Est':'Ovest',r:c.standings.entries.map(e=>{const v=n=>e.stats.find(x=>x.name===n||x.type===n)?.displayValue??'';return{id:e.team.id,t:{name:e.team.shortDisplayName||e.team.displayName,logo:`https://a.espncdn.com/i/teamlogos/nba/500/${String(e.team.abbreviation).toLowerCase()}.png`},p:+v('playoffSeed')||99,v:v('wins'),s:v('losses'),d:v('gamesBehind'),u:v('Last Ten Games'),f:v('streak')}}).sort((a,b)=>a.p-b.p)}));
     }else{
       const r=await Promise.all(['atp','wta'].map(t=>ask(`${SPB}tennis/${t}/rankings`)));
-      spCl.tennis=r.map((j,i)=>({n:['ATP','WTA'][i],r:(j.rankings?.[0]?.ranks||[]).slice(0,100).map(x=>({p:x.current,prima:x.previous,pt:x.points,n:x.athlete?.displayName||'',f:x.athlete?.flag?.href||x.athlete?.flag||''}))}));
+      spCl.tennis=r.map((j,i)=>({n:['ATP','WTA'][i],r:(j.rankings?.[0]?.ranks||[]).map(x=>({id:String(x.athlete?.id||''),eta:x.athlete?.age,p:x.current,prima:x.previous,pt:x.points,n:x.athlete?.displayName||'',f:x.athlete?.flag?.href||x.athlete?.flag||''}))}));
     }
     spCl.at[s]=Date.now();
-  }catch{setTimeout(()=>{if(sport===s&&spVista==='clas')spClas()},15000)}
-  if(sport===s&&spVista==='clas')render();nbFinestra();
+  }catch{setTimeout(()=>{if(sport===s&&(spVista==='clas'||nbId||$('prefSport')?.open))spClas()},15000)}
+  if(sport===s&&spVista==='clas')render();nbFinestra();spSceltaDisegna();
 }
 const spFiltri=(l,ora)=>`<div class="spFil" role="group">${l.map(n=>`<button data-spg="${n}" aria-pressed="${n===ora}">${n}</button>`).join('')}</div>`;
 const nbStriscia=f=>{const n=String(f).match(/\d+/)?.[0];return n?`<b class="${/^W/.test(f)?'v':'p'}">${/^W/.test(f)?'V':'P'}${n}</b>`:''};
@@ -106,13 +111,66 @@ const nbTab=(r,due=[])=>`<table class="nbT"><thead><tr><th>#</th><th class="nbSq
 function spClasHTML(){
   const c=spCl[sport];if(!c)return'<div class="msg"><p>Carico la classifica…</p></div>';
   const g=c.find(x=>x.n===spGruppo[sport])||c[0];
-  return`<section class="spClas">${spFiltri(c.map(x=>x.n),g.n)}<div class="spBox">${sport==='nba'?nbTab(g.r):`<table class="nbT tnT"><thead><tr><th>#</th><th class="nbSq">Giocatore</th><th>Punti</th></tr></thead><tbody>${g.r.map(x=>{const d=x.prima&&x.prima-x.p;return`<tr><td>${x.p}</td><td class="nbSq"><div>${x.f?`<img src="${esc(x.f)}" alt="">`:''}<span>${esc(x.n)}</span>${d?`<em class="${d>0?'su':'giu'}">${d>0?'▲':'▼'}${Math.abs(d)}</em>`:''}</div></td><td>${Math.round(x.pt).toLocaleString('it-IT',{useGrouping:'always'})}</td></tr>`}).join('')}</tbody></table>`}</div></section>`;
+  return`<section class="spClas">${spFiltri(c.map(x=>x.n),g.n)}<div class="spBox">${sport==='nba'?nbTab(g.r):`<table class="nbT tnT"><thead><tr><th>#</th><th class="nbSq">Giocatore</th><th>Punti</th></tr></thead><tbody>${g.r.slice(0,100).map(x=>{const d=x.prima&&x.prima-x.p;return`<tr><td>${x.p}</td><td class="nbSq"><div>${x.f?`<img src="${esc(x.f)}" alt="">`:''}<span>${esc(x.n)}</span>${d?`<em class="${d>0?'su':'giu'}">${d>0?'▲':'▼'}${Math.abs(d)}</em>`:''}</div></td><td>${Math.round(x.pt).toLocaleString('it-IT',{useGrouping:'always'})}</td></tr>`}).join('')}</tbody></table>`}</div></section>`;
+}
+// ---- Preferiti e Seguite di basket e tennis: restano solo su questo dispositivo ----
+try{const o=JSON.parse(localStorage.getItem('prefSport')||'{}');for(const k in spPr)if(o[k]&&typeof o[k]==='object')spPr[k]=o[k];for(const k in spPr.g)if(Date.now()-spPr.g[k]>7*864e5)delete spPr.g[k]}catch{}
+try{const o=JSON.parse(localStorage.getItem('seguiteSport')||'{}');for(const k in spSeg)spSeg[k]=(o[k]||[]).map(m=>({...m,date:new Date(m.date)}))}catch{} // quelle scadute le toglie l'elenco
+const spPrSalva=()=>{try{localStorage.setItem('prefSport',JSON.stringify(spPr))}catch{}},spSegSalva=()=>{try{localStorage.setItem('seguiteSport',JSON.stringify(spSeg))}catch{}};
+const spDi=id=>sp.l.find(m=>m.id===id)||spSeg[sport]?.find(m=>m.id===id);
+const spMia=m=>!!spPr.g[m.id]||(m.sp==='nba'?[m.home.id,m.away.id]:m.g.flatMap(x=>x.ids)).some(i=>spPr[m.sp][i]);
+const spStella=(s,id,n,l)=>`<button class="star" data-spstar="${esc([s,id,n,l].join('|'))}" aria-pressed="${!!spPr[s][id]}" aria-label="Preferito: ${esc(n)}">${STAR}</button>`;
+const spStellaG=m=>`<button class="star nbStar" data-spstar="g|${esc(m.id)}" aria-pressed="${!!spPr.g[m.id]}" aria-label="Partita preferita">${STAR}</button>`;
+function spSegHTML(){
+  const o={in:0,pre:1,post:2},vive=new Map(sp.l.map(m=>[m.id,m])),l=spSeg[sport].filter(seVale).map(m=>vive.get(m.id)||m).sort((a,b)=>o[a.state]-o[b.state]||a.date-b.date);
+  if(l.length)seVia=`<section class="seguite"><h2>${PUNTINA}Seguite</h2><div class="grid">${l.map(sport==='nba'?nbRiga:tnRiga).join('')}</div></section>`;
+  return`<div class="apre seg${l.length?' su':''}"><div>${seVia}</div></div>`;
+}
+let spQ='';
+function spSceltaHTML(){
+  const c=spCl[sport],riga=(id,n,l,sotto='')=>`<li data-spstar="${esc([sport,id,n,l].join('|'))}"><span class="crest">${l?`<img src="${esc(l)}" alt="">`:''}</span><span class="n">${esc(n)}${sotto?`<small>${esc(sotto)}</small>`:''}</span><button type="button" class="stella" aria-pressed="${!!spPr[sport][id]}" aria-label="Preferito: ${esc(n)}">${STAR}</button></li>`,gr=(t,l)=>l.length?`<h3>${t}</h3><ul>${l.join('')}</ul>`:'';
+  const mie=Object.entries(spPr[sport]).sort((a,b)=>a[1].n.localeCompare(b[1].n)).map(([id,x])=>riga(id,x.n,x.l));
+  if(!c)return gr('I miei preferiti',mie)+'<p>Carico l\'elenco…</p>';
+  if(sport==='nba')return gr('Le mie squadre',mie)+c.map(g=>gr(g.n,[...g.r].filter(x=>!spPr.nba[x.id]).sort((a,b)=>a.t.name.localeCompare(b.t.name)).map(x=>riga(x.id,x.t.name,x.t.logo)))).join('');
+  const q=plain(spQ);
+  if(q.length>1){
+    const v=new Map();c.forEach(g=>g.r.forEach(x=>v.set(x.id,[x.n,x.f,g.n+' n. '+x.p])));for(const m of sp.torneo||[])for(const g of m.g)if(g.ids.length===1&&g.name&&!v.has(g.ids[0]))v.set(g.ids[0],[g.name,g.flag[0],m.tor]);
+    const l=[...v].filter(([,x])=>q.split(' ').every(t=>(' '+plain(x[0])).includes(' '+t))).slice(0,30).map(([id,x])=>riga(id,...x));return gr('Giocatori',l)||'<p>Nessun giocatore trovato tra i primi 150 e quelli del torneo di oggi.</p>';
+  }
+  return gr('I miei giocatori',mie)+c.map(g=>gr('Primi 20 '+g.n,g.r.slice(0,20).filter(x=>!spPr.tennis[x.id]).map(x=>riga(x.id,x.n,x.f,'n. '+x.p)))).join('');
+}
+function spSceltaDisegna(){const d=$('prefSport');if(d?.open)morph(d.querySelector('.elenco'),spSceltaHTML())}
+function spScelta(){
+  let d=$('prefSport');if(!d){d=document.createElement('dialog');d.id='prefSport';d.className='finestra';document.body.append(d);d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-chiudi]'))d.close()});d.addEventListener('input',e=>{spQ=e.target.value;spSceltaDisegna();d.scrollTop=0});d.onclose=()=>{spQ=''}}
+  d.setAttribute('aria-label','Scegli i preferiti');d.innerHTML=`<div class="testa"><h2>${sport==='nba'?'Le mie squadre NBA':'I miei giocatori'}</h2><button type="button" class="chiudi" data-chiudi aria-label="Chiudi">×</button></div>${sport==='tennis'?'<input type="search" placeholder="Cerca un giocatore" autocomplete="off" aria-label="Cerca un giocatore">':''}<div class="elenco"></div>`;
+  d.showModal();spSceltaDisegna();d.scrollTop=0;spClas();
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-sprot]'))return spScelta();
+  const b=e.target.closest('[data-spstar]');
+  if(b){const [s,id,n,l]=b.dataset.spstar.split('|'),o=spPr[s];if(o[id])delete o[id];else o[id]=s==='g'?Date.now():{n,l:l||''};spPrSalva();render();nbFinestra();spSceltaDisegna();return}
+  const a=e.target.closest('#main [data-sp]');if(a&&Date.now()-sbFine>400)nbApri(a.dataset.sp);
+});
+// ---- Partita di tennis aperta: set, classifica dei due e le loro altre partite nel torneo. Nessuna richiesta in più ----
+function tnDisegna(m,d){
+  const f=x=>x.name&&!/^TBD$/i.test(x.name)?x.name:'Da decidere',pre=m.state==='pre',ferma=/POSTPONED/.test(m.nome)?'Rinviata':/CANCEL/.test(m.nome)?'Annullata':/SUSPEND|DELAY/.test(m.nome)?'Sospesa':'',vinti=x=>x.set.filter(s=>s.w).length,n=Math.max(...m.g.map(x=>x.set.length));
+  const sotto=ferma||(/RETIRED/.test(m.nome)?'Ritiro':/WALKOVER/.test(m.nome)?'W.O.':pre?'':m.state==='in'?m.per+'° set':'FT');
+  const sq=x=>`<div class="nbSq"><span class="tnFl">${x.flag.map(y=>`<img src="${esc(y)}" alt="">`).join('')}</span>${x.ids.length===1&&f(x)===x.name?spStella('tennis',x.ids[0],x.name,x.flag[0]||''):''}<b>${f(x).split(' / ').map(esc).join('<br>')}</b></div>`;
+  let h='';
+  if(n>0)h+=`<section class="nbR"><table class="nbQ tnQ"><thead><tr><th></th>${Array.from({length:n},(_,i)=>`<th>${i+1}° set</th>`).join('')}</tr></thead><tbody>${m.g.map(x=>`<tr><td><div><span>${f(x).split(' / ').map(esc).join('<br>')}</span></div></td>${Array.from({length:n},(_,i)=>{const s=x.set[i];return`<td class="${s?.w?'piu':''}${m.state==='in'&&i===n-1?' tnOra':''}">${s?s.v:''}${s?.t!=null?`<sup>${s.t}</sup>`:''}</td>`}).join('')}</tr>`).join('')}</tbody></table></section>`;
+  const r=m.g.map(x=>x.ids.length===1?spCl.tennis?.flatMap(c=>c.r.map(y=>({...y,c:c.n}))).find(y=>y.id===x.ids[0]):null);
+  if(m.g.every(x=>x.ids.length===1)&&spCl.tennis)h+=`<section class="nbR"><h4>Confronto</h4>${[['Classifica',x=>x?'n. '+x.p:'oltre 150'],['Punti',x=>x?Math.round(x.pt).toLocaleString('it-IT',{useGrouping:'always'}):'-'],['Età',x=>x?.eta||'-']].map(([t,g])=>`<div class="tnC"><b>${g(r[0])}</b><em>${t}</em><b>${g(r[1])}</b></div>`).join('')}</section>`;
+  const altre=x=>(sp.torneo||[]).filter(y=>y.id!==m.id&&y.tor===m.tor&&y.tipo===m.tipo&&y.g.some(z=>z.ids.join()===x.ids.join()&&x.ids[0]&&f(x)!=='Da decidere')).sort((a,b)=>a.date-b.date);
+  const righe=m.g.map(x=>[x,altre(x)]).filter(([,l])=>l.length);
+  if(righe.length)h+=`<section class="nbR"><h4>Nel torneo</h4>${righe.map(([x,l])=>`<p class="tnN">${esc(f(x))}</p>${l.map(y=>{const io=y.g.find(z=>z.ids.join()===x.ids.join()),al=y.g.find(z=>z!==io),fin=y.state==='post';return`<div class="tnA"><em class="${fin?io.win?'su':'giu':''}">${fin?io.win?'V':'P':y.state==='in'?'Live':esc(y.date.toLocaleDateString('it-IT',{day:'numeric',month:'short'}))}</em><span>${esc(f(al))}<small>${esc(y.turno)}</small></span><b>${io.set.map((s,i)=>s.v+'-'+(al.set[i]?.v??'')).join(' ')}</b></div>`}).join('')}`).join('')}</section>`;
+  morph(d,`<div class="nbH tnH" style="--a:#1a7f5a;--b:#1a5fb4"><button id="nbX" aria-label="Chiudi">×</button>${spStellaG(m)}<p class="lega"><b>${esc(m.tor)}</b><span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'}))}${m.ora?', '+hm(m.date):''}</span></p><div class="duello">${sq(m.g[0])}<div class="mid"><strong>${pre||ferma&&!n?m.ora&&!ferma?hm(m.date):'-':vinti(m.g[0])+' - '+vinti(m.g[1])}</strong><small class="${m.state==='in'?'on':''}">${esc(sotto)}</small></div>${sq(m.g[1])}</div></div>
+  <p class="tnDove">${[TNG[m.tipo],m.turno,String(m.campo).replace(/^(?:Show )?Court (\d+)/,'Campo $1')].filter(Boolean).map(esc).join(' · ')}</p><div class="nbCorpo">${h||'<p class="none">La partita non è ancora iniziata.</p>'}</div>`);
 }
 // ---- Partita NBA aperta ----
 let nbId=null,nbSch='partita',nbLato='home',nbD=new Map(),nbBusy=false;
-const nbM=()=>sp.l.find(m=>m.id===nbId)||nbD.get(nbId)?.m;
+const nbM=()=>spDi(nbId)||nbD.get(nbId)?.m;
 async function nbDett(){
-  const id=nbId;if(!id||nbBusy)return;nbBusy=true;
+  const id=nbId;if(!id||nbBusy||nbM()?.sp==='tennis')return;nbBusy=true;
   try{
     const j=await ask(`${NBA}summary?event=${id}&_=${Date.now()}`),lato={};for(const c of j.header.competitions[0].competitors)lato[c.team?.id||c.id]=c.homeAway;
     const o={at:Date.now(),m:nbM(),stat:{},gioc:{},fuori:{},lead:{},punti:[]};
@@ -125,7 +183,8 @@ async function nbDett(){
   }catch{const o=nbD.get(id);if(!o)nbD.set(id,{err:true,at:Date.now()})}
   nbBusy=false;if(nbId===id)nbDisegna();else if(nbId)nbDett();
 }
-function nbApri(id){nbId=id;nbSch='partita';nbLato='home';const d=$('nba');nbDisegna();if(!d.open)d.showModal();d.scrollTop=0;nbDett()}
+function nbApri(id){if(!spDi(id))return;nbSch='partita';nbPassa(id);const d=$('nba');if(!d.open)d.showModal();d.scrollTop=0}
+function nbPassa(id){nbId=id;nbLato='home';nbDisegna();nbDett();if(sport==='tennis')spClas()}
 function nbFinestra(){if(nbId)nbDisegna()}
 // Chi è avanti minuto per minuto: sopra la squadra di casa, sotto gli ospiti
 function nbCurva(m,o){
@@ -165,13 +224,13 @@ function nbClas(m){
   const g=c.find(x=>x.n===spGruppo.nba)||c.find(x=>x.r.some(y=>y.id===m.home.id))||c[0];return spFiltri(c.map(x=>x.n),g.n)+nbTab(g.r,[m.home.id,m.away.id]);
 }
 function nbDisegna(){
-  const m=nbM(),d=$('nba');if(!m)return;const o=nbD.get(m.id),f=nbFerma(m),pre=m.state==='pre'||f;
-  const sq=(t)=>`<div class="nbSq"><img src="${esc(t.nero)}" alt=""><b>${esc(t.name)}</b>${t.rec?`<small>${esc(t.rec)}</small>`:''}</div>`;
-  morph(d,`<div class="nbH" style="--a:${m.home.col};--b:${m.away.col}"><button id="nbX" aria-label="Chiudi">×</button><p class="lega"><b>NBA</b><span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'}))}, ${hm(m.date)}</span></p><div class="duello">${sq(m.home)}<div class="mid"><strong>${pre?(f?'-':hm(m.date)):`${m.home.score} - ${m.away.score}`}</strong><small class="${m.state==='in'?'on':''}">${esc(f||(pre?'':m.state==='in'?nbTempo(m):nbFine(m)))}</small></div>${sq(m.away)}</div></div>
+  const m=nbM(),d=$('nba');if(!m)return;if(m.sp==='tennis')return tnDisegna(m,d);const o=nbD.get(m.id),f=nbFerma(m),pre=m.state==='pre'||f;
+  const sq=(t)=>`<div class="nbSq"><img src="${esc(t.nero)}" alt="">${spStella('nba',t.id,t.name,t.logo)}<b>${esc(t.name)}</b>${t.rec?`<small>${esc(t.rec)}</small>`:''}</div>`;
+  morph(d,`<div class="nbH" style="--a:${m.home.col};--b:${m.away.col}"><button id="nbX" aria-label="Chiudi">×</button>${spStellaG(m)}<p class="lega"><b>NBA</b><span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'}))}, ${hm(m.date)}</span></p><div class="duello">${sq(m.home)}<div class="mid"><strong>${pre?(f?'-':hm(m.date)):`${m.home.score} - ${m.away.score}`}</strong><small class="${m.state==='in'?'on':''}">${esc(f||(pre?'':m.state==='in'?nbTempo(m):nbFine(m)))}</small></div>${sq(m.away)}</div></div>
   <nav class="tabs" aria-label="Sezioni della partita">${Object.entries({partita:'Partita',stat:'Statistiche',gioc:'Giocatori',clas:'Classifica'}).map(([k,n])=>`<button data-nbs="${k}"${nbSch===k?' aria-current="true"':''}>${n}</button>`).join('')}</nav><div class="nbCorpo">${nbSch==='stat'?nbStat(m,o):nbSch==='gioc'?nbGioc(m,o):nbSch==='clas'?nbClas(m):nbPartita(m,o)}</div>`);
 }
 // Dettagli a partita in corso: ogni 20 secondi (circa 21 KB l'uno)
-setInterval(()=>{if(!nbId||document.hidden)return;const o=nbD.get(nbId),m=nbM();if(!o||Date.now()-o.at>(o.err?8000:m?.state==='in'?20000:300000))nbDett()},2000);
+setInterval(()=>{if(!nbId||document.hidden||sport!=='nba')return;const o=nbD.get(nbId),m=nbM();if(!o||Date.now()-o.at>(o.err?8000:m?.state==='in'?20000:300000))nbDett()},2000);
 // ---- Le tre palline ----
 const palSport=s=>s==='calcio'?'<img src="stemmi/pallone.png" alt="">':s==='nba'?'<svg class="pSp" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" style="fill:#e8741e"/><path d="M4 30A19 19 0 0 0 38.800 22 19 19 0 0 1 4 30Z" style="fill:#b9520d"/><ellipse cx="14" cy="10" rx="7" ry="4.500" transform="rotate(-32 14 10)" style="fill:#ffb878;opacity:.75"/><path d="M1 20h38M20 1v38M6.800 6.400c7.600 7.400 7.600 19.800 0 27.200M33.200 6.400c-7.600 7.400-7.600 19.800 0 27.200" style="fill:none;stroke:#3a1706;stroke-width:1.800"/></svg>':'<svg class="pSp" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" style="fill:#c9e22f"/><path d="M4 30A19 19 0 0 0 38.800 22 19 19 0 0 1 4 30Z" style="fill:#9dba17"/><ellipse cx="17" cy="8" rx="6" ry="3.500" transform="rotate(-20 17 8)" style="fill:#f4ffab;opacity:.8"/><path d="M7 6.200c8.200 7.800 8.200 19.800 0 27.600M33 6.200c-8.200 7.800-8.200 19.800 0 27.600" style="fill:none;stroke:#fff;stroke-width:2.800;stroke-linecap:round"/></svg>';
 function spPalline(){for(const b of document.querySelectorAll('#sport button'))b.setAttribute('aria-pressed',b.dataset.sport===sport)}
@@ -180,8 +239,11 @@ function spPalline(){for(const b of document.querySelectorAll('#sport button'))b
   d.innerHTML=[['calcio','Calcio'],['nba','Basket'],['tennis','Tennis']].map(([k,n])=>`<button data-sport="${k}" aria-label="${n}">${palSport(k)}</button>`).join('');document.querySelector('.top').append(d);spPalline();
   d.onclick=e=>{const b=e.target.closest('[data-sport]');if(b)spScegli(b.dataset.sport)};
   const c=document.createElement('dialog');c.id='nba';c.setAttribute('aria-label','Partita NBA');$('card').after(c);
-  c.onclick=e=>{const b=e.target.closest('button');if(e.target===c||b?.id==='nbX')return c.close();if(!b)return;if(b.dataset.nbs){nbSch=b.dataset.nbs;c.scrollTop=0}else if(b.dataset.nbl)nbLato=b.dataset.nbl;else if(b.dataset.spg)spGruppo.nba=b.dataset.spg;nbDisegna()};
+  c.onclick=e=>{const b=e.target.closest('button');if(e.target===c||b?.id==='nbX')return c.close();if(!b||b.dataset.spstar)return;if(b.dataset.nbs){nbSch=b.dataset.nbs;c.scrollTop=0}else if(b.dataset.nbl)nbLato=b.dataset.nbl;else if(b.dataset.spg)spGruppo.nba=b.dataset.spg;nbDisegna()};
   c.onclose=()=>{nbId=null};
   for(const b of document.querySelectorAll('#viste [data-sv]'))b.addEventListener('click',()=>{spVista=b.dataset.sv;scrollTo({top:0,behavior:'instant'});render();if(spVista==='clas')spClas();else load()});
   document.addEventListener('click',e=>{const a=e.target.closest('#main [data-spg]');if(a){spGruppo[sport]=a.dataset.spg;render()}});
 }
+scorri($('nba'),{aperta:()=>nbId,apri:nbPassa,vicina(d){ // basket: tutte le partite mostrate; tennis: solo lo stesso torneo e tabellone, come nel calcio lo stesso campionato
+  const g=m=>m&&(m.sp==='nba'?'nba':m.tor+'|'+m.tipo),k=g(nbM()),l=[...new Set([...$('main').querySelectorAll('[data-sp]:not(.seguite *)')].map(a=>a.dataset.sp))].filter(id=>g(spDi(id))===k),i=l.indexOf(nbId);return i<0?null:l[i+d]||null}});
+$('main').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-sp]')){e.preventDefault();nbApri(e.target.dataset.sp)}});
