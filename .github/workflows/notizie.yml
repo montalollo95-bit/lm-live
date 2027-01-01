@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [sorgenti/raccogli-notizie.js, .github/workflows/notizie.yml]
+    paths: [sorgenti/raccogli-notizie.js, sorgenti/raccogli-allenatori.js, .github/workflows/notizie.yml]
 permissions:
   contents: write
 concurrency: notizie
@@ -23,9 +23,11 @@ jobs:
           if git ls-remote --exit-code origin refs/heads/notizie; then git fetch --depth=1 origin notizie; git archive FETCH_HEAD | tar -x -C /tmp/n; fi
           if [ "$GITHUB_EVENT_NAME" = schedule ] && [ -f /tmp/n/notizie.json ] && node -e 'process.exit(Date.now()-JSON.parse(require("fs").readFileSync("/tmp/n/notizie.json")).at*1000<25*6e4?0:1)'; then echo 'Notizie ancora fresche'; exit 0; fi
           node sorgenti/raccogli-notizie.js /tmp/n
+          node sorgenti/raccogli-allenatori.js /tmp/n
           git switch --orphan notizie
           cp -r /tmp/n/. .
           git add notizie.json a
+          if [ -f allenatori.json ]; then git add allenatori.json; fi
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'Notizie'
           git push --force origin notizie
   prossima:
