@@ -55,6 +55,26 @@ function anNotizieHTML(m,H,A){
   const l=anNotizie(m,H,A);if(!l.length)return'';
   return`<h5><span>Notizie sulla partita</span></h5><div class="anNz">${l.map(({n,h,a})=>`<a href="${esc(n.u)}"${n.i?` data-nz="${esc(n.i)}"`:''} target="_blank" rel="noopener noreferrer"><span class="chi">${h?crest(m.home):''}${a?crest(m.away):''}</span><span>${esc(n.t)}<small>${esc(nzQuando(n.d*1000))}</small></span></a>`).join('')}</div><p class="fonte">Notizie di TuttoMercatoWeb</p>`;
 }
+// "Dalle formazioni ufficiali" (escono circa un'ora prima): notizie scritte qui dai dati ESPN, confrontando i convocati con l'ultima partita. I titoli di BBC e Guardian non si possono raccogliere né tradurre (regole lette l'1/1/2027).
+const anElenco=l=>l.length>1?l.slice(0,-1).join(', ')+' e '+l.at(-1):l[0];
+async function anUndici(id){
+  const r=await fetch(`${API}all/summary?event=${id}`,{signal:AbortSignal.timeout(9000)});if(!r.ok)throw Error(r.status);
+  return((await r.json()).rosters||[]).map(t=>({id:t.team?.id,ps:(t.roster||[]).map(p=>({id:String(p.athlete?.id||''),start:!!p.starter,nome:p.athlete?.displayName||''}))}));
+}
+function anFormazioni(m,l,H,A){
+  const o=[],undici=p=>p?.filter(x=>x.start&&x.id).length===11;if(!undici(l?.teams?.home?.ps)||!undici(l?.teams?.away?.ps))return'';
+  for(const[w,d]of[['home',H],['away',A]]){
+    const ps=l.teams[w].ps,n=esc(d.t.name),q=new Map(ps.map(p=>[p.id,p])),c=l.capi?.[d.id],nomi=x=>esc(anElenco(x.map(p=>p.nome)));
+    const capo=c&&c.g>=3&&ps.find(p=>p.nome===c.n);
+    if(c&&c.g>=3&&(capo?!capo.start:ps.length>=18))o.push([d,`<b>${esc(c.n)}</b>, miglior marcatore di ${n} con ${c.g} gol, ${capo?'parte in panchina':'non è tra i convocati'}.`]);
+    const k=d.ult&&'an11|'+d.ult.id;if(k)fact(k,864e5,()=>anUndici(d.ult.id));
+    const pr=k&&facts.get(k)?.val?.find(t=>t.id===d.id)?.ps;if(!undici(pr))continue;
+    const prima=pr.filter(p=>p.start),ids=new Set(prima.map(p=>p.id)),nuovi=ps.filter(p=>p.start&&!ids.has(p.id)),fuori=prima.filter(p=>!ps.some(x=>x.start&&x.id===p.id)),via=ps.length>=18?prima.filter(p=>!q.has(p.id)&&p.nome!==c?.n):[];
+    o.push([d,nuovi.length?nuovi.length>5?`${n} cambia ${nuovi.length} titolari su 11 rispetto all'ultima partita.`:`${n} cambia ${anPl(nuovi.length,'titolare','titolari')} rispetto all'ultima partita: dentro ${nomi(nuovi)}, fuori ${nomi(fuori)}.`:`${n} conferma gli stessi 11 titolari dell'ultima partita.`]);
+    if(via.length)o.push([d,`${n}: ${nomi(via)} ${via.length>1?'erano titolari':'era titolare'} nell'ultima partita, oggi non ${via.length>1?'sono':'è'} nemmeno in panchina.`]);
+  }
+  return o.length?`<h5><span>Dalle formazioni ufficiali</span></h5><div class="anNz">${o.map(([d,t])=>`<div><span class="chi">${crest(d.t)}</span><span>${t}</span></div>`).join('')}</div>`:'';
+}
 // "Da sapere": quando su questa partita non c'è nessuna notizia, al suo posto fatti calcolati dai dati, mai già scritti in "Forma attuale".
 function anSapere(m,H,A,righe,x){
   const o=[],n=t=>esc(t.name),P=r=>Number(r?.pt),G=r=>Number(r?.g);
@@ -96,5 +116,5 @@ function anteprimaHTML(m){
   const righe=(facts.get(kc)?.val||[]).flatMap(g=>g.rows),H=anDati(m,'home',righe),A=anDati(m,'away',righe);if(!H.es.length||!A.es.length)return'';
   const g=[anGancio(H,true),anGancio(A,false)],b=t=>`<b>${esc(t.name)}</b>`;
   const x=joinGames(l.series||[],facts.get(pastKey(m,'home'))?.val||[]).filter(e=>e.id!==m.id&&e.date<m.date&&[e.home.id,e.away.id].includes(H.id)&&[e.home.id,e.away.id].includes(A.id)).slice(0,5),c=k=>x.filter(e=>result(e,H.id)===k).length,u=x[0],no=t=>esc(t.id===H.id?m.home.name:m.away.name);
-  return`<section class="ante"><h4>Anteprima</h4><p class="capo">${b(m.home)} ${g[0]}, ${g[0]===g[1]?`e anche ${b(m.away)}`:`${b(m.away)} ${g[1]}`}.</p>${anNotizieHTML(m,H,A)||anSapereHTML(anSapere(m,H,A,righe,x))}<h5 class="parte"><span>Forma attuale</span></h5>${anSquadra(H,true,l.capi?.[H.id])}${anSquadra(A,false,l.capi?.[A.id])}${u?`<h5><span>Precedenti</span></h5><p>${x.length>1?`Ultime ${x.length} sfide: ${esc(m.home.name)} ${anVi(c('V'))}, ${c('N')?anPl(c('N'),'pareggio','pareggi'):'nessun pareggio'}, ${esc(m.away.name)} ${anVi(c('P'))}. `:''}L'ultima il ${u.date.toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})}: ${no(u.home)} - ${no(u.away)} ${u.home.score}-${u.away.score}.</p>`:''}</section>`;
+  return`<section class="ante"><h4>Anteprima</h4><p class="capo">${b(m.home)} ${g[0]}, ${g[0]===g[1]?`e anche ${b(m.away)}`:`${b(m.away)} ${g[1]}`}.</p>${anFormazioni(m,l,H,A)}${anNotizieHTML(m,H,A)||anSapereHTML(anSapere(m,H,A,righe,x))}<h5 class="parte"><span>Forma attuale</span></h5>${anSquadra(H,true,l.capi?.[H.id])}${anSquadra(A,false,l.capi?.[A.id])}${u?`<h5><span>Precedenti</span></h5><p>${x.length>1?`Ultime ${x.length} sfide: ${esc(m.home.name)} ${anVi(c('V'))}, ${c('N')?anPl(c('N'),'pareggio','pareggi'):'nessun pareggio'}, ${esc(m.away.name)} ${anVi(c('P'))}. `:''}L'ultima il ${u.date.toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})}: ${no(u.home)} - ${no(u.away)} ${u.home.score}-${u.away.score}.</p>`:''}</section>`;
 }
