@@ -19,7 +19,7 @@ function seCambia(m){
   const c=!!seCe(m.id),box=()=>document.querySelector('.apre.seg'),righe=()=>[...document.querySelectorAll('.seguite :is(.match,.tn)')],b0=box(),h0=b0?.offsetHeight||0;
   const fuori=!!b0&&b0.getBoundingClientRect().bottom<=0,prima=new Map(righe().map(a=>[a.dataset.id||a.dataset.sp,a.getBoundingClientRect().top]));
   clearTimeout(seViaTimer);const nuove=c?seLista().filter(x=>x.id!==m.id):[...seLista(),m];if(sport==='calcio'){seguite=nuove;seSalva()}else{spSeg[sport]=nuove;spSegSalva()}
-  const R=document.documentElement;R.style.overflowAnchor='none'; // alcuni browser correggono già da soli: qui si fa una volta sola
+  const R=paginaChi();R.style.overflowAnchor='none'; // alcuni browser correggono già da soli: qui si fa una volta sola
   if(b0)b0.style.transition='none';render();
   const b=box();if(b){
     b.style.transition='none';const h1=b.offsetHeight,t={duration:420,easing:'cubic-bezier(.3,.1,.2,1)'};

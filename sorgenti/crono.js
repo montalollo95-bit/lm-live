@@ -27,10 +27,11 @@ function cronoHTML(m){
     for(const e of b){const i=a.findIndex(x=>x.raw===e.min&&(!e.pid||!x.pid||x.pid===e.pid));if(i>=0){a.splice(i,1);continue}
       if(n-->0){const q=conta(e.min);f.push({kind,w,min:e.min,who:e.who.replace(/ \((aut|rig)\.\)$/,''),di:/\(aut\.\)$/.test(e.who)?'autogol':/\(rig\.\)$/.test(e.who)?'rigore':'',i:1e3,per:q<46?1:q<91?2:q<106?3:4})}}
   }
+  const senza=['home','away'].map(w=>golSenza(m,w,f.filter(e=>e.w===w&&e.kind==='goal').length)),dubbio=senza.every(l=>l.length);f.push(...senza.flat());
   if(!f.some(e=>e.kind!=='fine'))return'';
-  f.sort((a,b)=>a.per-b.per||(a.kind==='fine')-(b.kind==='fine')||conta(a.min)-conta(b.min)||a.i-b.i);
+  f.sort((a,b)=>a.per-b.per||(a.kind==='fine')-(b.kind==='fine')||(a.senza||0)-(b.senza||0)||conta(a.min)-conta(b.min)||a.i-b.i);
   const r={home:0,away:0};for(const e of f){if(e.kind==='goal')r[e.w]++;e.ris=r.home+' - '+r.away}
-  const ok=r.home===m.home.score&&r.away===m.away.score,oltre=f.some(e=>e.per>2)||/AET|EXTRA|PEN|SHOOT/.test(m.code); // se manca qualche gol, niente punteggi parziali
+  const ok=!dubbio&&r.home===m.home.score&&r.away===m.away.score,oltre=f.some(e=>e.per>2)||/AET|EXTRA|PEN|SHOOT/.test(m.code); // se manca qualche gol, niente punteggi parziali
   const NOMI={halftime:'HT','end-regular-time':oltre?"Fine 90'":'FT','halftime-extra-time':'Intervallo supplementari','end-extra-time':'Fine supplementari'};
   const riga=e=>e.kind==='fine'?`<li class="tempo"><span>${NOMI[e.t]}${ok?` <b>${e.ris}</b>`:''}</span></li>`
     :`<li class="${e.w}"><b class="min">${esc(e.min)}</b><i class="ic">${e.kind==='sub'?CAMBIO:e.kind==='miss'?NOGOL:ICON[e.kind]}</i>${e.kind==='goal'&&ok?`<b class="ris">${e.ris}</b>`:''}<span class="chi"><strong>${esc(e.who)}</strong>${e.di?` <small>${esc(e.di)}</small>`:''}</span></li>`;

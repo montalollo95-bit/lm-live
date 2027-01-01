@@ -12,10 +12,10 @@ const VERS=__VERS__;
   };
   addEventListener('visibilitychange',torna,true); // prima degli altri, così non si richiede il giorno vecchio
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.
-  const ricarica=()=>{try{sessionStorage.setItem('ripresa',JSON.stringify({d:day,o:only,y:scrollY,t:Date.now()}))}catch{}location.reload()};
+  const ricarica=()=>{try{sessionStorage.setItem('ripresa',JSON.stringify({d:day,o:only,y:paginaChi().scrollTop,t:Date.now()}))}catch{}location.reload()};
   try{
     const p=JSON.parse(sessionStorage.getItem('ripresa'));sessionStorage.removeItem('ripresa');
-    if(p&&!vecchio(p.t)){if(/^\d{4}-\d\d-\d\d$/.test(p.d)&&p.d!==today())day=p.d;only=!!p.o;let n=0;const i=setInterval(()=>{if(++n>40||tocco>avvio)return clearInterval(i);if(document.querySelector('.match')&&document.documentElement.scrollHeight>=p.y+innerHeight){scrollTo(0,p.y);clearInterval(i)}},150)}
+    if(p&&!vecchio(p.t)){if(/^\d{4}-\d\d-\d\d$/.test(p.d)&&p.d!==today())day=p.d;only=!!p.o;let n=0;const i=setInterval(()=>{if(++n>40||tocco>avvio)return clearInterval(i);if(document.querySelector('.match')&&paginaChi().scrollHeight>=p.y+innerHeight){scrollTo(0,p.y);clearInterval(i)}},150)}
   }catch{}
   if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const libera=()=>document.hidden&&Date.now()>foto&&$('menu').hidden&&!document.querySelector('dialog[open],:popover-open')&&!document.activeElement?.matches('input,textarea,select');

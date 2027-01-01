@@ -998,3 +998,7 @@ main h2,main h2 *{font-stretch:100%}main h2{font-weight:800}
 #nba .tabs button{padding:0 5px}@media(max-width:400px){#nba .tabs button{font-size:12.5px;font-stretch:88%;padding:0 3px}}
 /* Solo le 3 palline più in basso, tutto il resto resta fermo (chiesto dall'utente) */
 @media(max-width:560px) and (orientation:portrait){#sport{translate:0 16px}}
+/* App dall'icona (pagina.js): scorre il contenuto, non la finestra */
+html.dentro{height:100%;overflow:hidden}html.dentro body{position:fixed;inset:0;overflow:hidden auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}html.dentro body::-webkit-scrollbar{display:none}html.dentro.hold body{overflow-y:hidden}
+/* Stemmi scuri: il bordo bianco è già nell'immagine (orlo.js) */
+#card .plate .orlo img,.fascia .grande .orlo img,#card .golone .orlo img{filter:none}

@@ -376,4 +376,8 @@ r('<meta charset="utf-8">','<meta charset="utf-8">\n<meta name="color-scheme" co
 s=s.replace(/<link rel="stylesheet" href="https:\/\/fonts\.googleapis[^>]*>\n/,'').replace('<link rel="preconnect" href="https://fonts.googleapis.com">','<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>');
 {const i=s.indexOf('<style>\n'),j=s.indexOf('</style>',i)+8,st=s.slice(i,j);if(i<0||/googleapis/.test(s))throw Error('testa');s=s.slice(0,i)+s.slice(j+1);
 r("<body>\n","<body>\n"+fs.readFileSync(D+'avvio.js','utf8').replace('__IMG__',fs.readFileSync('avvio/stadio.webp').toString('base64')).replace('__LOGO__',fs.readFileSync('avvio/marchio.webp').toString('base64'))+st.replace('<style>\n',()=>'<style>\n'+fs.readFileSync(D+'caratteri.css','utf8'))+'\n')}
+// Scorrimento dell'app (pagina.js) e stemmi scuri col bordo (orlo.js)
+r("function cardHTML(m){\n",fs.readFileSync(D+'orlo.js','utf8')+"function cardHTML(m){\n");
+r('<span class="plate">${crest(t)}','<span class="plate">${crestOrlo(t)}');
+r("<body>\n","<body>\n<script>\n"+fs.readFileSync(D+'pagina.js','utf8')+"</script>\n");
 fs.writeFileSync('index.html',s);

@@ -35,7 +35,7 @@ function sqDisegna(){
   const cinque=(f,l,no)=>l?.length?`<ul>${l.slice(0,5).map(g=>sqRiga(g,t.id)).join('')}</ul>`:`<p class="none">${l?no:f?.err?'Dati non arrivati. Chiudi e riprova.':'Carico le partite…'}</p>`;
   // Il campionato è quello che torna più spesso nel calendario, coppe escluse.
   const n={};for(const g of[...(v?.l||[]),...(u?.val||[])])if(/^[a-z]+\.\d$/.test(g.slug))n[g.slug]=(n[g.slug]||0)+1;const camp=Object.keys(n).sort((a,b)=>n[b]-n[a])[0];
-  const y=d.scrollTop;d.innerHTML=scTesta(tinta(t),`<span class="grande">${crest(t)}</span><div><h2>${esc(t.name)}</h2><p class="oro">${camp&&NAMES[camp]?esc(NAMES[camp])+(v?.pos?` · ${v.pos}ª in classifica`:''):''}</p></div>`)+`<div class="partite"><h3>Prossime 5</h3>${cinque(p,v?.l,'Nessuna partita in programma.')}<h3>Ultime 5</h3>${cinque(u,u?.val,'Nessuna partita trovata.')}</div>`;d.scrollTop=y;
+  const y=d.scrollTop;d.innerHTML=scTesta(tinta(t),`<span class="grande">${crestOrlo(t)}</span><div><h2>${esc(t.name)}</h2><p class="oro">${camp&&NAMES[camp]?esc(NAMES[camp])+(v?.pos?` · ${v.pos}ª in classifica`:''):''}</p></div>`)+`<div class="partite"><h3>Prossime 5</h3>${cinque(p,v?.l,'Nessuna partita in programma.')}<h3>Ultime 5</h3>${cinque(u,u?.val,'Nessuna partita trovata.')}</div>`;d.scrollTop=y;
 }
 function sqApri(w){
   const m=find(open),t=m?.[w];if(!t?.id||isFl(m.id))return;squad=t;

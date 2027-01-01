@@ -12,8 +12,8 @@ function spLeggi(m,items){
     const X=x.fieldPosition2X??x.fieldPositionX,Y=x.fieldPosition2Y??x.fieldPositionY;let v=0;
     if(X!=null&&spPalla.test(t))v=Math.max(0,(X-50)/50)**2*(1-Math.abs((Y??50)-50)/100);
     const tiro=spTiro.test(t),T=((x.clock?.value||0)+(x.addedClock?.value||0))/60;if(tiro)v+=1.6;
-    // dopo il terzo valore: minuto esatto, tiro, tiro in porta e palla in area (con il segno della squadra), per le frecce di aria.js
-    out.push([p,Math.max(0,Math.floor(T)-SPDA[p]),s*v,T,+tiro,+(tiro&&!/own-goal|off-target|blocked/.test(t)),X>83&&spPalla.test(t)&&Math.abs((Y??50)-50)<30?s:0]);
+    // dopo il terzo valore: minuto esatto, tiro, tiro in porta e palla in area (con il segno della squadra), gol, per le frecce di aria.js
+    out.push([p,Math.max(0,Math.floor(T)-SPDA[p]),s*v,T,+tiro,+(tiro&&!/own-goal|off-target|blocked/.test(t)),X>83&&spPalla.test(t)&&Math.abs((Y??50)-50)<30?s:0,+/^(goal|own-goal|penalty---scored)$|^goal---/.test(t)]);
   }
   return out;
 }
