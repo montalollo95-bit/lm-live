@@ -173,15 +173,19 @@ async function nbDett(){
   const id=nbId;if(!id||nbBusy||nbM()?.sp==='tennis')return;nbBusy=true;
   try{
     const j=await ask(`${NBA}summary?event=${id}&_=${Date.now()}`),lato={};for(const c of j.header.competitions[0].competitors)lato[c.team?.id||c.id]=c.homeAway;
-    const o={at:Date.now(),m:nbM(),stat:{},gioc:{},fuori:{},lead:{},punti:[]};
+    const o={at:Date.now(),m:nbM(),stat:{},gioc:{},fuori:{},lead:{},punti:[],tiri:{},quarti:{}};
     for(const t of j.boxscore?.teams||[])o.stat[lato[t.team.id]]=Object.fromEntries((t.statistics||[]).map(s=>[s.name,s.displayValue]));
-    for(const t of j.boxscore?.players||[]){const s=t.statistics?.[0];if(s)o.gioc[lato[t.team.id]]=s.athletes.filter(a=>a.stats?.length).map(a=>({n:a.athlete.shortName||a.athlete.displayName,tit:a.starter,in:a.active,...Object.fromEntries(s.names.map((n,i)=>[n,a.stats[i]]))}))}
+    for(const t of j.boxscore?.players||[]){const s=t.statistics?.[0];if(s)o.gioc[lato[t.team.id]]=s.athletes.filter(a=>a.stats?.length).map(a=>({id:String(a.athlete.id),nome:a.athlete.displayName,num:a.athlete.jersey||'',ruolo:a.athlete.position?.abbreviation||'',foto:a.athlete.headshot?.href||'',n:a.athlete.shortName||a.athlete.displayName,tit:a.starter,in:a.active,...Object.fromEntries(s.names.map((n,i)=>[n,a.stats[i]]))}))}
     for(const t of j.injuries||[])o.fuori[lato[t.team.id]]=(t.injuries||[]).map(x=>({n:x.athlete?.shortName||x.athlete?.displayName,no:/^out/i.test(x.status)}));
     for(const t of j.leaders||[])o.lead[lato[t.team.id]]=Object.fromEntries((t.leaders||[]).map(x=>[x.name,x.leaders?.[0]&&[x.leaders[0].athlete.shortName,x.leaders[0].displayValue]]));
+    // Tiri e punti per quarto di ogni giocatore: x in piedi da 0 a 50, y dal ferro; i valori impossibili di ESPN si scartano
+    for(const p of j.plays||[]){const a=p.participants?.[0]?.athlete?.id;if(!a||!p.shootingPlay)continue;const q=p.period?.number||1;
+      if(p.scoringPlay){const u=o.quarti[a]??={};u[q]=(u[q]||0)+p.scoreValue}
+      const c=p.coordinate;if(!/free throw/i.test(p.type?.text||'')&&c&&c.x>=0&&c.x<=50&&c.y>-6&&c.y<95)(o.tiri[a]??=[]).push([c.x,c.y,p.scoringPlay?1:0])}
     for(const p of j.plays||[]){if(p.homeScore==null)continue;const q=p.period?.number||1,[a,b]=String(p.clock?.displayValue||'0').split(':'),r=b==null?+a:+a*60+ +b,lung=q>4?300:720,t=(q>4?2880+(q-5)*300:(q-1)*720)+lung-r,u=o.punti.at(-1),d=p.homeScore-p.awayScore;if(!Number.isFinite(t))continue;if(!u||u[1]!==d)o.punti.push([t,d]);o.fin=t}
     nbD.set(id,o);
   }catch{const o=nbD.get(id);if(!o)nbD.set(id,{err:true,at:Date.now()})}
-  nbBusy=false;if(nbId===id)nbDisegna();else if(nbId)nbDett();
+  nbBusy=false;nbGDisegna();if(nbId===id)nbDisegna();else if(nbId)nbDett();
 }
 function nbApri(id){if(!spDi(id))return;nbSch='partita';nbPassa(id);const d=$('nba');if(!d.open)d.showModal();d.scrollTop=0}
 function nbPassa(id){nbId=id;nbLato='home';nbDisegna();nbDett();if(sport==='tennis')spClas()}
@@ -215,10 +219,34 @@ function nbGioc(m,o){
   if(!o)return'<p class="none">Carico i giocatori…</p>';const g=o.gioc?.[nbLato];
   const f=`<div class="spFil" role="group">${['home','away'].map(w=>`<button data-nbl="${w}" aria-pressed="${w===nbLato}">${esc(m[w].name)}</button>`).join('')}</div>`;
   if(!g?.length)return m.state==='pre'?'<p class="none">I giocatori arrivano a partita iniziata.</p>':f+'<p class="none">Dati non ancora arrivati.</p>';
-  const r=x=>`<tr${x.in&&m.state==='in'?' class="nbIn"':''}><td class="nbSq">${esc(x.n)}</td><td>${esc(x.MIN)}</td><td class="pt">${esc(x.PTS)}</td><td>${esc(x.REB)}</td><td>${esc(x.AST)}</td><td>${esc(x['3PT'].replace('-','/'))}</td><td>${esc(x['+/-'])}</td></tr>`;
+  const r=x=>`<tr data-nbp="${esc(x.id)}" role="button" tabindex="0" aria-haspopup="dialog"${x.in&&m.state==='in'?' class="nbIn"':''}><td class="nbSq">${esc(x.n)}</td><td>${esc(x.MIN)}</td><td class="pt">${esc(x.PTS)}</td><td>${esc(x.REB)}</td><td>${esc(x.AST)}</td><td>${esc(x['3PT'].replace('-','/'))}</td><td>${esc(x['+/-'])}</td></tr>`;
   const gr=(t,l)=>l.length?`<tr class="nbTit"><th class="nbSq">${t}</th><th>Min</th><th>Pt</th><th>Rim</th><th>Ast</th><th>Da 3</th><th>+/-</th></tr>${l.map(r).join('')}`:'';
-  return f+`<table class="nbT nbG">${gr('Titolari',g.filter(x=>x.tit))}${gr('Panchina',g.filter(x=>!x.tit))}</table><p class="nbN">+/-: punti fatti meno subiti con lui in campo.${m.state==='in'?' In blu chi è in campo.':''}</p>`;
+  return f+`<p class="nbN nbDito">Tocca un giocatore per vedere tutti i suoi numeri.</p><table class="nbT nbG">${gr('Titolari',g.filter(x=>x.tit))}${gr('Panchina',g.filter(x=>!x.tit))}</table><p class="nbN">+/-: punti fatti meno subiti con lui in campo.${m.state==='in'?' In blu chi è in campo.':''}</p>`;
 }
+// ---- Giocatore NBA (chiesto dall'utente): tutti i numeri della partita accanto alla media della stagione, tiri sul campo, punti per quarto, ultime 5 partite ----
+let nbG=null; // {id partita, w, pid}
+const NBR={PG:'Playmaker',SG:'Guardia',G:'Guardia',SF:'Ala piccola',PF:'Ala grande',F:'Ala',C:'Centro'};
+async function nbStagione(pid){
+  const j=await ask(`https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/${pid}/overview`),s=j.statistics||{},r=s.splits?.find(x=>/^regular season$/i.test(x.displayName)),g=j.gameLog?.statistics?.[0];
+  return{media:r?Object.fromEntries(s.labels.map((n,i)=>[n,r.stats[i]])):null,ultime:(g?.events||[]).map(x=>({id:x.eventId,e:j.gameLog.events?.[x.eventId],...Object.fromEntries(g.labels.map((n,i)=>[n,x.stats[i]]))})).filter(x=>x.e)};
+}
+const NBCAMPO='<path d="M1 -5.2H49V31H1ZM17 -5.2V13.800H33V-5.2M19 13.800a6 6 0 0 0 12 0M3 -5.2V8.700A23.750 23.750 0 0 0 47 8.700V-5.2M21 0a4 4 0 0 0 8 0M22 -1.250h6"/><circle cx="25" cy="0" r=".75"/>';
+function nbGDisegna(){
+  const d=$('nbGio');if(!d||!nbG)return;const m=spDi(nbG.id)||nbD.get(nbG.id)?.m,o=nbD.get(nbG.id),p=o?.gioc?.[nbG.w]?.find(x=>x.id===nbG.pid);if(!m||!p)return;
+  const f=facts.get('ng|'+p.id),v=f?.val,t=m[nbG.w],due=s=>String(s||'0-0').split('-').map(Number),[c,ct]=due(p.FG),[t3,t3t]=due(p['3PT']),[l,lt]=due(p.FT),pc=(a,b)=>b?Math.round(a/b*100):null,it=x=>x==null?'-':String(x).replace('.',',');
+  const barra=(n,a,b,md)=>{const q=pc(a,b);return`<div class="ngB"><span>${n}</span><b>${a}/${b}</b><i><u style="width:${q||0}%"></u></i><em>${q==null?'-':q+'%'}</em><small>${md==null?'':it(md)+'%'}</small></div>`};
+  const mv=v?.media,riga=(n,a,k)=>`<tr><td>${n}</td><td>${esc(a)}</td><td>${k&&mv?it(mv[k]):''}</td></tr>`;
+  const q=o.quarti?.[p.id]||{},nq=Math.max(4,...Object.keys(q).map(Number)),vis=Math.max(1,m.per||4),tiri=o.tiri?.[p.id]||[];
+  const ult=(v?.ultime||[]).filter(x=>x.id!==nbG.id).filter(x=>new Date(x.e.gameDate)<m.date).slice(0,5);
+  morph(d,scTesta(t.col,`${p.foto?`<img class="ngF" src="https://a.espncdn.com/combiner/i?img=${esc(encodeURIComponent(p.foto.replace('https://a.espncdn.com','')))}&w=200&h=146" alt="">`:`<b class="maglia">${esc(p.num)}</b>`}<div><h2>${esc(p.nome)}</h2><p>${[p.num&&'N. '+p.num,NBR[p.ruolo],t.name].filter(Boolean).map(esc).join(' · ')}</p><p class="oro">${p.tit?'Titolare':'Dalla panchina'}${m.state==='in'?p.in?' · in campo':' · ora in panchina':''}</p></div>`)+`<div class="ngC">
+    <div class="numeri">${[['Punti','PTS'],['Rimbalzi','REB'],['Assist','AST'],['Minuti','MIN']].map(([n,k])=>`<div><b>${esc(p[k])}</b>${n}</div>`).join('')}</div>
+    <section class="nbR"><h4>Tiri</h4><div class="ngB ngT"><span></span><b></b><i></i><em>partita</em><small>media</small></div>${barra('Dal campo',c,ct,mv?.['FG%'])}${barra('Da 2',c-t3,ct-t3t)}${barra('Da 3',t3,t3t,mv?.['3P%'])}${barra('Liberi',l,lt,mv?.['FT%'])}</section>
+    ${tiri.length?`<section class="nbR"><h4>Da dove ha tirato</h4><svg class="ngM" viewBox="0 -6.200 50 38.200" role="img" aria-label="${c} tiri segnati su ${ct}">${NBCAMPO}${[...tiri].sort((a,b)=>a[2]-b[2]).map(([x,y,s])=>{const Y=Math.min(30,y);return s?`<circle class="si" cx="${x}" cy="${Y}" r="1.050"/>`:`<path class="no" d="M${x-.8} ${Y-.8}l1.600 1.600m0 -1.600l-1.600 1.600"/>`}).join('')}</svg><p class="ngL"><span class="si">●</span> Segnato <span class="no">✕</span> Sbagliato</p>${m.state==='post'&&tiri.length!==ct?`<p>ESPN qui segna ${tiri.length} tiri, nel conto ufficiale sono ${ct}.</p>`:''}</section>`:''}
+    <section class="nbR"><h4>Punti per quarto</h4><div class="ngQ">${Array.from({length:nq},(_,i)=>`<div><b>${i<vis||m.state==='post'?q[i+1]||0:'-'}</b>${i<4?i+1+'° Q':nq===5?'OT':i-3+'° OT'}</div>`).join('')}</div></section>
+    <section class="nbR"><h4>Tutti i numeri</h4><table class="ngN"><thead><tr><th></th><th>Partita</th><th>Media</th></tr></thead><tbody>${[['Minuti',p.MIN,'MIN'],['Punti',p.PTS,'PTS'],['Rimbalzi',p.REB,'REB'],['· in attacco',p.OREB],['· in difesa',p.DREB],['Assist',p.AST,'AST'],['Palle rubate',p.STL,'STL'],['Stoppate',p.BLK,'BLK'],['Palle perse',p.TO,'TO'],['Falli',p.PF,'PF'],['+/- con lui in campo',p['+/-']]].map(x=>riga(...x)).join('')}</tbody></table>${mv?`<p class="nbN">Media a partita in questa stagione, ${esc(mv.GP)} partite.</p>`:`<p class="nbN">${f?.err?'Media della stagione non arrivata.':v?'Media della stagione non disponibile.':'Carico la media della stagione…'}</p>`}</section>
+    ${ult.length?`<section class="nbR"><h4>Le partite prima</h4><table class="nbT ngU"><tr><th></th><th>Min</th><th>Pt</th><th>Rim</th><th>Ast</th></tr>${ult.map(x=>`<tr><td><em>${esc(new Date(x.e.gameDate).toLocaleDateString('it-IT',{day:'numeric',month:'short'}))}</em><img src="${esc(x.e.opponent?.logo||'')}" alt="">${esc(x.e.opponent?.abbreviation||'')}</td><td>${esc(x.MIN)}</td><td class="pt">${esc(x.PTS)}</td><td>${esc(x.REB)}</td><td>${esc(x.AST)}</td></tr>`).join('')}</table></section>`:''}</div>`);
+}
+function nbGApri(pid){const d=scFinestra('nbGio','Giocatore');nbG={id:nbId,w:nbLato,pid};d.innerHTML='';fact('ng|'+pid,6e5,()=>nbStagione(pid)).then(nbGDisegna);nbGDisegna();if(!d.innerHTML)return;d.onclose=()=>{nbG=null};d.showModal();d.scrollTop=0}
 function nbClas(m){
   const c=spCl.nba;if(!c){spClas();return'<p class="none">Carico la classifica…</p>'}
   const g=c.find(x=>x.n===spGruppo.nba)||c.find(x=>x.r.some(y=>y.id===m.home.id))||c[0];return spFiltri(c.map(x=>x.n),g.n)+nbTab(g.r,[m.home.id,m.away.id]);
@@ -239,7 +267,7 @@ function spPalline(){for(const b of document.querySelectorAll('#sport button'))b
   d.innerHTML=[['calcio','Calcio'],['nba','Basket'],['tennis','Tennis']].map(([k,n])=>`<button data-sport="${k}" aria-label="${n}">${palSport(k)}</button>`).join('');document.querySelector('.top').append(d);spPalline();
   d.onclick=e=>{const b=e.target.closest('[data-sport]');if(b)spScegli(b.dataset.sport)};
   const c=document.createElement('dialog');c.id='nba';c.setAttribute('aria-label','Partita NBA');$('card').after(c);
-  c.onclick=e=>{const b=e.target.closest('button');if(e.target===c||b?.id==='nbX')return c.close();if(!b||b.dataset.spstar)return;if(b.dataset.nbs){nbSch=b.dataset.nbs;c.scrollTop=0}else if(b.dataset.nbl)nbLato=b.dataset.nbl;else if(b.dataset.spg)spGruppo.nba=b.dataset.spg;nbDisegna()};
+  c.onclick=e=>{const b=e.target.closest('button');if(e.target===c||b?.id==='nbX')return c.close();const gp=e.target.closest('[data-nbp]');if(gp)return nbGApri(gp.dataset.nbp);if(!b||b.dataset.spstar)return;if(b.dataset.nbs){nbSch=b.dataset.nbs;c.scrollTop=0}else if(b.dataset.nbl)nbLato=b.dataset.nbl;else if(b.dataset.spg)spGruppo.nba=b.dataset.spg;nbDisegna()};
   c.onclose=()=>{nbId=null};
   for(const b of document.querySelectorAll('#viste [data-sv]'))b.addEventListener('click',()=>{spVista=b.dataset.sv;scrollTo({top:0,behavior:'instant'});render();if(spVista==='clas')spClas();else load()});
   document.addEventListener('click',e=>{const a=e.target.closest('#main [data-spg]');if(a){spGruppo[sport]=a.dataset.spg;render()}});
