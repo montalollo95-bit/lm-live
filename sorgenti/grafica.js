@@ -385,13 +385,19 @@ r("cron=readCronaca(j)||cron;\n","cron=readCronaca(j)||cron;capi=readCapi(j);\n"
 r("cron=old?.cron;const segno","cron=old?.cron,capi=old?.capi;const segno");
 r("flow,tiri,cron,segno}","flow,tiri,cron,capi,segno}");
 r("||`<p class=\"none\">${noEvents(m)}</p>`)+clHTML(m)}`;","||anteprimaHTML(m)||`<p class=\"none\">${noEvents(m)}</p>`)+clHTML(m)}`;");
-// Richieste rimaste appese (pausa dell'iPhone): dopo 15 secondi non bloccano più (spAppesa in spinta.js) e una risposta in ritardo non conta. fact() aspetta 90 secondi: passa anche da FlashScore e le chiamate dell'utente non vanno mai raddoppiate
-r("  if(old&&(old.busy||","  if(old&&(spAppesa(old)||");
+// Richieste rimaste appese (pausa dell'iPhone): dopo 15 secondi (22 per la partita, che ne ha 20 per arrivare) non bloccano più (spAppesa in spinta.js) e una risposta in ritardo non conta. fact() aspetta 90 secondi: passa anche da FlashScore e le chiamate dell'utente non vanno mai raddoppiate
+r("  if(old&&(old.busy||","  if(old&&(spAppesa(old,22)||");
 r("  lineups.set(m.id,{...old,busy:true});","  const giro=Date.now();lineups.set(m.id,{...old,busy:true,da:giro});");
 r("  }catch{teams=old?.teams??null}\n","  }catch{teams=old?.teams??null}\n  if(lineups.get(m.id)?.busy&&lineups.get(m.id).da!==giro)return;\n");
 r("  if(o&&(o.busy||Date.now()-o.at","  if(o&&(spAppesa(o,90)||Date.now()-o.at");
 r("  facts.set(k,{...o,busy:true});","  const giro=Date.now();facts.set(k,{...o,busy:true,da:giro});");
 r("  facts.set(k,n);if(open)showCard(open);","  if(facts.get(k)?.busy&&facts.get(k).da!==giro)return;\n  facts.set(k,n);if(open)showCard(open);");
+// Linea lenta (l'utente, 2/1/2027: "se ho la connessione lenta deve funzionare"): stemmi già piccoli da ESPN (160 punti negli elenchi, 324 nella scheda: quelli originali pesano fino a 98 KB l'uno) e richieste che aspettano 20 secondi invece di 9-12
+r("const crest=t=>","const pic=(u,n=160)=>u.replace(/^https:\\/\\/a\\.espncdn\\.com\\/(i\\/teamlogos\\/[\\w/-]+\\.png)$/,`https://a.espncdn.com/combiner/i?img=/$1&w=${n}&h=${n}`);\nconst crest=(t,n)=>");
+r('<span class="crest">${t.logo?`<img src="${esc(flGrande(t.logo))}" alt="">`','<span class="crest">${t.logo?`<img src="${esc(pic(flGrande(t.logo),n))}" alt="">`');
+s=s.replaceAll("&limit=1000`,{signal:AbortSignal.timeout(12000)}","&limit=1000`,{signal:AbortSignal.timeout(20000)}");
+r("all/summary?event=${m.id}`,{signal:AbortSignal.timeout(12000)}","all/summary?event=${m.id}`,{signal:AbortSignal.timeout(20000)}");
+r("const ask=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(12000)}","const ask=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(20000)}");
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');
 // Primo disegno il più presto possibile: in testa solo il fondo blu e la schermata di avvio, subito dopo <body> l'immagine, poi tutto lo stile. Senza questo l'iPhone mostra per un attimo la pagina bianca.
 r('<meta charset="utf-8">','<meta charset="utf-8">\n<meta name="color-scheme" content="dark light">\n<meta name="theme-color" content="#0b1b3d">\n<style>'+fs.readFileSync(D+'avvio.css','utf8')+'</style>');

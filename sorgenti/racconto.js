@@ -19,13 +19,16 @@ const RN=['zero','una','due','tre','quattro','cinque','sei','sette','otto','nove
 const raAl=n=>(/^(ottavo|undic)/.test(raOrd(n))?"all'":'al ')+raOrd(n),raDei=n=>/^(8|11$|8\d$)/.test(String(n))?'degli '+n:'dei '+n;
 const raLega=c=>({'ita.1':'in Serie A','ita.2':'in Serie B','eng.1':'in Premier League','esp.1':'nella Liga','ger.1':'in Bundesliga','fra.1':'in Ligue 1'}[c]||'in campionato');
 const raVNP=(v,n,p)=>{const l=[v&&(v===1?'una vittoria':raN(v)+' vittorie'),n&&(n===1?'un pareggio':raN(n)+' pareggi'),p&&(p===1?'una sconfitta':raN(p)+' sconfitte')].filter(Boolean);return anElenco(l)};
+const raPrima=()=>key(new Date(Date.now()-6048e5)).replaceAll('-','').slice(0,6); // un mese si salva solo una settimana dopo la fine: i rinvii e le correzioni sono già dentro
+try{const v=Object.keys(localStorage).filter(k=>/^mese\|/.test(k));for(const k of v)if(k.slice(-6)<String(new Date().getFullYear()-(new Date().getMonth()<6))+'07')localStorage.removeItem(k)}catch{}
+const raPulito=new Set(),raScorda=c=>{for(const k of[...raMesi.keys()])if(k.startsWith(c+'|'))raMesi.delete(k);try{for(const k of Object.keys(localStorage))if(k.startsWith('mese|'+c+'|'))localStorage.removeItem(k)}catch{}};
 const raMesi=new Map(); // campionato|mese già finito -> partite
 async function raStagione(slug,quando){
   const y=quando.getFullYear(),q=quando.getMonth()+1,mm=(a,da,al)=>Array.from({length:al-da+1},(_,i)=>String(a)+String(da+i).padStart(2,'0')),mesi=q>=7?mm(y,7,q):[...mm(y-1,7,12),...mm(y,1,q)],ora=key(new Date()).replaceAll('-','').slice(0,6);
   const uno=async k=>{
-    const c=slug+'|'+k;if(raMesi.has(c))return raMesi.get(c);if(k>ora)return[];
-    const l=(await ask(`${API}${slug}/scoreboard?dates=${k}&limit=400`)).events.filter(e=>e.status?.type?.completed&&e.status.type.state==='post').map(e=>{const s=w=>e.competitions[0].competitors.find(x=>x.homeAway===w),h=s('home'),a=s('away');return{id:e.id,d:+new Date(e.date),y:e.season?.year,h:h.team.id,a:a.team.id,hn:h.team.shortDisplayName,an:a.team.shortDisplayName,g:+h.score,s:+a.score}});
-    if(k<ora)raMesi.set(c,l);return l;
+    const c=slug+'|'+k;if(raMesi.has(c))return raMesi.get(c);if(k>ora)return[];const vecchio=k<raPrima();if(vecchio)try{const l=JSON.parse(localStorage.getItem('mese|'+c));if(l){raMesi.set(c,l);return l}}catch{}
+    const u=`${API}${slug}/scoreboard?dates=${k}&limit=400`,l=(await ask(u).catch(()=>ask(u))).events.filter(e=>e.status?.type?.completed&&e.status.type.state==='post').map(e=>{const s=w=>e.competitions[0].competitors.find(x=>x.homeAway===w),h=s('home'),a=s('away');return{id:e.id,d:+new Date(e.date),y:e.season?.year,h:h.team.id,a:a.team.id,hn:h.team.shortDisplayName,an:a.team.shortDisplayName,g:+h.score,s:+a.score}});
+    if(k<ora)raMesi.set(c,l);if(vecchio&&l.length)try{localStorage.setItem('mese|'+c,JSON.stringify(l))}catch{}return l;
   };
   const l=[...new Map((await Promise.all(mesi.map(uno))).flat().map(g=>[g.id,g])).values()].filter(g=>g.d<quando).sort((a,b)=>a.d-b.d);
   return l.filter(g=>g.y===l.at(-1).y);
@@ -41,8 +44,12 @@ function raPosti(l,ids){ // posto di ogni squadra dopo ogni giorno di gare: punt
   }
   return out;
 }
-// Archivio dal 2004 (storia/<codice>.json, fai-storia.js) per i "non succede da…", e allenatori confermati (raccogli-allenatori.js). Sono un di più: se non arrivano in 4 secondi il racconto esce senza.
-const raEntro=p=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(Error('lento')),4000))]);
+// Archivio dal 2004 (storia/<codice>.json, fai-storia.js) per i "non succede da…", e allenatori confermati (raccogli-allenatori.js). Con il 4G debole 4 secondi non bastavano e il racconto restava senza per ore (1/1/2027): ora si chiedono per primi, hanno 12 secondi e dopo un minuto si riprova.
+const raNo=Symbol(),raVal=k=>{const v=facts.get(k)?.val;return v===raNo?undefined:v},raTenta=(k,ttl,get)=>fact(k,facts.get(k)?.val===raNo?6e4:ttl,()=>raEntro(get()).catch(()=>raVal(k)??raNo));
+// Ultima copia salvata: vale subito, se è di meno di 3 giorni fa. Si legge qui dentro e non all'avvio: "facts" nasce più sotto nella pagina.
+const raAlle=()=>{if(!facts.has('alle'))try{const v=JSON.parse(localStorage.getItem('allenatori')||'null');if(v?.n&&Date.now()-v.at<2592e5)facts.set('alle',{at:0,val:v.n})}catch{}return raTenta('alle',36e5,async()=>{const n=await nzFile('allenatori.json',j=>j&&!Array.isArray(j)&&typeof j==='object',6000);try{localStorage.setItem('allenatori',JSON.stringify({at:Date.now(),n}))}catch{}return n})};
+setTimeout(raAlle,3000);
+const raEntro=p=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(Error('lento')),12000))]);
 async function raStoria(id){
   if(!(id in RA))return[];
   const r=await fetch(`storia/${id}.json`);if(!r.ok)throw Error(r.status);const j=await r.json(),o=[];
@@ -192,12 +199,14 @@ const raProb=(m,p)=>p?`<h5 class="parte"><span>Probabilità</span></h5><div clas
 function raTutto(m,H,A,righe,l){ // '' se mancano i dati: allora vale il testo semplice. null: ancora in arrivo
   if(!H.r||!A.r||Number(H.r.g)<5||Number(A.r.g)<5||new Set(righe.map(r=>r.pos)).size!==righe.length)return'';
   const k='ra|'+m.comp+'|'+key(m.date),sk='sf|'+m.id;
-  fact(k,6e5,()=>raStagione(m.comp,m.date));fact(sk,36e5,()=>sfide(m.home.id,m.away.id,m.date));
-  const ks=[m.home.id,m.away.id].map(id=>{fact('st|'+id,36e6,()=>raEntro(raStoria(id)).catch(()=>[]));return'st|'+id});fact('alle',36e5,()=>raEntro(nzFile('allenatori.json',j=>j&&!Array.isArray(j))).catch(()=>({})));
-  const f=facts.get(k),s=facts.get(sk);if(!f?.val&&!f?.err||!s?.val&&!s?.err||[...ks,'alle'].some(k=>!facts.get(k)?.val&&!facts.get(k)?.err))return null;
-  const L=f.val||[],ids=righe.map(r=>r.id),conta=r=>raDi(L,r.id).length===Number(r.g);if(!conta(H.r)||!conta(A.r))return'';
-  const S={l:L,ids,righe,tutte:righe.every(conta),posti:raPosti(L,ids),capi:l.capi,alle:facts.get('alle').val,storia:{},uff:{}},inizio=Date.UTC(m.date.getFullYear()-(m.date.getMonth()<6),6,1);
-  for(const w of['home','away']){const id=m[w].id;S.storia[id]=facts.get('st|'+id).val||[];S.uff[id]=(facts.get(pastKey(m,w))?.val||[]).filter(g=>g.date>inizio&&g.date<m.date&&g.slug!=='club.friendly').map(g=>{const c=g.home.id===id,r=result(g,id);return{c,r,f:c?g.home.score:g.away.score,s:c?g.away.score:g.home.score}})}
+  const ks=[m.home.id,m.away.id].map(id=>{raTenta('st|'+id,36e6,()=>raStoria(id));return'st|'+id});raAlle();
+  fact(k,6e5,()=>raStagione(m.comp,m.date));
+  if(facts.get(ks[0])?.val==null)return null;
+  const arch=raVal(ks[0])?.length;if(!arch)fact(sk,36e5,()=>sfide(m.home.id,m.away.id,m.date)); // con l'archivio i precedenti ci sono già: dodici richieste in meno
+  const f=facts.get(k),s=arch?{val:{l:(facts.get(pastKey(m,'home'))?.val||[]).filter(g=>[g.home.id,g.away.id].includes(m.away.id)&&g.date<m.date)}}:facts.get(sk);if(!f?.val&&!f?.err||!s?.val&&!s?.err||[...ks,'alle'].some(k=>facts.get(k)?.val==null))return null;
+  const L=f.val||[],ids=righe.map(r=>r.id),conta=r=>raDi(L,r.id).length===Number(r.g);if(!conta(H.r)||!conta(A.r)){if(L.length&&!raPulito.has(m.comp)){raPulito.add(m.comp);raScorda(m.comp);facts.delete(k);return null}return''} // i mesi salvati potrebbero essere superati: si rileggono una volta
+  const S={l:L,ids,righe,tutte:righe.every(conta),posti:raPosti(L,ids),capi:l.capi,alle:raVal('alle')||{},storia:{},uff:{}},inizio=Date.UTC(m.date.getFullYear()-(m.date.getMonth()<6),6,1);
+  for(const w of['home','away']){const id=m[w].id;S.storia[id]=raVal('st|'+id)||[];S.uff[id]=(facts.get(pastKey(m,w))?.val||[]).filter(g=>g.date>inizio&&g.date<m.date&&g.slug!=='club.friendly').map(g=>{const c=g.home.id===id,r=result(g,id);return{c,r,f:c?g.home.score:g.away.score,s:c?g.away.score:g.home.score}})}
   const ur=[H,A].map(d=>raDi(L,d.id)[0]?.r),pari=ur[0]===ur[1],pr=(s.val?.l||[]).filter(g=>g.id!==m.id).sort((a,b)=>b.date-a.date);
   return{inizio:raInizio(m,H,A,S),forma:raSquadra(m,H,true,S,{})+raSquadra(m,A,false,S,{pari}),scontri:raScontri(H,A,pr,S.storia[H.id])};
 }

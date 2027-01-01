@@ -2,11 +2,11 @@
 // Tre strade per gli stessi file: se la rete del telefono ne blocca una si passa alla successiva, e si riparte da quella che ha funzionato.
 const nzRepo='montalollo95-bit/lm-live',nzStrade=[f=>`https://raw.githubusercontent.com/${nzRepo}/notizie/${f}?t=${Math.floor(Date.now()/300000)}`,f=>`https://api.github.com/repos/${nzRepo}/contents/${f}?ref=notizie`,f=>`https://cdn.jsdelivr.net/gh/${nzRepo}@notizie/${f}`];
 let nzVia=0,nzPerche='';
-async function nzFile(f,ok){
+async function nzFile(f,ok,ms=20000){
   const no=[];
   for(let i=0;i<nzStrade.length;i++){
     const n=(nzVia+i)%nzStrade.length;
-    try{const r=await fetch(nzStrade[n](f),{headers:{accept:'application/vnd.github.raw+json'},signal:AbortSignal.timeout(7000)});if(!r.ok)throw Error(r.status);const j=await r.json();if(!ok(j))throw Error('dati');nzVia=n;return j}catch(e){no.push(/^\d+$/.test(e.message)?e.message:e.name==='TimeoutError'?'lenta':'bloccata')}
+    try{const r=await fetch(nzStrade[n](f),{headers:{accept:'application/vnd.github.raw+json'},signal:AbortSignal.timeout(ms)});if(!r.ok)throw Error(r.status);const j=await r.json();if(!ok(j))throw Error('dati');nzVia=n;return j}catch(e){no.push(/^\d+$/.test(e.message)?e.message:e.name==='TimeoutError'?'lenta':'bloccata')}
   }
   nzPerche=no.join(', ');throw Error(nzPerche);
 }

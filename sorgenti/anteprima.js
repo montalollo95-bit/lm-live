@@ -59,7 +59,7 @@ function anNotizieHTML(m,H,A){
 // "Dalle formazioni ufficiali" (escono circa un'ora prima): notizie scritte qui dai dati ESPN, confrontando i convocati con l'ultima partita. I titoli di BBC e Guardian non si possono raccogliere né tradurre (regole lette l'1/1/2027).
 const anElenco=l=>l.length>1?l.slice(0,-1).join(', ')+' e '+l.at(-1):l[0];
 async function anUndici(id){
-  const r=await fetch(`${API}all/summary?event=${id}`,{signal:AbortSignal.timeout(9000)});if(!r.ok)throw Error(r.status);
+  const r=await fetch(`${API}all/summary?event=${id}`,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error(r.status);
   return((await r.json()).rosters||[]).map(t=>({id:t.team?.id,ps:(t.roster||[]).map(p=>({id:String(p.athlete?.id||''),start:!!p.starter,nome:p.athlete?.displayName||''}))}));
 }
 function anFormazioni(m,l,H,A){
@@ -111,12 +111,12 @@ function anteprimaHTML(m){
   loadPast(m);const kc='c|'+m.comp;fact(kc,3e5,()=>getTable(m.comp));
   const l=lineups.get(m.id),att=k=>{const f=facts.get(k);return!f||!f.val&&!f.err};
   if(att(kc)||att(pastKey(m,'home'))||att(pastKey(m,'away'))||!l||l.busy&&!l.teams)return wait('Preparo l\'anteprima…');
-  // le notizie arrivano insieme al testo; se tardano più di 3 secondi si mostra il resto
-  if(!nz.n||Date.now()-nz.at>18e5)nzCarica(true);
-  if(!nz.n&&!nz.err){if(!anNzDa){anNzDa=Date.now();setTimeout(()=>{if(open)showCard(open)},3100)}if(Date.now()-anNzDa<3000)return wait('Preparo l\'anteprima…')}
   const righe=(facts.get(kc)?.val||[]).flatMap(g=>g.rows),H=anDati(m,'home',righe),A=anDati(m,'away',righe);if(!H.es.length||!A.es.length)return'';
   // racconto in prosa, se c'è tutta la stagione del campionato; altrimenti il testo semplice qui sotto
   const R=raTutto(m,H,A,righe,l),P=raProb(m,l.capi?.prob);if(R===null)return wait('Preparo l\'anteprima…');
+  // le notizie (il file più pesante) si chiedono solo a racconto pronto, per non togliergli la linea, e arrivano insieme al testo; se tardano più di 3 secondi si mostra il resto
+  if(!nz.n||Date.now()-nz.at>18e5)nzCarica(true);
+  if(!nz.n&&!nz.err){if(!anNzDa){anNzDa=Date.now();setTimeout(()=>{if(open)showCard(open)},3100)}if(Date.now()-anNzDa<3000)return wait('Preparo l\'anteprima…')}
   if(R)return`<section class="ante"><h4>Anteprima</h4><p class="capo">${R.inizio}</p>${anFormazioni(m,l,H,A)}<h5 class="parte"><span>Forma attuale</span></h5>${R.forma}${R.scontri}${P}${anNotizieHTML(m,H,A)}</section>`;
   const g=[anGancio(H,true),anGancio(A,false)],b=t=>`<b>${esc(t.name)}</b>`;
   const x=joinGames(l.series||[],facts.get(pastKey(m,'home'))?.val||[]).filter(e=>e.id!==m.id&&e.date<m.date&&[e.home.id,e.away.id].includes(H.id)&&[e.home.id,e.away.id].includes(A.id)).slice(0,5),c=k=>x.filter(e=>result(e,H.id)===k).length,u=x[0],no=t=>esc(t.id===H.id?m.home.name:m.away.name);

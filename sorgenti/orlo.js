@@ -18,7 +18,7 @@ async function orloFai(u){
   }catch{}
 }
 function crestOrlo(t){
-  const u=t.logo&&flGrande(t.logo);if(!u)return crest(t);
+  const u=t.logo&&pic(flGrande(t.logo),324);if(!u)return crest(t,324);
   if(!orli.has(u))orloFai(u);const f=orli.get(u);
-  return f?`<span class="crest orlo"><img src="${f}" alt=""></span>`:crest(t);
+  return f?`<span class="crest orlo"><img src="${f}" alt=""></span>`:crest(t,324);
 }

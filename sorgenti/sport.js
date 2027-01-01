@@ -253,7 +253,7 @@ function nbClas(m){
 }
 function nbDisegna(){
   const m=nbM(),d=$('nba');if(!m)return;if(m.sp==='tennis')return tnDisegna(m,d);const o=nbD.get(m.id),f=nbFerma(m),pre=m.state==='pre'||f;
-  const sq=(t)=>`<div class="nbSq"><img src="${esc(t.nero)}" alt="">${spStella('nba',t.id,t.name,t.logo)}<b>${esc(t.name)}</b>${t.rec?`<small>${esc(t.rec)}</small>`:''}</div>`;
+  const sq=(t)=>`<div class="nbSq"><img src="${esc(pic(t.nero,324))}" alt="">${spStella('nba',t.id,t.name,t.logo)}<b>${esc(t.name)}</b>${t.rec?`<small>${esc(t.rec)}</small>`:''}</div>`;
   const fermo=nbSch==='crono'&&crFermo(d);
   morph(d,`<div class="nbH" style="--a:${m.home.col};--b:${m.away.col}"><button id="nbX" aria-label="Chiudi">×</button>${spStellaG(m)}<p class="lega"><b>NBA</b><span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'}))}, ${hm(m.date)}</span></p><div class="duello">${sq(m.home)}<div class="mid"><strong>${pre?(f?'-':hm(m.date)):`${m.home.score} - ${m.away.score}`}</strong><small class="${m.state==='in'?'on':''}">${esc(f||(pre?'':m.state==='in'?nbTempo(m):nbFine(m)))}</small></div>${sq(m.away)}</div></div>
   <nav class="tabs" aria-label="Sezioni della partita">${Object.entries({partita:'Partita',crono:'Cronaca',stat:'Statistiche',gioc:'Giocatori',clas:'Classifica'}).map(([k,n])=>`<button data-nbs="${k}"${nbSch===k?' aria-current="true"':''}>${n}</button>`).join('')}</nav><div class="nbCorpo">${nbSch==='crono'?caHTML(m,o):nbSch==='stat'?nbStat(m,o):nbSch==='gioc'?nbGioc(m,o):nbSch==='clas'?nbClas(m):nbPartita(m,o)}</div>`);

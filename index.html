@@ -1292,7 +1292,7 @@ const slugs=()=>sport!=='calcio'||view==='news'?[]:view==='sel'?selKeys():view==
 async function fetchLeague(slug,k){
   if(slug.startsWith('flfav@'))return flPreferite(slug.slice(6));
   if(slug.includes('@')){const d=slug.split('@')[1],mie=picks().filter(p=>p.k===d&&p.id),ids=new Set(picks().map(p=>p.id)),fs=[...new Set(mie.map(p=>p.id).filter(isFl))],[a,b]=await Promise.all([mie.some(p=>!isFl(p.id))||!fs.length?fetchLeague('all',d):[],fs.length?flPartite(fs):[]]);return[...a.filter(m=>ids.has(m.id)),...b]} // giornate delle schedine
-  const r=await fetch(`${API}${slug}/scoreboard?dates=${k.replaceAll('-','')}&limit=1000`,{signal:AbortSignal.timeout(12000)});
+  const r=await fetch(`${API}${slug}/scoreboard?dates=${k.replaceAll('-','')}&limit=1000`,{signal:AbortSignal.timeout(20000)});
   if(!r.ok)throw Error('HTTP '+r.status);
   const j=await r.json(),cal=j.leagues?.[0]?.calendar;
   if(typeof cal?.[0]==='string')calendars.set(slug,cal.map(d=>d.slice(0,10)));
@@ -1336,7 +1336,8 @@ function shield(t){
   const [R,G,B]=[0,2,4].map(i=>parseInt(c.slice(i,i+2),16)),text=R*.299+G*.587+B*.114>150?'#0d1730':'#fff';
   return`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2h20v11c0 5-5 8-10 10C7 21 2 18 2 13Z" fill="#${c}"/><text x="12" y="13.5" text-anchor="middle" fill="${text}">${esc((t.abbr||t.name).slice(0,3).toUpperCase())}</text></svg>`;
 }
-const crest=t=>`<span class="crest">${t.logo?`<img src="${esc(flGrande(t.logo))}" alt="">`:shield(t)}</span>`;
+const pic=(u,n=160)=>u.replace(/^https:\/\/a\.espncdn\.com\/(i\/teamlogos\/[\w/-]+\.png)$/,`https://a.espncdn.com/combiner/i?img=/$1&w=${n}&h=${n}`);
+const crest=(t,n)=>`<span class="crest">${t.logo?`<img src="${esc(pic(flGrande(t.logo),n))}" alt="">`:shield(t)}</span>`;
 const NOLOGO=new Set(); // loghi che non esistono: non si richiedono più
 // Loghi forniti a mano, salvati in stemmi/.
 const own=s=>s==='eng.5'?'nationalleague':land(s)==='Mondo'?'mondo':'';
@@ -2122,7 +2123,7 @@ function anNotizieHTML(m,H,A){
 // "Dalle formazioni ufficiali" (escono circa un'ora prima): notizie scritte qui dai dati ESPN, confrontando i convocati con l'ultima partita. I titoli di BBC e Guardian non si possono raccogliere né tradurre (regole lette l'1/1/2027).
 const anElenco=l=>l.length>1?l.slice(0,-1).join(', ')+' e '+l.at(-1):l[0];
 async function anUndici(id){
-  const r=await fetch(`${API}all/summary?event=${id}`,{signal:AbortSignal.timeout(9000)});if(!r.ok)throw Error(r.status);
+  const r=await fetch(`${API}all/summary?event=${id}`,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error(r.status);
   return((await r.json()).rosters||[]).map(t=>({id:t.team?.id,ps:(t.roster||[]).map(p=>({id:String(p.athlete?.id||''),start:!!p.starter,nome:p.athlete?.displayName||''}))}));
 }
 function anFormazioni(m,l,H,A){
@@ -2174,12 +2175,12 @@ function anteprimaHTML(m){
   loadPast(m);const kc='c|'+m.comp;fact(kc,3e5,()=>getTable(m.comp));
   const l=lineups.get(m.id),att=k=>{const f=facts.get(k);return!f||!f.val&&!f.err};
   if(att(kc)||att(pastKey(m,'home'))||att(pastKey(m,'away'))||!l||l.busy&&!l.teams)return wait('Preparo l\'anteprima…');
-  // le notizie arrivano insieme al testo; se tardano più di 3 secondi si mostra il resto
-  if(!nz.n||Date.now()-nz.at>18e5)nzCarica(true);
-  if(!nz.n&&!nz.err){if(!anNzDa){anNzDa=Date.now();setTimeout(()=>{if(open)showCard(open)},3100)}if(Date.now()-anNzDa<3000)return wait('Preparo l\'anteprima…')}
   const righe=(facts.get(kc)?.val||[]).flatMap(g=>g.rows),H=anDati(m,'home',righe),A=anDati(m,'away',righe);if(!H.es.length||!A.es.length)return'';
   // racconto in prosa, se c'è tutta la stagione del campionato; altrimenti il testo semplice qui sotto
   const R=raTutto(m,H,A,righe,l),P=raProb(m,l.capi?.prob);if(R===null)return wait('Preparo l\'anteprima…');
+  // le notizie (il file più pesante) si chiedono solo a racconto pronto, per non togliergli la linea, e arrivano insieme al testo; se tardano più di 3 secondi si mostra il resto
+  if(!nz.n||Date.now()-nz.at>18e5)nzCarica(true);
+  if(!nz.n&&!nz.err){if(!anNzDa){anNzDa=Date.now();setTimeout(()=>{if(open)showCard(open)},3100)}if(Date.now()-anNzDa<3000)return wait('Preparo l\'anteprima…')}
   if(R)return`<section class="ante"><h4>Anteprima</h4><p class="capo">${R.inizio}</p>${anFormazioni(m,l,H,A)}<h5 class="parte"><span>Forma attuale</span></h5>${R.forma}${R.scontri}${P}${anNotizieHTML(m,H,A)}</section>`;
   const g=[anGancio(H,true),anGancio(A,false)],b=t=>`<b>${esc(t.name)}</b>`;
   const x=joinGames(l.series||[],facts.get(pastKey(m,'home'))?.val||[]).filter(e=>e.id!==m.id&&e.date<m.date&&[e.home.id,e.away.id].includes(H.id)&&[e.home.id,e.away.id].includes(A.id)).slice(0,5),c=k=>x.filter(e=>result(e,H.id)===k).length,u=x[0],no=t=>esc(t.id===H.id?m.home.name:m.away.name);
@@ -2206,13 +2207,16 @@ const RN=['zero','una','due','tre','quattro','cinque','sei','sette','otto','nove
 const raAl=n=>(/^(ottavo|undic)/.test(raOrd(n))?"all'":'al ')+raOrd(n),raDei=n=>/^(8|11$|8\d$)/.test(String(n))?'degli '+n:'dei '+n;
 const raLega=c=>({'ita.1':'in Serie A','ita.2':'in Serie B','eng.1':'in Premier League','esp.1':'nella Liga','ger.1':'in Bundesliga','fra.1':'in Ligue 1'}[c]||'in campionato');
 const raVNP=(v,n,p)=>{const l=[v&&(v===1?'una vittoria':raN(v)+' vittorie'),n&&(n===1?'un pareggio':raN(n)+' pareggi'),p&&(p===1?'una sconfitta':raN(p)+' sconfitte')].filter(Boolean);return anElenco(l)};
+const raPrima=()=>key(new Date(Date.now()-6048e5)).replaceAll('-','').slice(0,6); // un mese si salva solo una settimana dopo la fine: i rinvii e le correzioni sono già dentro
+try{const v=Object.keys(localStorage).filter(k=>/^mese\|/.test(k));for(const k of v)if(k.slice(-6)<String(new Date().getFullYear()-(new Date().getMonth()<6))+'07')localStorage.removeItem(k)}catch{}
+const raPulito=new Set(),raScorda=c=>{for(const k of[...raMesi.keys()])if(k.startsWith(c+'|'))raMesi.delete(k);try{for(const k of Object.keys(localStorage))if(k.startsWith('mese|'+c+'|'))localStorage.removeItem(k)}catch{}};
 const raMesi=new Map(); // campionato|mese già finito -> partite
 async function raStagione(slug,quando){
   const y=quando.getFullYear(),q=quando.getMonth()+1,mm=(a,da,al)=>Array.from({length:al-da+1},(_,i)=>String(a)+String(da+i).padStart(2,'0')),mesi=q>=7?mm(y,7,q):[...mm(y-1,7,12),...mm(y,1,q)],ora=key(new Date()).replaceAll('-','').slice(0,6);
   const uno=async k=>{
-    const c=slug+'|'+k;if(raMesi.has(c))return raMesi.get(c);if(k>ora)return[];
-    const l=(await ask(`${API}${slug}/scoreboard?dates=${k}&limit=400`)).events.filter(e=>e.status?.type?.completed&&e.status.type.state==='post').map(e=>{const s=w=>e.competitions[0].competitors.find(x=>x.homeAway===w),h=s('home'),a=s('away');return{id:e.id,d:+new Date(e.date),y:e.season?.year,h:h.team.id,a:a.team.id,hn:h.team.shortDisplayName,an:a.team.shortDisplayName,g:+h.score,s:+a.score}});
-    if(k<ora)raMesi.set(c,l);return l;
+    const c=slug+'|'+k;if(raMesi.has(c))return raMesi.get(c);if(k>ora)return[];const vecchio=k<raPrima();if(vecchio)try{const l=JSON.parse(localStorage.getItem('mese|'+c));if(l){raMesi.set(c,l);return l}}catch{}
+    const u=`${API}${slug}/scoreboard?dates=${k}&limit=400`,l=(await ask(u).catch(()=>ask(u))).events.filter(e=>e.status?.type?.completed&&e.status.type.state==='post').map(e=>{const s=w=>e.competitions[0].competitors.find(x=>x.homeAway===w),h=s('home'),a=s('away');return{id:e.id,d:+new Date(e.date),y:e.season?.year,h:h.team.id,a:a.team.id,hn:h.team.shortDisplayName,an:a.team.shortDisplayName,g:+h.score,s:+a.score}});
+    if(k<ora)raMesi.set(c,l);if(vecchio&&l.length)try{localStorage.setItem('mese|'+c,JSON.stringify(l))}catch{}return l;
   };
   const l=[...new Map((await Promise.all(mesi.map(uno))).flat().map(g=>[g.id,g])).values()].filter(g=>g.d<quando).sort((a,b)=>a.d-b.d);
   return l.filter(g=>g.y===l.at(-1).y);
@@ -2228,8 +2232,12 @@ function raPosti(l,ids){ // posto di ogni squadra dopo ogni giorno di gare: punt
   }
   return out;
 }
-// Archivio dal 2004 (storia/<codice>.json, fai-storia.js) per i "non succede da…", e allenatori confermati (raccogli-allenatori.js). Sono un di più: se non arrivano in 4 secondi il racconto esce senza.
-const raEntro=p=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(Error('lento')),4000))]);
+// Archivio dal 2004 (storia/<codice>.json, fai-storia.js) per i "non succede da…", e allenatori confermati (raccogli-allenatori.js). Con il 4G debole 4 secondi non bastavano e il racconto restava senza per ore (1/1/2027): ora si chiedono per primi, hanno 12 secondi e dopo un minuto si riprova.
+const raNo=Symbol(),raVal=k=>{const v=facts.get(k)?.val;return v===raNo?undefined:v},raTenta=(k,ttl,get)=>fact(k,facts.get(k)?.val===raNo?6e4:ttl,()=>raEntro(get()).catch(()=>raVal(k)??raNo));
+// Ultima copia salvata: vale subito, se è di meno di 3 giorni fa. Si legge qui dentro e non all'avvio: "facts" nasce più sotto nella pagina.
+const raAlle=()=>{if(!facts.has('alle'))try{const v=JSON.parse(localStorage.getItem('allenatori')||'null');if(v?.n&&Date.now()-v.at<2592e5)facts.set('alle',{at:0,val:v.n})}catch{}return raTenta('alle',36e5,async()=>{const n=await nzFile('allenatori.json',j=>j&&!Array.isArray(j)&&typeof j==='object',6000);try{localStorage.setItem('allenatori',JSON.stringify({at:Date.now(),n}))}catch{}return n})};
+setTimeout(raAlle,3000);
+const raEntro=p=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(Error('lento')),12000))]);
 async function raStoria(id){
   if(!(id in RA))return[];
   const r=await fetch(`storia/${id}.json`);if(!r.ok)throw Error(r.status);const j=await r.json(),o=[];
@@ -2379,12 +2387,14 @@ const raProb=(m,p)=>p?`<h5 class="parte"><span>Probabilità</span></h5><div clas
 function raTutto(m,H,A,righe,l){ // '' se mancano i dati: allora vale il testo semplice. null: ancora in arrivo
   if(!H.r||!A.r||Number(H.r.g)<5||Number(A.r.g)<5||new Set(righe.map(r=>r.pos)).size!==righe.length)return'';
   const k='ra|'+m.comp+'|'+key(m.date),sk='sf|'+m.id;
-  fact(k,6e5,()=>raStagione(m.comp,m.date));fact(sk,36e5,()=>sfide(m.home.id,m.away.id,m.date));
-  const ks=[m.home.id,m.away.id].map(id=>{fact('st|'+id,36e6,()=>raEntro(raStoria(id)).catch(()=>[]));return'st|'+id});fact('alle',36e5,()=>raEntro(nzFile('allenatori.json',j=>j&&!Array.isArray(j))).catch(()=>({})));
-  const f=facts.get(k),s=facts.get(sk);if(!f?.val&&!f?.err||!s?.val&&!s?.err||[...ks,'alle'].some(k=>!facts.get(k)?.val&&!facts.get(k)?.err))return null;
-  const L=f.val||[],ids=righe.map(r=>r.id),conta=r=>raDi(L,r.id).length===Number(r.g);if(!conta(H.r)||!conta(A.r))return'';
-  const S={l:L,ids,righe,tutte:righe.every(conta),posti:raPosti(L,ids),capi:l.capi,alle:facts.get('alle').val,storia:{},uff:{}},inizio=Date.UTC(m.date.getFullYear()-(m.date.getMonth()<6),6,1);
-  for(const w of['home','away']){const id=m[w].id;S.storia[id]=facts.get('st|'+id).val||[];S.uff[id]=(facts.get(pastKey(m,w))?.val||[]).filter(g=>g.date>inizio&&g.date<m.date&&g.slug!=='club.friendly').map(g=>{const c=g.home.id===id,r=result(g,id);return{c,r,f:c?g.home.score:g.away.score,s:c?g.away.score:g.home.score}})}
+  const ks=[m.home.id,m.away.id].map(id=>{raTenta('st|'+id,36e6,()=>raStoria(id));return'st|'+id});raAlle();
+  fact(k,6e5,()=>raStagione(m.comp,m.date));
+  if(facts.get(ks[0])?.val==null)return null;
+  const arch=raVal(ks[0])?.length;if(!arch)fact(sk,36e5,()=>sfide(m.home.id,m.away.id,m.date)); // con l'archivio i precedenti ci sono già: dodici richieste in meno
+  const f=facts.get(k),s=arch?{val:{l:(facts.get(pastKey(m,'home'))?.val||[]).filter(g=>[g.home.id,g.away.id].includes(m.away.id)&&g.date<m.date)}}:facts.get(sk);if(!f?.val&&!f?.err||!s?.val&&!s?.err||[...ks,'alle'].some(k=>facts.get(k)?.val==null))return null;
+  const L=f.val||[],ids=righe.map(r=>r.id),conta=r=>raDi(L,r.id).length===Number(r.g);if(!conta(H.r)||!conta(A.r)){if(L.length&&!raPulito.has(m.comp)){raPulito.add(m.comp);raScorda(m.comp);facts.delete(k);return null}return''} // i mesi salvati potrebbero essere superati: si rileggono una volta
+  const S={l:L,ids,righe,tutte:righe.every(conta),posti:raPosti(L,ids),capi:l.capi,alle:raVal('alle')||{},storia:{},uff:{}},inizio=Date.UTC(m.date.getFullYear()-(m.date.getMonth()<6),6,1);
+  for(const w of['home','away']){const id=m[w].id;S.storia[id]=raVal('st|'+id)||[];S.uff[id]=(facts.get(pastKey(m,w))?.val||[]).filter(g=>g.date>inizio&&g.date<m.date&&g.slug!=='club.friendly').map(g=>{const c=g.home.id===id,r=result(g,id);return{c,r,f:c?g.home.score:g.away.score,s:c?g.away.score:g.home.score}})}
   const ur=[H,A].map(d=>raDi(L,d.id)[0]?.r),pari=ur[0]===ur[1],pr=(s.val?.l||[]).filter(g=>g.id!==m.id).sort((a,b)=>b.date-a.date);
   return{inizio:raInizio(m,H,A,S),forma:raSquadra(m,H,true,S,{})+raSquadra(m,A,false,S,{pari}),scontri:raScontri(H,A,pr,S.storia[H.id])};
 }
@@ -2408,9 +2418,9 @@ async function orloFai(u){
   }catch{}
 }
 function crestOrlo(t){
-  const u=t.logo&&flGrande(t.logo);if(!u)return crest(t);
+  const u=t.logo&&pic(flGrande(t.logo),324);if(!u)return crest(t,324);
   if(!orli.has(u))orloFai(u);const f=orli.get(u);
-  return f?`<span class="crest orlo"><img src="${f}" alt=""></span>`:crest(t);
+  return f?`<span class="crest orlo"><img src="${f}" alt=""></span>`:crest(t,324);
 }
 function cardHTML(m){
   if(isFl(m.id)&&!FLTABS.includes(tab))tab='partita';
@@ -2428,11 +2438,11 @@ const segnoDi=m=>[m.state,m.home.score,m.away.score,m.home.events.length,m.away.
 async function loadLineup(m){
   if(isFl(m.id))return; // di queste partite c'è solo il risultato
   const old=lineups.get(m.id);
-  if(old&&(spAppesa(old)||(old.state==='post'&&old.teams)||Date.now()-old.at<(old.teams&&(old.segno===segnoDi(m)||m.old)?(m.state==='in'?9000:55000):5000)))return; // un gol o un cartellino nuovo: si rilegge subito
+  if(old&&(spAppesa(old,22)||(old.state==='post'&&old.teams)||Date.now()-old.at<(old.teams&&(old.segno===segnoDi(m)||m.old)?(m.state==='in'?9000:55000):5000)))return; // un gol o un cartellino nuovo: si rilegge subito
   const giro=Date.now();lineups.set(m.id,{...old,busy:true,da:giro});
   let teams=null,series=old?.series,stats=old?.stats,flow=old?.flow,tiri=old?.tiri,cron=old?.cron,capi=old?.capi;const segno=segnoDi(m);
   try{
-    const res=await fetch(`${API}all/summary?event=${m.id}`,{signal:AbortSignal.timeout(12000)});
+    const res=await fetch(`${API}all/summary?event=${m.id}`,{signal:AbortSignal.timeout(20000)});
     if(!res.ok)throw Error('HTTP '+res.status);
     const j=await res.json(),into={},off={};
     series=(j.seasonseries||[]).flatMap(x=>x.events||[]).map(oldGame).filter(Boolean);
@@ -2493,7 +2503,7 @@ async function fact(k,ttl,get){
   if(facts.get(k)?.busy&&facts.get(k).da!==giro)return;
   facts.set(k,n);if(open)showCard(open);
 }
-const ask=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('HTTP '+r.status);return r.json()};
+const ask=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('HTTP '+r.status);return r.json()};
 // Porta allo stesso formato le partite del calendario di una squadra e quelle dei precedenti.
 function oldGame(e){
   const c=e.competitions?.[0]||e,s=c.status?.type||e.statusType||{};
@@ -3461,11 +3471,11 @@ calBox.addEventListener('keydown',e=>{
 // Tre strade per gli stessi file: se la rete del telefono ne blocca una si passa alla successiva, e si riparte da quella che ha funzionato.
 const nzRepo='montalollo95-bit/lm-live',nzStrade=[f=>`https://raw.githubusercontent.com/${nzRepo}/notizie/${f}?t=${Math.floor(Date.now()/300000)}`,f=>`https://api.github.com/repos/${nzRepo}/contents/${f}?ref=notizie`,f=>`https://cdn.jsdelivr.net/gh/${nzRepo}@notizie/${f}`];
 let nzVia=0,nzPerche='';
-async function nzFile(f,ok){
+async function nzFile(f,ok,ms=20000){
   const no=[];
   for(let i=0;i<nzStrade.length;i++){
     const n=(nzVia+i)%nzStrade.length;
-    try{const r=await fetch(nzStrade[n](f),{headers:{accept:'application/vnd.github.raw+json'},signal:AbortSignal.timeout(7000)});if(!r.ok)throw Error(r.status);const j=await r.json();if(!ok(j))throw Error('dati');nzVia=n;return j}catch(e){no.push(/^\d+$/.test(e.message)?e.message:e.name==='TimeoutError'?'lenta':'bloccata')}
+    try{const r=await fetch(nzStrade[n](f),{headers:{accept:'application/vnd.github.raw+json'},signal:AbortSignal.timeout(ms)});if(!r.ok)throw Error(r.status);const j=await r.json();if(!ok(j))throw Error('dati');nzVia=n;return j}catch(e){no.push(/^\d+$/.test(e.message)?e.message:e.name==='TimeoutError'?'lenta':'bloccata')}
   }
   nzPerche=no.join(', ');throw Error(nzPerche);
 }
@@ -4052,7 +4062,7 @@ function nbClas(m){
 }
 function nbDisegna(){
   const m=nbM(),d=$('nba');if(!m)return;if(m.sp==='tennis')return tnDisegna(m,d);const o=nbD.get(m.id),f=nbFerma(m),pre=m.state==='pre'||f;
-  const sq=(t)=>`<div class="nbSq"><img src="${esc(t.nero)}" alt="">${spStella('nba',t.id,t.name,t.logo)}<b>${esc(t.name)}</b>${t.rec?`<small>${esc(t.rec)}</small>`:''}</div>`;
+  const sq=(t)=>`<div class="nbSq"><img src="${esc(pic(t.nero,324))}" alt="">${spStella('nba',t.id,t.name,t.logo)}<b>${esc(t.name)}</b>${t.rec?`<small>${esc(t.rec)}</small>`:''}</div>`;
   const fermo=nbSch==='crono'&&crFermo(d);
   morph(d,`<div class="nbH" style="--a:${m.home.col};--b:${m.away.col}"><button id="nbX" aria-label="Chiudi">×</button>${spStellaG(m)}<p class="lega"><b>NBA</b><span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'}))}, ${hm(m.date)}</span></p><div class="duello">${sq(m.home)}<div class="mid"><strong>${pre?(f?'-':hm(m.date)):`${m.home.score} - ${m.away.score}`}</strong><small class="${m.state==='in'?'on':''}">${esc(f||(pre?'':m.state==='in'?nbTempo(m):nbFine(m)))}</small></div>${sq(m.away)}</div></div>
   <nav class="tabs" aria-label="Sezioni della partita">${Object.entries({partita:'Partita',crono:'Cronaca',stat:'Statistiche',gioc:'Giocatori',clas:'Classifica'}).map(([k,n])=>`<button data-nbs="${k}"${nbSch===k?' aria-current="true"':''}>${n}</button>`).join('')}</nav><div class="nbCorpo">${nbSch==='crono'?caHTML(m,o):nbSch==='stat'?nbStat(m,o):nbSch==='gioc'?nbGioc(m,o):nbSch==='clas'?nbClas(m):nbPartita(m,o)}</div>`);
@@ -4475,7 +4485,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende solo quando l'app va in secondo piano, mai davanti agli occhi (chiesto dall'utente).
-const VERS=1798843441;
+const VERS=1798846422;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Un giorno scelto a mano vale finché si usa l'app: dopo mezz'ora fuori, o se intanto è cambiata la data, si riparte da oggi (chiesto dall'utente).
