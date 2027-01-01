@@ -1023,3 +1023,8 @@ header{padding-bottom:8px}.comandi{margin-top:0}#live{margin-top:0}#live+.rest>.
 .ante h5{display:flex;align-items:center;gap:7px;margin:14px 0 3px;font-size:14px;font-weight:800}#card .ante h5 .crest,#card .ante h5 .crest img{flex:none;width:20px;height:20px;margin:0}
 .anNz{display:grid;gap:7px;margin-top:5px}.anNz>*{display:grid;grid-template-columns:46px minmax(0,1fr);gap:9px;align-items:center;min-height:44px;padding:8px 10px;border-radius:10px;background:#fff;color:var(--ink);font-size:14px;line-height:1.3;font-weight:650;text-decoration:none}.anNz small{display:block;margin-top:2px;color:var(--soft);font-size:12px;font-weight:600}
 .anNz .chi{display:flex;justify-content:center;gap:3px}#card .anNz .crest,#card .anNz .crest img{flex:none;width:21px;height:21px;margin:0}#card .ante .fonte{margin-top:6px;color:var(--soft);font-size:12px}.ante .parte{font-size:15.5px;margin-top:18px}.ante .parte+h5{margin-top:8px}
+
+/* Probabilità nell'anteprima (racconto.js) */
+.prob{margin-top:6px;padding:11px 12px;border-radius:10px;background:#fff}.prob .num{display:flex;justify-content:space-between;align-items:center}.prob .num span{display:flex;align-items:center;gap:7px}.prob .num span:nth-child(2){flex-direction:column;gap:0}.prob b{font-size:20px;font-weight:850;color:var(--ink);line-height:1.15}.prob .num span:nth-child(2) b{font-size:16px}.prob small{font-size:11.5px;color:var(--soft)}#card .prob .crest,#card .prob .crest img{flex:none;width:26px;height:26px;margin:0}
+.prob .barre{display:flex;gap:3px;margin-top:9px}.prob .barre i{height:7px;border-radius:4px;background:#1747ff}.prob .barre i:nth-child(2){background:#a9aebd}.prob .barre i:nth-child(3){background:#d9480f}
+.ante .nb{white-space:nowrap}

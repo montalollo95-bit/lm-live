@@ -379,12 +379,19 @@ for(const c of['<article class="match nb','<article class="tn'])r('return`'+c+'$
 r("fil={ultime:'tutte'","fil={tempo:'tot',ultime:'tutte'");
 r("const fermo=open===id?crFermo():null;open=id;","const fermo=open===id?crFermo():null;if(open!==id)fil.tempo='tot';open=id;");
 r('aria-label="Filtra le partite">${Object',`aria-label="\${k==='tempo'?'Parte della partita':'Filtra le partite'}">\${Object`);
-// Anteprima della partita (anteprima.js)
-r("function cardHTML(m){\n",fs.readFileSync(D+'anteprima.js','utf8')+"function cardHTML(m){\n");
+// Anteprima della partita (anteprima.js) e racconto in prosa (racconto.js)
+r("function cardHTML(m){\n",fs.readFileSync(D+'anteprima.js','utf8')+fs.readFileSync(D+'racconto.js','utf8')+"function cardHTML(m){\n");
 r("cron=readCronaca(j)||cron;\n","cron=readCronaca(j)||cron;capi=readCapi(j);\n");
 r("cron=old?.cron;const segno","cron=old?.cron,capi=old?.capi;const segno");
 r("flow,tiri,cron,segno}","flow,tiri,cron,capi,segno}");
 r("||`<p class=\"none\">${noEvents(m)}</p>`)+clHTML(m)}`;","||anteprimaHTML(m)||`<p class=\"none\">${noEvents(m)}</p>`)+clHTML(m)}`;");
+// Richieste rimaste appese (pausa dell'iPhone): dopo 15 secondi non bloccano più (spAppesa in spinta.js) e una risposta in ritardo non conta. fact() aspetta 90 secondi: passa anche da FlashScore e le chiamate dell'utente non vanno mai raddoppiate
+r("  if(old&&(old.busy||","  if(old&&(spAppesa(old)||");
+r("  lineups.set(m.id,{...old,busy:true});","  const giro=Date.now();lineups.set(m.id,{...old,busy:true,da:giro});");
+r("  }catch{teams=old?.teams??null}\n","  }catch{teams=old?.teams??null}\n  if(lineups.get(m.id)?.busy&&lineups.get(m.id).da!==giro)return;\n");
+r("  if(o&&(o.busy||Date.now()-o.at","  if(o&&(spAppesa(o,90)||Date.now()-o.at");
+r("  facts.set(k,{...o,busy:true});","  const giro=Date.now();facts.set(k,{...o,busy:true,da:giro});");
+r("  facts.set(k,n);if(open)showCard(open);","  if(facts.get(k)?.busy&&facts.get(k).da!==giro)return;\n  facts.set(k,n);if(open)showCard(open);");
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');
 // Primo disegno il più presto possibile: in testa solo il fondo blu e la schermata di avvio, subito dopo <body> l'immagine, poi tutto lo stile. Senza questo l'iPhone mostra per un attimo la pagina bianca.
 r('<meta charset="utf-8">','<meta charset="utf-8">\n<meta name="color-scheme" content="dark light">\n<meta name="theme-color" content="#0b1b3d">\n<style>'+fs.readFileSync(D+'avvio.css','utf8')+'</style>');

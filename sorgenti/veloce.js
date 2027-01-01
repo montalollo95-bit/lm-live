@@ -25,9 +25,9 @@ async function chiediRapido(m){
   if(!Number.isFinite(h.value)||!Number.isFinite(a.value)||!s.type)throw Error('dati');
   rapidi.set(m.id,{...rapidi.get(m.id),at:Date.now(),state:s.type.state,code:s.type.name,per:s.period,clock:s.displayClock,h:h.value,a:a.value,ko:0});
 }
-let giro=false;
+let giro=false,giroDa=0;
 async function corri(){
-  if(giro||document.hidden)return;giro=true;
+  if(giro&&Date.now()-giroDa<15000||nascosta())return;giro=true;const da=giroDa=Date.now();
   try{
     const peso=m=>m.id===open?0:isFav(m)?1:MAIN.includes(m.comp)?2:3,ora=Date.now();
     // Finché il tabellone non è arrivato si seguono anche le copie delle schedine.
@@ -41,6 +41,6 @@ async function corri(){
     const ids=new Set(chi.map(m=>m.id)),news=[];let nuovo=false;
     for(const m of vive())if(ids.has(m.id)){const v=()=>[m.state,m.code,m.clock,m.home.score,m.away.score].join(),p=v();affretta(m);if(rapidi.get(m.id)?.at>ora)visti.set(m.id,Date.now());if(v()!==p||m.state==='in'&&!data.size){nuovo=true;news.push(...compare([m]))}}
     if(nuovo)render();if(news.length)toast(news.join(' · '));
-  }finally{giro=false}
+  }finally{if(da===giroDa)giro=false}
 }
 setInterval(corri,LIVE);

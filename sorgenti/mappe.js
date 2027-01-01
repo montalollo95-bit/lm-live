@@ -38,13 +38,14 @@ const AZIONI={pass:'Passaggio',cross:'Cross','throw-in':'Rimessa laterale',clear
 const PAG=40;let cl={};
 async function clPrendi(m){
   const c=cl,pag=p=>ask(`https://sports.core.api.espn.com/v2/sports/soccer/leagues/all/events/${m.id}/competitions/${m.id}/plays?limit=${PAG}&page=${p}&_=${Date.now()}`);
-  c.busy=true;
+  const giro=c.da=Date.now();c.busy=true;
   try{
     let p=c.p||1,j=await pag(p),tutte=[...(j.items||[])];const ultima=Math.max(1,j.pageCount||1);
     if(ultima>p){
       if(!c.p||ultima-p>2){p=ultima;tutte=ultima>1&&!c.p?(await pag(ultima-1)).items||[]:[]}else p++;
       for(;p<=ultima;p++)tutte.push(...((await pag(p)).items||[]));
     }
+    if(c.da!==giro)return;
     c.p=ultima;
     for(const x of tutte){
       const t=x.type?.type||'',w=String(x.team?.$ref||'').match(/teams\/(\d+)/)?.[1];if(c.visti.has(x.id))continue;c.visti.add(x.id);
@@ -55,7 +56,7 @@ async function clPrendi(m){
     if(c.k<0&&c.l.length)c.k=Math.max(0,c.l.length-8); // all'apertura si parte dalle ultime azioni
     if(c.l.length-c.k>40)c.k=c.l.length-15;
     if(c.k>60){c.l.splice(0,c.k-10);c.k=10}
-  }catch{}
+  }catch{if(c.da!==giro)return}
   c.at=Date.now();c.busy=false;if(cl===c&&open===m.id)showCard(m.id);
 }
 function clHTML(m){
@@ -67,9 +68,9 @@ function clHTML(m){
   return`<section class="mappa" id="campoLive">${mTesta(m)}${mCampo(traccia+`<g class="palla" style="transform:translate(${e.x2}px,${e.y2}px)"><circle r="1.9"></circle><circle class="punto" r=".65"></circle></g>`,'Ultime azioni sul campo')}<p class="adesso ${e.t==='GOL!'?'segna':e.w}"><i></i><span><strong>${e.t}</strong> ${esc(e.who)}</span><small>${esc(e.min)}</small></p><p class="nota">Ultime azioni da ESPN, con un po' di ritardo.</p></section>`;
 }
 setInterval(()=>{
-  if(!open||tab!=='partita'||document.hidden||!cl.id||cl.id!==open)return;
+  if(!open||tab!=='partita'||nascosta()||!cl.id||cl.id!==open)return;
   const m=find(open);if(!m||m.state!=='in')return;
-  if(!cl.busy&&Date.now()-cl.at>(cl.l.length||!cl.at?10000:60000))clPrendi(m); // dove le azioni non ci sono si riprova ogni minuto
+  if(!spAppesa(cl)&&Date.now()-cl.at>(cl.l.length||!cl.at?10000:60000))clPrendi(m); // dove le azioni non ci sono si riprova ogni minuto
   const resto=cl.l.length-1-cl.k,ora=Date.now();
   if(resto>0&&ora-cl.passo>(cl.l[cl.k].t==='GOL!'?3000:Math.max(300,Math.min(1200,9000/resto)))){cl.k++;cl.passo=ora;const s=$('campoLive');if(s){const t=document.createElement('template');t.innerHTML=clHTML(m);patch(s,t.content.firstChild);s.querySelector('.adesso').className=t.content.querySelector('.adesso').className}}
 },150);

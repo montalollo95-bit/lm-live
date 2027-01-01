@@ -23,19 +23,19 @@ const ariaPunti=m=>m.home.score+'-'+m.away.score;
 // Chi ha le frecce adesso: se il risultato cambia si spengono nello stesso istante, senza aspettare il conto.
 const ariaChi=m=>m.state==='in'&&acPunti.get(m.id)===ariaPunti(m)&&accese.get(m.id)||'';
 function ariaGuarda(){
-  if(document.hidden)return;
+  if(nascosta())return;
   const vive=[...data.values()].flat().filter(m=>m.state==='in'&&!isFl(m.id)&&/^\d+$/.test(m.id)),ora=Date.now();
   vive.sort((a,b)=>(b.id===open)-(a.id===open)||isFav(b)-isFav(a)||mainAt(a.comp)-mainAt(b.comp));
   for(const m of vive.slice(0,AR.MAX)){
     let c=spinte.get(m.id);if(!c)spinte.set(m.id,c={pagine:[],at:0});
-    if(!c.busy&&ora-c.at>(c.err?60000:c.at&&c.pagine.flat().length<30?300000:AR.OGNI))spPrendi(m,c);
+    if(!spAppesa(c)&&ora-c.at>(c.err?60000:c.at&&c.pagine.flat().length<30?300000:AR.OGNI))spPrendi(m,c);
   }
   let nuovo=false;
   for(const m of vive){const w=ariaConta(m);if((accese.get(m.id)||'')!==w){w?accese.set(m.id,w):accese.delete(m.id);acPunti.set(m.id,ariaPunti(m));nuovo=true}}
   for(const id of accese.keys())if(!vive.some(m=>m.id===id)){accese.delete(id);nuovo=true}
   if(nuovo)render();
 }
-setInterval(ariaGuarda,3000);
+setInterval(ariaGuarda,3000);document.addEventListener('visibilitychange',ariaGuarda);
 const FRECCE=(w,n)=>`<i class="frecce ${w}" role="img" aria-label="Grande occasione">${'<svg viewBox="0 0 9 15" aria-hidden="true"><path d="M2 2l5 5.500-5 5.500"></path></svg>'.repeat(n)}</i>`;
 const ariaRiga=(m,w)=>ariaChi(m)===w?FRECCE(w,inMeno(m,w)||m[w].name.length>13?1:m[w].name.length>10?2:3):'';
 // Nella partita aperta: la scheda si apre e si chiude scorrendo, senza salti.

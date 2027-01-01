@@ -35,7 +35,7 @@ function anSquadra(d,casa,capo){
   if(capo)o.push(`Miglior marcatore: <b>${esc(capo.n)}</b>, ${capo.g} gol.`);
   return`<h5>${crest(d.t)}<span>${esc(d.t.name)}</span></h5><p>${o.join(' ')}</p>`;
 }
-function readCapi(j){const o={};for(const t of j.leaders||[]){const a=t.leaders?.find(x=>x.name==='goalsLeaders')?.leaders?.[0],g=Number(String(a?.shortDisplayValue||a?.displayValue||'').match(/(?:G|Goals): (\d+)/)?.[1]);if(g>0&&a.athlete?.displayName)o[t.team.id]={n:a.athlete.displayName,g}}return o}
+function readCapi(j){const o={};for(const t of j.leaders||[]){const a=t.leaders?.find(x=>x.name==='goalsLeaders')?.leaders?.[0],g=Number(String(a?.shortDisplayValue||a?.displayValue||'').match(/(?:G|Goals): (\d+)/)?.[1]);if(g>0&&a.athlete?.displayName)o[t.team.id]={n:a.athlete.displayName,g}}o.prob=readProb(j);return o}
 // Notizie SOLO su questa partita (l'utente: "sono notizie di partite precedenti, non mi servono"): titoli di TuttoMercatoWeb già raccolti, si leggono dentro l'app.
 // Servono tutte e tre: uscita dopo l'ultima partita di entrambe; niente mercato; tutte e due le squadre (anche nel sommario), oppure una sola ma con convocati, formazione, assenti o vigilia. Se non ce n'è, la parte non compare.
 const anSi=/convocat|formazion|infortun|squalific|rientr|recuper|indisponibil|conferenza|le scelte|scelte anti|vigilia|\bout\b|ballottagg|assent|in dubbio|lesione|arbitr|si ferma|\bsalta|problema (al|muscol|fisic)|designa|dove vederla/i,anGara=/contro|sfida|\bmatch\b|\bgara\b|domani|stasera|[\p{L}]-[\p{Lu}]/u,anNo=/primavera|under ?\d|women|femminile|fantacalcio|mercato|milion|riscatto|prestito|in chiusura|tratta|cifra|clausola|offerta|concorrenza|cessione|acquisto|visite mediche|arrivo|formula|contatti|accelerata|accordo|rinnov|cifre|\bliga\b|giugno|\bpista\b|sblocca|rientra dal|rientro alla base|avremmo|sulle tracce|verso il rientro dall|^\d{1,2} \w+ (19|20)\d\d|pagelle|ex /i;
@@ -45,6 +45,7 @@ function anNotizie(m,H,A){
   const qh=nzCerca(m.home.name),qa=nzCerca(m.away.name),fine=d=>d.ult?+d.ult.date+2.5*36e5:0,da=Math.max(fine(H),fine(A),+m.date-6*864e5)/1000,visti=new Set,l=[];
   for(const n of nz.n){
     if(n.d<da||visti.has(n.t)||anNo.test(n.t))continue;const h=qh(n.t),a=qa(n.t);if(!h&&!a)continue;
+    if(!(h&&a)&&!(h?qh:qa)(n.t.split(':')[0]))continue; // una sola squadra: dev'essere nella prima parte del titolo
     const due=h&&a,si=anSi.test(n.t),tutte=due||(h?qa:qh)(n.s||'');
     if(due?!si&&!anGara.test(n.t):!si||/arbitr|designa/i.test(n.t))continue; // l'arbitro conta solo se il titolo nomina tutte e due
     visti.add(n.t);l.push({n,h:due||h,a:due||a,p:(due?4:tutte?2:0)+(si?1:0)});
@@ -114,7 +115,10 @@ function anteprimaHTML(m){
   if(!nz.n||Date.now()-nz.at>18e5)nzCarica(true);
   if(!nz.n&&!nz.err){if(!anNzDa){anNzDa=Date.now();setTimeout(()=>{if(open)showCard(open)},3100)}if(Date.now()-anNzDa<3000)return wait('Preparo l\'anteprima…')}
   const righe=(facts.get(kc)?.val||[]).flatMap(g=>g.rows),H=anDati(m,'home',righe),A=anDati(m,'away',righe);if(!H.es.length||!A.es.length)return'';
+  // racconto in prosa, se c'è tutta la stagione del campionato; altrimenti il testo semplice qui sotto
+  const R=raTutto(m,H,A,righe,l),P=raProb(m,l.capi?.prob);if(R===null)return wait('Preparo l\'anteprima…');
+  if(R)return`<section class="ante"><h4>Anteprima</h4><p class="capo">${R.inizio}</p>${anFormazioni(m,l,H,A)}<h5 class="parte"><span>Forma attuale</span></h5>${R.forma}${R.scontri}${P}${anNotizieHTML(m,H,A)}</section>`;
   const g=[anGancio(H,true),anGancio(A,false)],b=t=>`<b>${esc(t.name)}</b>`;
   const x=joinGames(l.series||[],facts.get(pastKey(m,'home'))?.val||[]).filter(e=>e.id!==m.id&&e.date<m.date&&[e.home.id,e.away.id].includes(H.id)&&[e.home.id,e.away.id].includes(A.id)).slice(0,5),c=k=>x.filter(e=>result(e,H.id)===k).length,u=x[0],no=t=>esc(t.id===H.id?m.home.name:m.away.name);
-  return`<section class="ante"><h4>Anteprima</h4><p class="capo">${b(m.home)} ${g[0]}, ${g[0]===g[1]?`e anche ${b(m.away)}`:`${b(m.away)} ${g[1]}`}.</p>${anFormazioni(m,l,H,A)}${anNotizieHTML(m,H,A)||anSapereHTML(anSapere(m,H,A,righe,x))}<h5 class="parte"><span>Forma attuale</span></h5>${anSquadra(H,true,l.capi?.[H.id])}${anSquadra(A,false,l.capi?.[A.id])}${u?`<h5><span>Precedenti</span></h5><p>${x.length>1?`Ultime ${x.length} sfide: ${esc(m.home.name)} ${anVi(c('V'))}, ${c('N')?anPl(c('N'),'pareggio','pareggi'):'nessun pareggio'}, ${esc(m.away.name)} ${anVi(c('P'))}. `:''}L'ultima il ${u.date.toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})}: ${no(u.home)} - ${no(u.away)} ${u.home.score}-${u.away.score}.</p>`:''}</section>`;
+  return`<section class="ante"><h4>Anteprima</h4><p class="capo">${b(m.home)} ${g[0]}, ${g[0]===g[1]?`e anche ${b(m.away)}`:`${b(m.away)} ${g[1]}`}.</p>${anFormazioni(m,l,H,A)}${anNotizieHTML(m,H,A)||anSapereHTML(anSapere(m,H,A,righe,x))}<h5 class="parte"><span>Forma attuale</span></h5>${anSquadra(H,true,l.capi?.[H.id])}${anSquadra(A,false,l.capi?.[A.id])}${u?`<h5><span>Precedenti</span></h5><p>${x.length>1?`Ultime ${x.length} sfide: ${esc(m.home.name)} ${anVi(c('V'))}, ${c('N')?anPl(c('N'),'pareggio','pareggi'):'nessun pareggio'}, ${esc(m.away.name)} ${anVi(c('P'))}. `:''}L'ultima il ${u.date.toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})}: ${no(u.home)} - ${no(u.away)} ${u.home.score}-${u.away.score}.</p>`:''}${P}</section>`;
 }

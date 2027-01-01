@@ -17,19 +17,24 @@ function spLeggi(m,items){
   }
   return out;
 }
+// Su iPhone una richiesta può restare appesa quando l'app va in pausa (chiamata, altra app): dopo 15 secondi non conta più e si richiede, e se poi risponde si ignora.
+// Il telefono a volte dice "pagina nascosta" anche dopo il ritorno: se l'utente l'ha toccata da poco, è visibile.
+const spAppesa=(c,s=15)=>c.busy&&Date.now()-c.da<s*1000;
+let toccata=0;addEventListener('touchstart',()=>{toccata=Date.now()},{passive:true,capture:true});
+const nascosta=()=>document.hidden&&Date.now()-toccata>60000;
 async function spPrendi(m,c){
-  c.busy=true;const fine=m.state==='post',pagine=fine?[]:[...c.pagine];
+  const giro=c.da=Date.now();c.busy=true;const fine=m.state==='post',pagine=fine?[]:[...c.pagine];
   try{
     const pag=n=>ask(`https://sports.core.api.espn.com/v2/sports/soccer/leagues/all/events/${m.id}/competitions/${m.id}/plays?limit=${SPPAG}&page=${n}${fine?'':'&_='+Date.now()}`);
     const da=Math.max(1,pagine.length),j=await pag(da),tot=Math.max(1,j.pageCount||1);pagine[da-1]=spLeggi(m,j.items);
-    const altre=await Promise.all(Array.from({length:Math.max(0,tot-da)},(_,i)=>pag(da+1+i)));altre.forEach((a,i)=>{pagine[da+i]=spLeggi(m,a.items)});
+    const altre=await Promise.all(Array.from({length:Math.max(0,tot-da)},(_,i)=>pag(da+1+i)));if(c.da!==giro)return;altre.forEach((a,i)=>{pagine[da+i]=spLeggi(m,a.items)});
     c.pagine=pagine;c.fine=fine;c.err=false;
-  }catch{c.err=true}
+  }catch{if(c.da!==giro)return;c.err=true}
   c.at=Date.now();c.busy=false;ariaGuarda();if(open===m.id&&(tab==='partita'||tab==='stat'))showCard(m.id);
 }
 function spChiedi(m){
   let c=spinte.get(m.id);if(!c)spinte.set(m.id,c={pagine:[],at:0});
-  if(!c.busy&&!(c.fine&&m.state==='post')&&Date.now()-c.at>(c.err?20000:c.pagine.flat().length<30&&c.at?180000:45000))spPrendi(m,c);
+  if(!spAppesa(c)&&!(c.fine&&m.state==='post')&&Date.now()-c.at>(c.err?20000:c.pagine.flat().length<30&&c.at?180000:45000))spPrendi(m,c);
   return c;
 }
 function spintaHTML(m){
