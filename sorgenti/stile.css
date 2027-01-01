@@ -927,17 +927,17 @@ main h2,main h2 *{font-stretch:100%}main h2{font-weight:800}
 @keyframes pallaluce{0%,to{opacity:1}50%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.match.rete .score .ball{animation:none}}
 /* Cronaca scritta: minuto, stemma, frase; il gol è una riga rossa come nell'elenco */
-#card .cronaca{margin:8px 8px 12px;padding:2px 10px;border-radius:12px;background:var(--tile);list-style:none}
-#card .cronaca li{display:flex;align-items:flex-start;gap:9px;min-height:0;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px;line-height:1.35}
-#card .cronaca li:last-child{border:0}
-#card .cronaca .min{flex:none;min-width:38px;color:var(--deep);font-size:12.5px;font-weight:750;font-stretch:90%;line-height:18px;white-space:nowrap}
-#card .cronaca .crest{flex:none;width:18px;height:18px;margin:0}
-#card .cronaca .fr{flex:1;min-width:0;overflow-wrap:break-word}#card .cronaca .fr>*{display:block}
-#card .cronaca strong{display:flex!important;align-items:center;gap:6px;font-weight:750;line-height:18px}
-#card .cronaca strong img,#card .cronaca strong svg{width:15px;height:15px;margin:0}#card .cronaca .crRis{color:inherit;font-weight:850;white-space:nowrap}
-#card .cronaca .cr-gol{margin:4px -10px;padding:10px;border:0;border-radius:10px;background:var(--live);color:#fff}#card .cronaca .cr-gol .min{color:#fff}#card .cronaca .cr-gol strong{font-size:16px}
-#card .cronaca .cr-gol .crest{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)}
-#card .cronaca .cr-tempo .fr,#card .cronaca .cr-info .fr{color:var(--soft)}#card .cronaca .cr-tempo strong{color:var(--deep)}
+:is(#card,#nba) .cronaca{margin:8px 8px 12px;padding:2px 10px;border-radius:12px;background:var(--tile);list-style:none}
+:is(#card,#nba) .cronaca li{display:flex;align-items:flex-start;gap:9px;min-height:0;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px;line-height:1.35}
+:is(#card,#nba) .cronaca li:last-child{border:0}
+:is(#card,#nba) .cronaca .min{flex:none;min-width:38px;color:var(--deep);font-size:12.5px;font-weight:750;font-stretch:90%;line-height:18px;white-space:nowrap}
+:is(#card,#nba) .cronaca .crest{flex:none;width:18px;height:18px;margin:0}
+:is(#card,#nba) .cronaca .fr{flex:1;min-width:0;overflow-wrap:break-word}:is(#card,#nba) .cronaca .fr>*{display:block}
+:is(#card,#nba) .cronaca strong{display:flex!important;align-items:center;gap:6px;font-weight:750;line-height:18px}
+:is(#card,#nba) .cronaca strong img,:is(#card,#nba) .cronaca strong svg{width:15px;height:15px;margin:0}:is(#card,#nba) .cronaca .crRis{color:inherit;font-weight:850;white-space:nowrap}
+:is(#card,#nba) .cronaca .cr-gol{margin:4px -10px;padding:10px;border:0;border-radius:10px;background:var(--live);color:#fff}:is(#card,#nba) .cronaca .cr-gol .min{color:#fff}:is(#card,#nba) .cronaca .cr-gol strong{font-size:16px}
+:is(#card,#nba) .cronaca .cr-gol .crest{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)}
+:is(#card,#nba) .cronaca .cr-tempo .fr,:is(#card,#nba) .cronaca .cr-info .fr{color:var(--soft)}:is(#card,#nba) .cronaca .cr-tempo strong{color:var(--deep)}
 /* Caselle del risultato su punti interi (3 + 3 px attorno al trattino, non 2,5 + 2,5): su iPhone, a metà punto, restavano due lineette scure verticali ai lati del risultato */
 .match:not(.pre)>:nth-child(3):not(:empty){margin-right:3px!important}.match:not(.pre)>:nth-child(5):not(:empty){margin-left:3px!important}.match:not(.pre)>:nth-child(3):not(:empty)::after{left:calc(100% + 3px)}
 /* Tre palline in alto a destra: calcio, basket, tennis (chiesto dall'utente) */
@@ -992,3 +992,7 @@ main h2,main h2 *{font-stretch:100%}main h2{font-weight:800}
 .ngN{width:100%;border-collapse:collapse;font-size:14.5px}.ngN th{color:var(--soft);font-size:12px;font-weight:650;text-align:right}.ngN td{padding:7px 0;border-top:1px solid var(--line)}.ngN td+td{width:64px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}.ngN td:last-child{color:var(--soft);font-weight:600}
 .ngU td:first-child{font-weight:700;text-align:left}.ngU em{display:inline-block;width:56px;color:var(--soft);font-size:12.5px;font-style:normal;font-weight:600}.ngU img{width:22px;height:22px;margin-right:6px;vertical-align:-6px}.ngU .pt{font-weight:850}
 .ngU th:first-child,.ngU td:first-child{width:46%;padding-left:0;white-space:nowrap}@media(max-width:400px){.ngU em{width:44px}.ngU img{margin-right:4px}.ngB{grid-template-columns:70px 42px minmax(0,1fr) 42px 42px;gap:6px}}
+#nba{overflow-x:clip;overflow-anchor:none}.duello .star{left:min(calc(50% + 28px),calc(100% - 27px))}
+/* Cronaca NBA */
+#nba .cronaca li{align-items:center;color:var(--soft)}#nba .cronaca .caSi{color:var(--ink);font-weight:750}.caR{flex:none;color:#1747ff;font-size:14px;font-weight:850;font-variant-numeric:tabular-nums}#nba .cronaca .cr-tempo .fr{color:var(--deep);font-weight:750}
+#nba .tabs button{padding:0 5px}@media(max-width:400px){#nba .tabs button{font-size:12.5px;font-stretch:88%;padding:0 3px}}

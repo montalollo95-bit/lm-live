@@ -115,5 +115,5 @@ function cronacaHTML(m){
   return filters('cronaca',{tutto:'Tutta la cronaca',chiave:'Momenti chiave'})+`<ul class="cronaca" aria-label="Cronaca">${righe}</ul>`;
 }
 // Le righe nuove entrano in cima: quelle già lette non si muovono sotto il dito.
-const crFermo=()=>{const c=$('card'),l=tab==='cronaca'&&c.querySelector('.cronaca');if(!l)return null;const t=c.getBoundingClientRect().top+45;if(l.getBoundingClientRect().top>=t)return null;const e=[...l.children].find(x=>x.getBoundingClientRect().top>=t);return e?{e,y:e.offsetTop}:null};
+const crFermo=nba=>{const c=nba||$('card'),l=(nba||tab==='cronaca')&&c.querySelector('.cronaca');if(!l)return null;const t=c.getBoundingClientRect().top+45;if(l.getBoundingClientRect().top>=t)return null;const e=[...l.children].find(x=>x.getBoundingClientRect().top>=t);return e?{e,y:e.offsetTop}:null};
 const crSpazio=(a,b)=>{const n=b.children.length-a.children.length;if(n>0&&n<12)for(let i=0;i<n;i++){const e=document.createElement('li');a.prepend(e);if(!matchMedia('(prefers-reduced-motion:reduce)').matches)e.animate([{opacity:0},{opacity:1}],{duration:600,easing:'ease-out'})}};

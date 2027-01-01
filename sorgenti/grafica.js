@@ -362,7 +362,7 @@ r("function patch(a,b){\n","function patch(a,b){\n  if(a.className==='cronaca')c
 // Basket e tennis (sport.js): tre palline in alto a destra. Col calcio scelto non cambia nulla.
 r("const current=()=>day??today();","let sport='calcio';try{const v=localStorage.getItem('sport');if(['nba','tennis'].includes(v))sport=v}catch{}\nconst current=()=>sport==='calcio'?day??today():spDay??spOggi();");
 r("const slugs=()=>view==='news'?[]:","const slugs=()=>sport!=='calcio'||view==='news'?[]:");
-r("function render(){\n",fs.readFileSync(D+'sport.js','utf8').replace(/\nsetInterval[\s\S]*$/,'\n')+"function render(){\n  spPalline();if(sport!=='calcio')return spRender();document.body.classList.remove('v-sport','v-clas');\n");
+r("function render(){\n",fs.readFileSync(D+'sport.js','utf8').replace(/\nsetInterval[\s\S]*$/,'\n')+fs.readFileSync(D+'azioni.js','utf8')+"function render(){\n  spPalline();if(sport!=='calcio')return spRender();document.body.classList.remove('v-sport','v-clas');\n");
 r("async function load(fresh){\n","async function load(fresh){\n  if(sport!=='calcio')return spCarica(fresh);\n");
 r("function go(k){","function go(k){if(sport!=='calcio'){spDay=k===spOggi()?null:k;load(true);return centra(true)}");
 r("$('today').onclick=()=>go(today());","$('today').onclick=()=>go(sport==='calcio'?today():spOggi());");

@@ -1034,17 +1034,17 @@ main h2,main h2 *{font-stretch:100%}main h2{font-weight:800}
 @keyframes pallaluce{0%,to{opacity:1}50%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.match.rete .score .ball{animation:none}}
 /* Cronaca scritta: minuto, stemma, frase; il gol è una riga rossa come nell'elenco */
-#card .cronaca{margin:8px 8px 12px;padding:2px 10px;border-radius:12px;background:var(--tile);list-style:none}
-#card .cronaca li{display:flex;align-items:flex-start;gap:9px;min-height:0;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px;line-height:1.35}
-#card .cronaca li:last-child{border:0}
-#card .cronaca .min{flex:none;min-width:38px;color:var(--deep);font-size:12.5px;font-weight:750;font-stretch:90%;line-height:18px;white-space:nowrap}
-#card .cronaca .crest{flex:none;width:18px;height:18px;margin:0}
-#card .cronaca .fr{flex:1;min-width:0;overflow-wrap:break-word}#card .cronaca .fr>*{display:block}
-#card .cronaca strong{display:flex!important;align-items:center;gap:6px;font-weight:750;line-height:18px}
-#card .cronaca strong img,#card .cronaca strong svg{width:15px;height:15px;margin:0}#card .cronaca .crRis{color:inherit;font-weight:850;white-space:nowrap}
-#card .cronaca .cr-gol{margin:4px -10px;padding:10px;border:0;border-radius:10px;background:var(--live);color:#fff}#card .cronaca .cr-gol .min{color:#fff}#card .cronaca .cr-gol strong{font-size:16px}
-#card .cronaca .cr-gol .crest{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)}
-#card .cronaca .cr-tempo .fr,#card .cronaca .cr-info .fr{color:var(--soft)}#card .cronaca .cr-tempo strong{color:var(--deep)}
+:is(#card,#nba) .cronaca{margin:8px 8px 12px;padding:2px 10px;border-radius:12px;background:var(--tile);list-style:none}
+:is(#card,#nba) .cronaca li{display:flex;align-items:flex-start;gap:9px;min-height:0;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px;line-height:1.35}
+:is(#card,#nba) .cronaca li:last-child{border:0}
+:is(#card,#nba) .cronaca .min{flex:none;min-width:38px;color:var(--deep);font-size:12.5px;font-weight:750;font-stretch:90%;line-height:18px;white-space:nowrap}
+:is(#card,#nba) .cronaca .crest{flex:none;width:18px;height:18px;margin:0}
+:is(#card,#nba) .cronaca .fr{flex:1;min-width:0;overflow-wrap:break-word}:is(#card,#nba) .cronaca .fr>*{display:block}
+:is(#card,#nba) .cronaca strong{display:flex!important;align-items:center;gap:6px;font-weight:750;line-height:18px}
+:is(#card,#nba) .cronaca strong img,:is(#card,#nba) .cronaca strong svg{width:15px;height:15px;margin:0}:is(#card,#nba) .cronaca .crRis{color:inherit;font-weight:850;white-space:nowrap}
+:is(#card,#nba) .cronaca .cr-gol{margin:4px -10px;padding:10px;border:0;border-radius:10px;background:var(--live);color:#fff}:is(#card,#nba) .cronaca .cr-gol .min{color:#fff}:is(#card,#nba) .cronaca .cr-gol strong{font-size:16px}
+:is(#card,#nba) .cronaca .cr-gol .crest{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)}
+:is(#card,#nba) .cronaca .cr-tempo .fr,:is(#card,#nba) .cronaca .cr-info .fr{color:var(--soft)}:is(#card,#nba) .cronaca .cr-tempo strong{color:var(--deep)}
 /* Caselle del risultato su punti interi (3 + 3 px attorno al trattino, non 2,5 + 2,5): su iPhone, a metà punto, restavano due lineette scure verticali ai lati del risultato */
 .match:not(.pre)>:nth-child(3):not(:empty){margin-right:3px!important}.match:not(.pre)>:nth-child(5):not(:empty){margin-left:3px!important}.match:not(.pre)>:nth-child(3):not(:empty)::after{left:calc(100% + 3px)}
 /* Tre palline in alto a destra: calcio, basket, tennis (chiesto dall'utente) */
@@ -1099,6 +1099,10 @@ main h2,main h2 *{font-stretch:100%}main h2{font-weight:800}
 .ngN{width:100%;border-collapse:collapse;font-size:14.5px}.ngN th{color:var(--soft);font-size:12px;font-weight:650;text-align:right}.ngN td{padding:7px 0;border-top:1px solid var(--line)}.ngN td+td{width:64px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}.ngN td:last-child{color:var(--soft);font-weight:600}
 .ngU td:first-child{font-weight:700;text-align:left}.ngU em{display:inline-block;width:56px;color:var(--soft);font-size:12.5px;font-style:normal;font-weight:600}.ngU img{width:22px;height:22px;margin-right:6px;vertical-align:-6px}.ngU .pt{font-weight:850}
 .ngU th:first-child,.ngU td:first-child{width:46%;padding-left:0;white-space:nowrap}@media(max-width:400px){.ngU em{width:44px}.ngU img{margin-right:4px}.ngB{grid-template-columns:70px 42px minmax(0,1fr) 42px 42px;gap:6px}}
+#nba{overflow-x:clip;overflow-anchor:none}.duello .star{left:min(calc(50% + 28px),calc(100% - 27px))}
+/* Cronaca NBA */
+#nba .cronaca li{align-items:center;color:var(--soft)}#nba .cronaca .caSi{color:var(--ink);font-weight:750}.caR{flex:none;color:#1747ff;font-size:14px;font-weight:850;font-variant-numeric:tabular-nums}#nba .cronaca .cr-tempo .fr{color:var(--deep);font-weight:750}
+#nba .tabs button{padding:0 5px}@media(max-width:400px){#nba .tabs button{font-size:12.5px;font-stretch:88%;padding:0 3px}}
 </style>
 <header><div class="wrap">
   <div class="top"><img class="marchio" src="stemmi/lmlive.png" width="308" height="400" alt="Diretta Risultati Live"><h1><span>LM <em>LIVE</em></span></h1><p><span id="day"></span><span id="status">Caricamento…</span><span id="clock" aria-hidden="true"></span></p></div>
@@ -1951,7 +1955,7 @@ function cronacaHTML(m){
   return filters('cronaca',{tutto:'Tutta la cronaca',chiave:'Momenti chiave'})+`<ul class="cronaca" aria-label="Cronaca">${righe}</ul>`;
 }
 // Le righe nuove entrano in cima: quelle già lette non si muovono sotto il dito.
-const crFermo=()=>{const c=$('card'),l=tab==='cronaca'&&c.querySelector('.cronaca');if(!l)return null;const t=c.getBoundingClientRect().top+45;if(l.getBoundingClientRect().top>=t)return null;const e=[...l.children].find(x=>x.getBoundingClientRect().top>=t);return e?{e,y:e.offsetTop}:null};
+const crFermo=nba=>{const c=nba||$('card'),l=(nba||tab==='cronaca')&&c.querySelector('.cronaca');if(!l)return null;const t=c.getBoundingClientRect().top+45;if(l.getBoundingClientRect().top>=t)return null;const e=[...l.children].find(x=>x.getBoundingClientRect().top>=t);return e?{e,y:e.offsetTop}:null};
 const crSpazio=(a,b)=>{const n=b.children.length-a.children.length;if(n>0&&n<12)for(let i=0;i<n;i++){const e=document.createElement('li');a.prepend(e);if(!matchMedia('(prefers-reduced-motion:reduce)').matches)e.animate([{opacity:0},{opacity:1}],{duration:600,easing:'ease-out'})}};
 function cardHTML(m){
   if(isFl(m.id)&&!FLTABS.includes(tab))tab='partita';
@@ -3520,12 +3524,12 @@ async function nbDett(){
       if(p.scoringPlay){const u=o.quarti[a]??={};u[q]=(u[q]||0)+p.scoreValue}
       const c=p.coordinate;if(!/free throw/i.test(p.type?.text||'')&&c&&c.x>=0&&c.x<=50&&c.y>-6&&c.y<95)(o.tiri[a]??=[]).push([c.x,c.y,p.scoringPlay?1:0])}
     for(const p of j.plays||[]){if(p.homeScore==null)continue;const q=p.period?.number||1,[a,b]=String(p.clock?.displayValue||'0').split(':'),r=b==null?+a:+a*60+ +b,lung=q>4?300:720,t=(q>4?2880+(q-5)*300:(q-1)*720)+lung-r,u=o.punti.at(-1),d=p.homeScore-p.awayScore;if(!Number.isFinite(t))continue;if(!u||u[1]!==d)o.punti.push([t,d]);o.fin=t}
-    nbD.set(id,o);
+    o.az=caAzioni(j,lato);nbD.set(id,o);
   }catch{const o=nbD.get(id);if(!o)nbD.set(id,{err:true,at:Date.now()})}
   nbBusy=false;nbGDisegna();if(nbId===id)nbDisegna();else if(nbId)nbDett();
 }
 function nbApri(id){if(!spDi(id))return;nbSch='partita';nbPassa(id);const d=$('nba');if(!d.open)d.showModal();d.scrollTop=0}
-function nbPassa(id){nbId=id;nbLato='home';nbDisegna();nbDett();if(sport==='tennis')spClas()}
+function nbPassa(id){nbId=id;nbLato='home';caQ=null;nbDisegna();nbDett();if(sport==='tennis')spClas()}
 function nbFinestra(){if(nbId)nbDisegna()}
 // Chi è avanti minuto per minuto: sopra la squadra di casa, sotto gli ospiti
 function nbCurva(m,o){
@@ -3591,10 +3595,51 @@ function nbClas(m){
 function nbDisegna(){
   const m=nbM(),d=$('nba');if(!m)return;if(m.sp==='tennis')return tnDisegna(m,d);const o=nbD.get(m.id),f=nbFerma(m),pre=m.state==='pre'||f;
   const sq=(t)=>`<div class="nbSq"><img src="${esc(t.nero)}" alt="">${spStella('nba',t.id,t.name,t.logo)}<b>${esc(t.name)}</b>${t.rec?`<small>${esc(t.rec)}</small>`:''}</div>`;
+  const fermo=nbSch==='crono'&&crFermo(d);
   morph(d,`<div class="nbH" style="--a:${m.home.col};--b:${m.away.col}"><button id="nbX" aria-label="Chiudi">×</button>${spStellaG(m)}<p class="lega"><b>NBA</b><span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'}))}, ${hm(m.date)}</span></p><div class="duello">${sq(m.home)}<div class="mid"><strong>${pre?(f?'-':hm(m.date)):`${m.home.score} - ${m.away.score}`}</strong><small class="${m.state==='in'?'on':''}">${esc(f||(pre?'':m.state==='in'?nbTempo(m):nbFine(m)))}</small></div>${sq(m.away)}</div></div>
-  <nav class="tabs" aria-label="Sezioni della partita">${Object.entries({partita:'Partita',stat:'Statistiche',gioc:'Giocatori',clas:'Classifica'}).map(([k,n])=>`<button data-nbs="${k}"${nbSch===k?' aria-current="true"':''}>${n}</button>`).join('')}</nav><div class="nbCorpo">${nbSch==='stat'?nbStat(m,o):nbSch==='gioc'?nbGioc(m,o):nbSch==='clas'?nbClas(m):nbPartita(m,o)}</div>`);
+  <nav class="tabs" aria-label="Sezioni della partita">${Object.entries({partita:'Partita',crono:'Cronaca',stat:'Statistiche',gioc:'Giocatori',clas:'Classifica'}).map(([k,n])=>`<button data-nbs="${k}"${nbSch===k?' aria-current="true"':''}>${n}</button>`).join('')}</nav><div class="nbCorpo">${nbSch==='crono'?caHTML(m,o):nbSch==='stat'?nbStat(m,o):nbSch==='gioc'?nbGioc(m,o):nbSch==='clas'?nbClas(m):nbPartita(m,o)}</div>`);
+  if(fermo&&fermo.e.isConnected)d.scrollTop+=fermo.e.offsetTop-fermo.y;
 }
-// Dettagli a partita in corso: ogni 20 secondi (circa 21 KB l'uno)
+// Dettagli a partita in corso: ogni 20 secondi, 10 se si guarda la cronaca (circa 21 KB l'uno)
+// ---- Cronaca NBA (sezione a parte, chiesta dall'utente): ogni azione in italiano dal tabellino già scaricato. Il campo in diretta coi tiri è stato provato e rifiutato ----
+function caAzioni(j,lato){
+  const chi={};for(const t of j.boxscore?.players||[])for(const a of t.statistics?.[0]?.athletes||[])chi[a.athlete.id]={n:a.athlete.shortName||a.athlete.displayName};
+  const az=[];
+  for(const p of j.plays||[]){
+    const tipo=String(p.type?.text||'').replace(/\s+/g,' '),x=String(p.text||'').replace(/\s+/g,' ').trim(),ps=(p.participants||[]).map(q=>chi[q.athlete?.id]),w=lato[p.team?.id]||'',n=i=>(ps[i]?.n||'').replace(/ /g,'\u00a0'),q=p.period?.number||1;
+    const nome=n(0)||x.split(/ (?:technical|shooting|personal|offensive|ejected|defensive|flagrant)/)[0],sq='§',lib=/free throw/i.test(tipo),ok=!!p.scoringPlay,f=r=>r.test(tipo),altra={home:'away',away:'home'}[w]||'';let t='',chiW=w; // §: nome della squadra, messo quando si disegna
+    if(p.shootingPlay&&lib){const k=tipo.match(/(\d) of (\d)/);t=`${n(0)} ${ok?'segna':'sbaglia'} il tiro libero${k&&k[2]>1?` ${k[1]} di ${k[2]}`:''}`}
+    else if(p.shootingPlay){
+      const stop=/ blocks /.test(x),tre=p.pointsAttempted===3||/three point/i.test(x),m=x.match(/(\d+)-foot/),mt=m&&+m[1]>7?` (${Math.round(m[1]*.3048)} metri)`:'',sc=/dunk/i.test(tipo),so=/layup|finger roll|tip shot/i.test(tipo);
+      if(stop){t=n(1)?`${n(1)} stoppa ${n(0)}`:`${n(0)} stoppato`;if(n(1))chiW=altra}
+      else t=`${n(0)} ${sc?ok?'schiaccia e segna':'sbaglia la schiacciata':`${ok?'segna':'sbaglia'} ${tre?'da 3'+mt:so?'da sotto canestro':'da 2'+mt}`}${ok&&n(1)?`, assist di ${n(1)}`:''}`;
+    }
+    else if(f(/Offensive Foul Turnover|No Turnover/))continue; // il primo ripete il fallo in attacco appena detto
+    else if(f(/^Substitution/))t=n(1)?`Entra ${n(0)}, esce ${n(1)}`:`Entra ${n(0)}`;
+    else if(f(/Rebound/)){const d=f(/Defensive/)?'in difesa':'in attacco';t=`Rimbalzo ${d}: ${n(0)||sq}`}
+    else if(f(/Timeout/))t='Timeout '+sq;
+    else if(f(/^Jumpball/))t=n(2)?`Palla a due, la prende ${n(2)}`:'Palla a due';
+    else if(f(/^End Game/))t='Fine partita';else if(f(/^End Period/))t='Fine '+(q>4?'supplementare':q+'° quarto');
+    else if(f(/Challenge|Review/)){if(f(/^Challenge|replaycenter/))t='Gli arbitri rivedono l\'azione';else t='Azione rivista: decisione '+(f(/Overturned/)?'cambiata':'confermata')}
+    else if(f(/Ejection/))t=`Espulso ${nome}`;
+    else if(f(/3-Seconds Technical/))t=`3 secondi in difesa: ${nome}`;
+    else if(f(/Double Technical/))t='Doppio fallo tecnico';else if(f(/Delay/))t='Perdita di tempo';else if(f(/Technical/))t=`Fallo tecnico a ${nome}`;
+    else if(f(/Flagrant/))t=`Fallo antisportivo di ${nome}`;else if(f(/Offensive (Foul|Charge)/))t=`Fallo in attacco di ${nome}`;else if(f(/Shooting Foul/))t=`Fallo di ${nome} sul tiro`;else if(f(/Foul/))t=`Fallo di ${nome}`;
+    else if(f(/Goaltending/))t=`Interferenza a canestro di ${nome}`;else if(f(/^Kicked Ball/))t=`Palla toccata col piede da ${nome}`;else if(f(/^Lane/))t=`Invasione di ${nome}`;
+    else if(f(/Shot Clock/))t=`24 secondi scaduti, palla persa: ${sq}`;else if(f(/^Traveling/))t=`Passi di ${nome}`;
+    else if(f(/Turnover/)){t=n(1)?`${n(1)} ruba palla a ${n(0)}`:`Palla persa: ${n(0)||sq}`;if(n(1))chiW=altra}
+    if(!t)continue;
+    az.push({id:p.id,q,c:String(p.clock?.displayValue||'').replace(/^(\d+)\.\d$/,(_,x)=>'0:'+x.padStart(2,'0')),w,v:chiW,t,ris:ok&&p.homeScore!=null?`${p.homeScore} - ${p.awayScore}`:'',fine:f(/^End/)});
+  }
+  return az;
+}
+let caQ=null; // quarto scelto; vuoto: l'ultimo giocato
+function caHTML(m,o){
+  if(m.state==='pre')return'<p class="none">La cronaca comincia con la partita.</p>';if(!o)return'<p class="none">Carico la cronaca…</p>';
+  if(!o.az?.length)return'<p class="none">Cronaca non ancora arrivata.</p>';
+  const ul=o.az.at(-1).q,q=caQ&&caQ<=ul?caQ:ul,nome=i=>i<5?i+'° Q':ul===5?'OT':i-4+'° OT';
+  return`<div class="spFil" role="group" aria-label="Scegli il quarto">${Array.from({length:ul},(_,i)=>`<button data-caq="${i+1}" aria-pressed="${i+1===q}">${nome(i+1)}</button>`).join('')}</div><ul class="cronaca" aria-label="Cronaca">${o.az.filter(a=>a.q===q).reverse().map(a=>`<li class="${a.ris?'caSi':a.fine?'cr-tempo':''}"><b class="min">${esc(a.c)}</b>${a.v?crest(m[a.v]):'<span class="crest"></span>'}<span class="fr">${esc(a.t.replace('§',m[a.w]?.name||'').replace(/: $/,''))}</span>${a.ris?`<b class="caR">${a.ris}</b>`:''}</li>`).join('')}</ul>`;
+}
 function render(){
   spPalline();if(sport!=='calcio')return spRender();document.body.classList.remove('v-sport','v-clas');
   const k=current(),order={in:0,pre:1,post:2};
@@ -3947,7 +3992,7 @@ setInterval(seAggiorna,LIVE);document.addEventListener('visibilitychange',()=>{i
   addEventListener('mouseup',()=>lascia(true));
 }
 // Dettagli NBA a partita in corso
-setInterval(()=>{if(!nbId||document.hidden||sport!=='nba')return;const o=nbD.get(nbId),m=nbM();if(!o||Date.now()-o.at>(o.err?8000:m?.state==='in'?20000:300000))nbDett()},2000);
+setInterval(()=>{if(!nbId||document.hidden||sport!=='nba')return;const o=nbD.get(nbId),m=nbM();if(!o||Date.now()-o.at>(o.err?8000:m?.state==='in'?nbSch==='crono'?10000:20000:300000))nbDett()},2000);
 // ---- Le tre palline ----
 const palSport=s=>s==='calcio'?'<img src="stemmi/pallone.png" alt="">':s==='nba'?'<svg class="pSp" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" style="fill:#e8741e"/><path d="M4 30A19 19 0 0 0 38.800 22 19 19 0 0 1 4 30Z" style="fill:#b9520d"/><ellipse cx="14" cy="10" rx="7" ry="4.500" transform="rotate(-32 14 10)" style="fill:#ffb878;opacity:.75"/><path d="M1 20h38M20 1v38M6.800 6.400c7.600 7.400 7.600 19.800 0 27.200M33.200 6.400c-7.600 7.400-7.600 19.800 0 27.200" style="fill:none;stroke:#3a1706;stroke-width:1.800"/></svg>':'<svg class="pSp" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" style="fill:#c9e22f"/><path d="M4 30A19 19 0 0 0 38.800 22 19 19 0 0 1 4 30Z" style="fill:#9dba17"/><ellipse cx="17" cy="8" rx="6" ry="3.500" transform="rotate(-20 17 8)" style="fill:#f4ffab;opacity:.8"/><path d="M7 6.200c8.200 7.800 8.200 19.800 0 27.600M33 6.200c-8.200 7.800-8.200 19.800 0 27.600" style="fill:none;stroke:#fff;stroke-width:2.800;stroke-linecap:round"/></svg>';
 function spPalline(){for(const b of document.querySelectorAll('#sport button'))b.setAttribute('aria-pressed',b.dataset.sport===sport)}
@@ -3956,7 +4001,7 @@ function spPalline(){for(const b of document.querySelectorAll('#sport button'))b
   d.innerHTML=[['calcio','Calcio'],['nba','Basket'],['tennis','Tennis']].map(([k,n])=>`<button data-sport="${k}" aria-label="${n}">${palSport(k)}</button>`).join('');document.querySelector('.top').append(d);spPalline();
   d.onclick=e=>{const b=e.target.closest('[data-sport]');if(b)spScegli(b.dataset.sport)};
   const c=document.createElement('dialog');c.id='nba';c.setAttribute('aria-label','Partita NBA');$('card').after(c);
-  c.onclick=e=>{const b=e.target.closest('button');if(e.target===c||b?.id==='nbX')return c.close();const gp=e.target.closest('[data-nbp]');if(gp)return nbGApri(gp.dataset.nbp);if(!b||b.dataset.spstar)return;if(b.dataset.nbs){nbSch=b.dataset.nbs;c.scrollTop=0}else if(b.dataset.nbl)nbLato=b.dataset.nbl;else if(b.dataset.spg)spGruppo.nba=b.dataset.spg;nbDisegna()};
+  c.onclick=e=>{const b=e.target.closest('button');if(e.target===c||b?.id==='nbX')return c.close();const gp=e.target.closest('[data-nbp]');if(gp)return nbGApri(gp.dataset.nbp);if(!b||b.dataset.spstar)return;if(b.dataset.nbs){if(nbSch!==b.dataset.nbs)c.querySelector('.nbCorpo').innerHTML='';nbSch=b.dataset.nbs;c.scrollTop=0}else if(b.dataset.caq){caQ=+b.dataset.caq;if(caQ===nbD.get(nbId)?.az?.at(-1)?.q)caQ=null;c.querySelector('.nbCorpo').innerHTML='';c.scrollTop=0}else if(b.dataset.nbl)nbLato=b.dataset.nbl;else if(b.dataset.spg)spGruppo.nba=b.dataset.spg;nbDisegna()};
   c.onclose=()=>{nbId=null};
   for(const b of document.querySelectorAll('#viste [data-sv]'))b.addEventListener('click',()=>{spVista=b.dataset.sv;scrollTo({top:0,behavior:'instant'});render();if(spVista==='clas')spClas();else load()});
   document.addEventListener('click',e=>{const a=e.target.closest('#main [data-spg]');if(a){spGruppo[sport]=a.dataset.spg;render()}});
@@ -3970,7 +4015,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende solo quando l'app va in secondo piano, mai davanti agli occhi (chiesto dall'utente).
-const VERS=1798770475;
+const VERS=1798799564;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.

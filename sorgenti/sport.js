@@ -183,12 +183,12 @@ async function nbDett(){
       if(p.scoringPlay){const u=o.quarti[a]??={};u[q]=(u[q]||0)+p.scoreValue}
       const c=p.coordinate;if(!/free throw/i.test(p.type?.text||'')&&c&&c.x>=0&&c.x<=50&&c.y>-6&&c.y<95)(o.tiri[a]??=[]).push([c.x,c.y,p.scoringPlay?1:0])}
     for(const p of j.plays||[]){if(p.homeScore==null)continue;const q=p.period?.number||1,[a,b]=String(p.clock?.displayValue||'0').split(':'),r=b==null?+a:+a*60+ +b,lung=q>4?300:720,t=(q>4?2880+(q-5)*300:(q-1)*720)+lung-r,u=o.punti.at(-1),d=p.homeScore-p.awayScore;if(!Number.isFinite(t))continue;if(!u||u[1]!==d)o.punti.push([t,d]);o.fin=t}
-    nbD.set(id,o);
+    o.az=caAzioni(j,lato);nbD.set(id,o);
   }catch{const o=nbD.get(id);if(!o)nbD.set(id,{err:true,at:Date.now()})}
   nbBusy=false;nbGDisegna();if(nbId===id)nbDisegna();else if(nbId)nbDett();
 }
 function nbApri(id){if(!spDi(id))return;nbSch='partita';nbPassa(id);const d=$('nba');if(!d.open)d.showModal();d.scrollTop=0}
-function nbPassa(id){nbId=id;nbLato='home';nbDisegna();nbDett();if(sport==='tennis')spClas()}
+function nbPassa(id){nbId=id;nbLato='home';caQ=null;nbDisegna();nbDett();if(sport==='tennis')spClas()}
 function nbFinestra(){if(nbId)nbDisegna()}
 // Chi è avanti minuto per minuto: sopra la squadra di casa, sotto gli ospiti
 function nbCurva(m,o){
@@ -254,11 +254,13 @@ function nbClas(m){
 function nbDisegna(){
   const m=nbM(),d=$('nba');if(!m)return;if(m.sp==='tennis')return tnDisegna(m,d);const o=nbD.get(m.id),f=nbFerma(m),pre=m.state==='pre'||f;
   const sq=(t)=>`<div class="nbSq"><img src="${esc(t.nero)}" alt="">${spStella('nba',t.id,t.name,t.logo)}<b>${esc(t.name)}</b>${t.rec?`<small>${esc(t.rec)}</small>`:''}</div>`;
+  const fermo=nbSch==='crono'&&crFermo(d);
   morph(d,`<div class="nbH" style="--a:${m.home.col};--b:${m.away.col}"><button id="nbX" aria-label="Chiudi">×</button>${spStellaG(m)}<p class="lega"><b>NBA</b><span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'}))}, ${hm(m.date)}</span></p><div class="duello">${sq(m.home)}<div class="mid"><strong>${pre?(f?'-':hm(m.date)):`${m.home.score} - ${m.away.score}`}</strong><small class="${m.state==='in'?'on':''}">${esc(f||(pre?'':m.state==='in'?nbTempo(m):nbFine(m)))}</small></div>${sq(m.away)}</div></div>
-  <nav class="tabs" aria-label="Sezioni della partita">${Object.entries({partita:'Partita',stat:'Statistiche',gioc:'Giocatori',clas:'Classifica'}).map(([k,n])=>`<button data-nbs="${k}"${nbSch===k?' aria-current="true"':''}>${n}</button>`).join('')}</nav><div class="nbCorpo">${nbSch==='stat'?nbStat(m,o):nbSch==='gioc'?nbGioc(m,o):nbSch==='clas'?nbClas(m):nbPartita(m,o)}</div>`);
+  <nav class="tabs" aria-label="Sezioni della partita">${Object.entries({partita:'Partita',crono:'Cronaca',stat:'Statistiche',gioc:'Giocatori',clas:'Classifica'}).map(([k,n])=>`<button data-nbs="${k}"${nbSch===k?' aria-current="true"':''}>${n}</button>`).join('')}</nav><div class="nbCorpo">${nbSch==='crono'?caHTML(m,o):nbSch==='stat'?nbStat(m,o):nbSch==='gioc'?nbGioc(m,o):nbSch==='clas'?nbClas(m):nbPartita(m,o)}</div>`);
+  if(fermo&&fermo.e.isConnected)d.scrollTop+=fermo.e.offsetTop-fermo.y;
 }
-// Dettagli a partita in corso: ogni 20 secondi (circa 21 KB l'uno)
-setInterval(()=>{if(!nbId||document.hidden||sport!=='nba')return;const o=nbD.get(nbId),m=nbM();if(!o||Date.now()-o.at>(o.err?8000:m?.state==='in'?20000:300000))nbDett()},2000);
+// Dettagli a partita in corso: ogni 20 secondi, 10 se si guarda la cronaca (circa 21 KB l'uno)
+setInterval(()=>{if(!nbId||document.hidden||sport!=='nba')return;const o=nbD.get(nbId),m=nbM();if(!o||Date.now()-o.at>(o.err?8000:m?.state==='in'?nbSch==='crono'?10000:20000:300000))nbDett()},2000);
 // ---- Le tre palline ----
 const palSport=s=>s==='calcio'?'<img src="stemmi/pallone.png" alt="">':s==='nba'?'<svg class="pSp" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" style="fill:#e8741e"/><path d="M4 30A19 19 0 0 0 38.800 22 19 19 0 0 1 4 30Z" style="fill:#b9520d"/><ellipse cx="14" cy="10" rx="7" ry="4.500" transform="rotate(-32 14 10)" style="fill:#ffb878;opacity:.75"/><path d="M1 20h38M20 1v38M6.800 6.400c7.600 7.400 7.600 19.800 0 27.200M33.200 6.400c-7.600 7.400-7.600 19.800 0 27.200" style="fill:none;stroke:#3a1706;stroke-width:1.800"/></svg>':'<svg class="pSp" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" style="fill:#c9e22f"/><path d="M4 30A19 19 0 0 0 38.800 22 19 19 0 0 1 4 30Z" style="fill:#9dba17"/><ellipse cx="17" cy="8" rx="6" ry="3.500" transform="rotate(-20 17 8)" style="fill:#f4ffab;opacity:.8"/><path d="M7 6.200c8.200 7.800 8.200 19.800 0 27.600M33 6.200c-8.200 7.800-8.200 19.800 0 27.600" style="fill:none;stroke:#fff;stroke-width:2.800;stroke-linecap:round"/></svg>';
 function spPalline(){for(const b of document.querySelectorAll('#sport button'))b.setAttribute('aria-pressed',b.dataset.sport===sport)}
@@ -267,7 +269,7 @@ function spPalline(){for(const b of document.querySelectorAll('#sport button'))b
   d.innerHTML=[['calcio','Calcio'],['nba','Basket'],['tennis','Tennis']].map(([k,n])=>`<button data-sport="${k}" aria-label="${n}">${palSport(k)}</button>`).join('');document.querySelector('.top').append(d);spPalline();
   d.onclick=e=>{const b=e.target.closest('[data-sport]');if(b)spScegli(b.dataset.sport)};
   const c=document.createElement('dialog');c.id='nba';c.setAttribute('aria-label','Partita NBA');$('card').after(c);
-  c.onclick=e=>{const b=e.target.closest('button');if(e.target===c||b?.id==='nbX')return c.close();const gp=e.target.closest('[data-nbp]');if(gp)return nbGApri(gp.dataset.nbp);if(!b||b.dataset.spstar)return;if(b.dataset.nbs){nbSch=b.dataset.nbs;c.scrollTop=0}else if(b.dataset.nbl)nbLato=b.dataset.nbl;else if(b.dataset.spg)spGruppo.nba=b.dataset.spg;nbDisegna()};
+  c.onclick=e=>{const b=e.target.closest('button');if(e.target===c||b?.id==='nbX')return c.close();const gp=e.target.closest('[data-nbp]');if(gp)return nbGApri(gp.dataset.nbp);if(!b||b.dataset.spstar)return;if(b.dataset.nbs){if(nbSch!==b.dataset.nbs)c.querySelector('.nbCorpo').innerHTML='';nbSch=b.dataset.nbs;c.scrollTop=0}else if(b.dataset.caq){caQ=+b.dataset.caq;if(caQ===nbD.get(nbId)?.az?.at(-1)?.q)caQ=null;c.querySelector('.nbCorpo').innerHTML='';c.scrollTop=0}else if(b.dataset.nbl)nbLato=b.dataset.nbl;else if(b.dataset.spg)spGruppo.nba=b.dataset.spg;nbDisegna()};
   c.onclose=()=>{nbId=null};
   for(const b of document.querySelectorAll('#viste [data-sv]'))b.addEventListener('click',()=>{spVista=b.dataset.sv;scrollTo({top:0,behavior:'instant'});render();if(spVista==='clas')spClas();else load()});
   document.addEventListener('click',e=>{const a=e.target.closest('#main [data-spg]');if(a){spGruppo[sport]=a.dataset.spg;render()}});
