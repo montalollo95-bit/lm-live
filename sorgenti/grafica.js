@@ -352,6 +352,7 @@ r("function cardHTML(m){\n",fs.readFileSync(D+'cronaca.js','utf8')+"function car
 r("const TABS={partita:'Partita',","const TABS={partita:'Partita',cronaca:'Cronaca',");
 r("fil={ultime:'tutte',testa:'tutte'}","fil={ultime:'tutte',testa:'tutte',cronaca:'tutto'}");
 r("tiri=readTiri(j);\n","tiri=readTiri(j);cron=readCronaca(j)||cron;\n");
+r("stats=readStats(j);","stats=readStats(j,stats);");
 r("tiri=old?.tiri;const segno","tiri=old?.tiri,cron=old?.cron;const segno");
 r("flow,tiri,segno}","flow,tiri,cron,segno}");
 r(":tab==='forma'?lineupHTML(m)",":tab==='cronaca'?cronacaHTML(m):tab==='forma'?lineupHTML(m)");

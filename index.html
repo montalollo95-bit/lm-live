@@ -1010,8 +1010,8 @@ main h2,main h2 *{font-stretch:100%}main h2{font-weight:800}
 #card .mid{position:relative}#card .mid .recu{position:absolute;top:100%;left:50%;width:max-content;margin-left:-75px;min-width:150px;text-align:center;color:#fff;font-size:13px;font-weight:700;font-stretch:100%;line-height:1.2;text-shadow:0 1px 4px #0006;animation:compare .5s both}
 /* Sbircia: dito tenuto su una partita */
 .match{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-#sbircia{position:fixed;inset:0;z-index:60;background:#071330b0;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .16s,visibility 0s .16s}#sbircia.su{opacity:1;visibility:visible;transition:opacity .16s}
-#sbircia>div{position:absolute;overflow:hidden;border-radius:14px;background:var(--piano);color:var(--ink);box-shadow:0 18px 50px #000a;scale:.97;transition:scale .18s}#sbircia.su>div{scale:1}
+#sbircia{position:fixed;inset:0;padding-top:calc(10px + env(safe-area-inset-top));z-index:60;background:#071330b0;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .16s,visibility 0s .16s}#sbircia.su{opacity:1;visibility:visible;transition:opacity .16s}
+#sbircia>div{position:absolute;overflow:hidden;border-radius:14px;background:var(--piano);color:var(--ink);box-shadow:0 18px 50px #000a;scale:.97;transform-origin:50% 100%;transition:scale .18s}#sbircia.su>div{scale:1;transition:scale .18s,top .2s}
 #sbircia .match{border-radius:0;background:#fff;box-shadow:none}#sbircia ul{margin:0;padding:3px 14px;list-style:none}#sbircia li{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px;font-weight:700}#sbircia li+li{border-top:1px solid var(--line)}#sbircia li em{flex:none;width:44px;color:#1747ff;font-style:normal;font-weight:800}#sbircia li .crest{flex:none;width:24px;height:24px}#sbircia li .crest img{width:100%;height:100%;object-fit:contain}#sbircia li b{margin-left:auto;font-weight:850;white-space:nowrap}
 #sbircia p{margin:0;padding:15px;color:var(--soft);font-size:14.5px;text-align:center}#sbircia .num{display:flex;gap:8px;padding:4px 12px 12px}#sbircia .num div{flex:1;padding:8px 2px;border-radius:11px;background:#fff;text-align:center}#sbircia .num small{display:block;color:var(--soft);font-size:12.5px}#sbircia .num b{font-size:17px;font-weight:850}
 /* Scorri tra le partite: la copia che esce */
@@ -1926,7 +1926,7 @@ async function loadLineup(m){
     series=(j.seasonseries||[]).flatMap(x=>x.events||[]).map(oldGame).filter(Boolean);
     for(const k of j.keyEvents||[])if(k.type?.type==='substitution'){const [a,b]=k.participants||[],t=minuto(k);if(a)into[a.athlete?.id]=t;if(b)off[b.athlete?.id]=t}
     if(m.old)fillOld(m,j);
-    stats=readStats(j);flow=readFlow(j);tiri=readTiri(j);cron=readCronaca(j)||cron;
+    stats=readStats(j,stats);flow=readFlow(j);tiri=readTiri(j);cron=readCronaca(j)||cron;
     teams={};
     for(const t of j.rosters||[]){
       const ps=(t.roster||[]).map(p=>({id:String(p.athlete?.id||''),pos:p.position?.abbreviation||'',n:p.jersey||'',who:p.athlete?.shortName||p.athlete?.displayName||'?',start:!!p.starter,nome:p.athlete?.displayName||p.athlete?.shortName||'?',ruolo:RUOLO(p.position?.displayName||''),st:p.stats?.length?Object.fromEntries(p.stats.map(x=>[x.name,x.displayValue??x.value])):null,in:sub(p.subbedIn)?into[p.athlete?.id]??'':null,out:sub(p.subbedOut)?off[p.athlete?.id]??'':null}));
@@ -2622,10 +2622,25 @@ function wireMine(){
   m.addEventListener('submit',e=>{e.preventDefault();if(saveEdit()!==false)m.close()});
 }
 // Statistiche: voce ESPN, nome, e se lo zero a zero va nascosto perché vuol dire "dato non raccolto".
-const STATS=[['possessionPct','Possesso palla',1,'%'],['totalShots','Tiri'],['shotsOnTarget','Tiri in porta'],['blockedShots','Tiri respinti',1],['wonCorners','Calci d\'angolo'],['foulsCommitted','Falli'],['offsides','Fuorigioco'],['yellowCards','Ammoniti'],['redCards','Espulsi'],['saves','Parate',1],['totalPasses','Passaggi',1],['accuratePasses','Passaggi riusciti',1],['totalCrosses','Cross',1],['effectiveTackles','Contrasti vinti',1],['interceptions','Intercetti',1],['effectiveClearance','Respinte',1]];
-function readStats(j){
+const STATS=[['possessionPct','Possesso palla',1,'%'],['totalShots','Tiri'],['tiriArea','Tiri da dentro l\'area'],['shotsOnTarget','Tiri in porta'],['blockedShots','Tiri respinti',1],['wonCorners','Calci d\'angolo'],['foulsCommitted','Falli'],['offsides','Fuorigioco'],['yellowCards','Ammoniti'],['redCards','Espulsi'],['saves','Parate',1],['totalPasses','Passaggi',1],['accuratePasses','Passaggi riusciti',1],['totalCrosses','Cross',1],['effectiveTackles','Contrasti vinti',1],['interceptions','Intercetti',1],['effectiveClearance','Respinte',1]];
+// Tiri da dentro l'area: ESPN non dà il totale, ma lo scrive tiro per tiro nella cronaca. Rigori dentro, punizioni dirette fuori; "posizione defilata" si decide dalle coordinate.
+const daDentro=(t,s,p)=>/penalty/.test(t)?1:/outside the box|long range|more than|direct free kick|from a free kick/.test(s)?0:/of the box|six yard|very close/.test(s)?1:p.fieldPositionX==null?null:+(p.fieldPositionX>=84.3&&Math.abs(p.fieldPositionY-50)<=29.7);
+function contaArea(j,o){
+  const lato={},n={home:0,away:0},letti={home:0,away:0};for(const c of j.header?.competitions?.[0]?.competitors||[])lato[c.team?.displayName]=c.homeAway;
+  for(const c of j.commentary||[]){
+    const p=c.play,t=p?.type?.type||'',w=lato[p?.team?.displayName];
+    if(!w||(p.period?.number||1)>4||!/^goal|^penalty---(scored|saved|missed)|woodwork|^shot-(on|off)-target|^shot-blocked/.test(t))continue;
+    const d=daDentro(t,(p.text||c.text||'').toLowerCase().split('assisted by')[0],p);if(d==null)continue;letti[w]++;n[w]+=d;
+  }
+  // Si mostra solo se la cronaca racconta (quasi) tutti i tiri: in diretta può essere indietro di un paio.
+  const tot=w=>o[w]?.totalShots,ok=w=>tot(w)!=null&&letti[w]>=tot(w)-Math.max(2,tot(w)*.15);
+  if(letti.home+letti.away&&ok('home')&&ok('away'))for(const w of['home','away'])o[w].tiriArea=Math.min(n[w],tot(w));
+}
+function readStats(j,prima){
   const o={};for(const t of j.boxscore?.teams||[]){const x={};for(const s of t.statistics||[]){const n=parseFloat(s.displayValue);if(Number.isFinite(n))x[s.name]=n}o[t.homeAway]=x}
   const sum=['totalShots','foulsCommitted','wonCorners','possessionPct'].reduce((n,k)=>n+(o.home?.[k]||0)+(o.away?.[k]||0),0);
+  contaArea(j,o);
+  if(o.home&&o.away&&o.home.tiriArea==null&&prima?.home?.tiriArea!=null)for(const w of['home','away'])o[w].tiriArea=prima[w].tiriArea; // risposta senza cronaca: resta l'ultimo conto buono
   return sum?o:null;
 }
 function statsHTML(m){
@@ -3447,7 +3462,7 @@ function tick(){
   $('clock').innerHTML=`<b>${new Date().toLocaleTimeString('it-IT')}</b>${agg?` · aggiornato ${s<3?'adesso':s<100?s+' s fa':Math.round(s/60)+' min fa'}`:''}`;
 }
 // ---- Sbircia (chiesto dall'utente): tenendo il dito su una partita si vedono gol, rossi e numeri senza aprirla; togliendo il dito sparisce ----
-let sbId=null,sbAtt=0,sbGiro=0,sbFine=0,sbDa=null;
+let sbId=null,sbAtt=0,sbGiro=0,sbFine=0,sbDa=null,sbTop=0,sbSotto=0;
 function sbHTML(m){
   const ev=['home','away'].flatMap(w=>m[w].events.filter(e=>e.kind!=='yellow').map(e=>({...e,w}))).sort((a,b)=>a.at-b.at),n={home:0,away:0};
   const righe=ev.map(e=>{if(e.kind==='goal')n[e.w]++;return`<li><em>${esc(e.min)}</em>${crest(m[e.w])}<span>${esc(e.who)}</span>${e.kind==='goal'?`<b>${n.home} - ${n.away}</b>`:'<b class="dieci" role="img" aria-label="espulso">1</b>'}</li>`}).join('');
@@ -3457,15 +3472,20 @@ function sbHTML(m){
 }
 function sbDisegna(){
   const m=sbId&&inList(sbId);if(!m)return sbChiudi();
-  morph($('sbircia').firstElementChild,sbHTML(m));
+  morph($('sbircia').firstElementChild,sbHTML(m));sbPosto();
+}
+// Sempre sopra il dito, che altrimenti copre (chiesto dall'utente). Si lascia già il posto ai numeri in arrivo, così il riquadro non si sposta.
+function sbPosto(){
+  const o=$('sbircia'),b=o.firstElementChild,m=inList(sbId),arriva=!m||isFl(m.id)?0:played(m)?(lineups.get(m.id)?.teams||b.querySelector('.num')?0:72):b.querySelector('.arrivano')||['home','away'].every(w=>facts.get(pastKey(m,w))?.val)?0:215,h=b.offsetHeight+arriva,su=parseFloat(getComputedStyle(o).paddingTop)||10;
+  sbTop=Math.min(sbTop,Math.max(su,sbSotto-h));b.style.top=sbTop+'px';
 }
 function sbApri(a){
   const m=inList(a.dataset.id);if(!m||open)return;
   sbId=m.id;let o=$('sbircia');
   if(!o){o=document.createElement('div');o.id='sbircia';o.innerHTML='<div></div>';document.body.append(o)}
   if(!isFl(m.id)&&played(m))loadLineup(m); // FlashScore: nessuna chiamata in più
-  sbDisegna();o.className='';const r=a.getBoundingClientRect(),b=o.firstElementChild;b.style.left=r.left+'px';b.style.width=r.width+'px';b.style.top='0';
-  b.style.top=Math.max(10,Math.min(r.top,innerHeight-Math.max(b.offsetHeight,230)-24))+'px';void o.offsetWidth;o.className='su';
+  const r=a.getBoundingClientRect(),b=o.firstElementChild;o.className='';b.style.left=r.left+'px';b.style.width=r.width+'px';
+  sbTop=innerHeight;sbSotto=Math.min(r.top-8,sbDa[1]-40);sbDisegna();void o.offsetWidth;o.className='su';
   clearInterval(sbGiro);sbGiro=setInterval(sbDisegna,400);
 }
 function sbChiudi(){clearTimeout(sbAtt);clearInterval(sbGiro);if(!sbId)return;sbId=null;sbFine=Date.now();$('sbircia').className=''}
@@ -3603,7 +3623,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende solo quando l'app va in secondo piano, mai davanti agli occhi (chiesto dall'utente).
-const VERS=1798662093;
+const VERS=1798766755;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.
