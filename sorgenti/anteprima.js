@@ -38,8 +38,7 @@ function anSquadra(d,casa,capo){
 function readCapi(j){const o={};for(const t of j.leaders||[]){const a=t.leaders?.find(x=>x.name==='goalsLeaders')?.leaders?.[0],g=Number(String(a?.shortDisplayValue||a?.displayValue||'').match(/(?:G|Goals): (\d+)/)?.[1]);if(g>0&&a.athlete?.displayName)o[t.team.id]={n:a.athlete.displayName,g}}return o}
 // Notizie SOLO su questa partita (l'utente: "sono notizie di partite precedenti, non mi servono"): titoli di TuttoMercatoWeb già raccolti, si leggono dentro l'app.
 // Servono tutte e tre: uscita dopo l'ultima partita di entrambe; niente mercato; tutte e due le squadre (anche nel sommario), oppure una sola ma con convocati, formazione, assenti o vigilia. Se non ce n'è, la parte non compare.
-const anSi=/convocat|formazion|infortun|squalific|rientr|recuper|indisponibil|conferenza|le scelte|scelte anti|vigilia|\bout\b|ballottagg|assent|in dubbio|lesione|arbitr|si ferma|\bsalta|problema (al|muscol|fisic)|designa|dove vederla/i,anGara=/contro|sfida|\bmatch\b|\bgara\b|domani|stasera|[\p{L}]-[\p{Lu}]/u,anNo=/primavera|under ?\d|women|femminile|fantacalcio|mercato|milion|riscatto|prestito|in chiusura|tratta|cifra|clausola|offerta|concorrenza|cessione|acquisto|visite mediche|arrivo|formula|contatti|accelerata|accordo|rinnov|cifre|\bliga\b|giugno|\bpista\b|sblocca|rientra dal|rientro alla base|avremmo|^\d{1,2} \w+ (19|20)\d\d|pagelle|ex /i;
-let anNzDa=0;
+const anSi=/convocat|formazion|infortun|squalific|rientr|recuper|indisponibil|conferenza|le scelte|scelte anti|vigilia|\bout\b|ballottagg|assent|in dubbio|lesione|arbitr|si ferma|\bsalta|problema (al|muscol|fisic)|designa|dove vederla/i,anGara=/contro|sfida|\bmatch\b|\bgara\b|domani|stasera|[\p{L}]-[\p{Lu}]/u,anNo=/primavera|under ?\d|women|femminile|fantacalcio|mercato|milion|riscatto|prestito|in chiusura|tratta|cifra|clausola|offerta|concorrenza|cessione|acquisto|visite mediche|arrivo|formula|contatti|accelerata|accordo|rinnov|cifre|\bliga\b|giugno|\bpista\b|sblocca|rientra dal|rientro alla base|avremmo|sulle tracce|verso il rientro dall|^\d{1,2} \w+ (19|20)\d\d|pagelle|ex /i;
 function anNotizie(m,H,A){
   if(!nz.n)return[];
   const qh=nzCerca(m.home.name),qa=nzCerca(m.away.name),fine=d=>d.ult?+d.ult.date+2.5*36e5:0,da=Math.max(fine(H),fine(A),+m.date-6*864e5)/1000,visti=new Set,l=[];
@@ -55,6 +54,36 @@ function anNotizieHTML(m,H,A){
   const l=anNotizie(m,H,A);if(!l.length)return'';
   return`<h5><span>Notizie sulla partita</span></h5><div class="anNz">${l.map(({n,h,a})=>`<a href="${esc(n.u)}"${n.i?` data-nz="${esc(n.i)}"`:''} target="_blank" rel="noopener noreferrer"><span class="chi">${h?crest(m.home):''}${a?crest(m.away):''}</span><span>${esc(n.t)}<small>${esc(nzQuando(n.d*1000))}</small></span></a>`).join('')}</div><p class="fonte">Notizie di TuttoMercatoWeb</p>`;
 }
+// "Da sapere": quando su questa partita non c'è nessuna notizia, al suo posto fatti calcolati dai dati, mai già scritti in "Forma attuale".
+function anSapere(m,H,A,righe,x){
+  const o=[],n=t=>esc(t.name),P=r=>Number(r?.pt),G=r=>Number(r?.g);
+  // classifica: cosa cambia con una vittoria (solo sorpassi sicuri, con i punti) e quanto manca alla zona retrocessione
+  const unica=H.r&&A.r&&righe.includes(H.r)&&righe.includes(A.r)&&new Set(righe.map(r=>r.pos)).size===righe.length;
+  if(unica&&G(H.r)>=3)for(const d of[H,A]){
+    const pt=P(d.r)+3,pos=1+righe.filter(r=>r!==d.r&&P(r)>=pt).length;
+    if(pos<d.r.pos)o.push([4+(d.r.pos-pos)/10,[d],`Con una vittoria ${n(d.t)} sale a ${pt} punti e ${pos===1?'va in testa alla classifica':`passa almeno dal ${d.r.pos}° al ${pos}° posto`}.`]);
+    const giu=righe.filter(r=>r.zone?.[0]==='Retrocessione').sort((p,q)=>p.pos-q.pos)[0];
+    if(giu&&giu!==d.r&&d.r.pos<giu.pos){const v=P(d.r)-P(giu);if(v<=5)o.push([5,[d],v?`${n(d.t)} ha solo ${anPl(v,'punto','punti')} di vantaggio sulla zona retrocessione.`:`${n(d.t)} ha gli stessi punti della zona retrocessione.`])}
+  }
+  // tanti o pochi gol nelle ultime 10
+  for(const d of[H,A]){
+    const l=d.tutte.slice(0,10);if(l.length<10)continue;const t=l.filter(g=>g.home.score+g.away.score>2).length,e=l.filter(g=>g.home.score&&g.away.score).length;
+    if(t>=7)o.push([3+t/10,[d],`Tanti gol con ${n(d.t)}: almeno 3 in ${t===10?'tutte le':t+' delle'} ultime 10 partite.`]);else if(t<=3)o.push([3+(10-t)/10,[d],`Pochi gol con ${n(d.t)}: al massimo 2 in ${t?10-t+' delle':'tutte le'} ultime 10 partite.`]);
+    else if(e>=7)o.push([3+e/20,[d],`Con ${n(d.t)} hanno segnato tutte e due le squadre in ${e===10?'tutte le':e+' delle'} ultime 10 partite.`]);
+  }
+  if(x.length>=4){
+    const t=x.reduce((s,g)=>s+g.home.score+g.away.score,0),k=anSerie(x,g=>result(g,H.id)==='N');
+    const v=anSerie(x,g=>result(g,H.id)!=='P'),w=anSerie(x,g=>result(g,H.id)!=='V');
+    if(v>=4)o.push([4.5,[H,A],`${n(H.t)} non perde contro ${n(A.t)} da ${v===5?'almeno ':''}${v} sfide.`]);else if(w>=4)o.push([4.5,[H,A],`${n(A.t)} non perde contro ${n(H.t)} da ${w===5?'almeno ':''}${w} sfide.`]);
+    else if(k>=2)o.push([4.2,[H,A],`Le ultime ${k} sfide tra queste due squadre sono finite in pareggio.`]);
+    o.push([2.5,[H,A],`Nelle ultime ${x.length} sfide ${anPl(t,'gol','gol')} in tutto: ${(t/x.length).toFixed(1).replace('.',',')} a partita.`]);
+  }
+  // riposo diverso
+  const gg=d=>Math.round((new Date(m.date).setHours(12,0,0,0)-new Date(d.ult.date).setHours(12,0,0,0))/864e5),h=gg(H),a=gg(A);
+  if(h<=10&&a<=10&&Math.abs(h-a)>=2){const[s,t,i,j]=h>a?[H,A,h,a]:[A,H,a,h];o.push([3.9,[s],`${n(s.t)} arriva con più riposo: ${i} giorni dall'ultima partita, contro ${j} di ${n(t.t)}.`])}
+  return o.sort((p,q)=>q[0]-p[0]).slice(0,4);
+}
+const anSapereHTML=l=>l.length?`<h5><span>Da sapere</span></h5><div class="anNz">${l.map(([,d,t])=>`<div><span class="chi">${d.map(y=>crest(y.t)).join('')}</span><span>${t}</span></div>`).join('')}</div>`:'';
 function anteprimaHTML(m){
   if(m.state!=='pre'||isFl(m.id)||!m.home.id||!m.away.id)return'';
   loadPast(m);const kc='c|'+m.comp;fact(kc,3e5,()=>getTable(m.comp));
@@ -66,5 +95,5 @@ function anteprimaHTML(m){
   const righe=(facts.get(kc)?.val||[]).flatMap(g=>g.rows),H=anDati(m,'home',righe),A=anDati(m,'away',righe);if(!H.es.length||!A.es.length)return'';
   const g=[anGancio(H,true),anGancio(A,false)],b=t=>`<b>${esc(t.name)}</b>`;
   const x=joinGames(l.series||[],facts.get(pastKey(m,'home'))?.val||[]).filter(e=>e.id!==m.id&&e.date<m.date&&[e.home.id,e.away.id].includes(H.id)&&[e.home.id,e.away.id].includes(A.id)).slice(0,5),c=k=>x.filter(e=>result(e,H.id)===k).length,u=x[0],no=t=>esc(t.id===H.id?m.home.name:m.away.name);
-  return`<section class="ante"><h4>Anteprima</h4><p class="capo">${b(m.home)} ${g[0]}, ${g[0]===g[1]?`e anche ${b(m.away)}`:`${b(m.away)} ${g[1]}`}.</p>${anNotizieHTML(m,H,A)}<h5 class="parte"><span>Forma attuale</span></h5>${anSquadra(H,true,l.capi?.[H.id])}${anSquadra(A,false,l.capi?.[A.id])}${u?`<h5><span>Precedenti</span></h5><p>${x.length>1?`Ultime ${x.length} sfide: ${esc(m.home.name)} ${anVi(c('V'))}, ${c('N')?anPl(c('N'),'pareggio','pareggi'):'nessun pareggio'}, ${esc(m.away.name)} ${anVi(c('P'))}. `:''}L'ultima il ${u.date.toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})}: ${no(u.home)} - ${no(u.away)} ${u.home.score}-${u.away.score}.</p>`:''}</section>`;
+  return`<section class="ante"><h4>Anteprima</h4><p class="capo">${b(m.home)} ${g[0]}, ${g[0]===g[1]?`e anche ${b(m.away)}`:`${b(m.away)} ${g[1]}`}.</p>${anNotizieHTML(m,H,A)||anSapereHTML(anSapere(m,H,A,righe,x))}<h5 class="parte"><span>Forma attuale</span></h5>${anSquadra(H,true,l.capi?.[H.id])}${anSquadra(A,false,l.capi?.[A.id])}${u?`<h5><span>Precedenti</span></h5><p>${x.length>1?`Ultime ${x.length} sfide: ${esc(m.home.name)} ${anVi(c('V'))}, ${c('N')?anPl(c('N'),'pareggio','pareggi'):'nessun pareggio'}, ${esc(m.away.name)} ${anVi(c('P'))}. `:''}L'ultima il ${u.date.toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})}: ${no(u.home)} - ${no(u.away)} ${u.home.score}-${u.away.score}.</p>`:''}</section>`;
 }
