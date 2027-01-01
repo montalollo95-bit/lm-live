@@ -13,12 +13,12 @@ function readTiri(j){
     if(!es||!w)return null;
     const s=(p.text||'').toLowerCase(),rig=/penalty/.test(t),m=Math.round(Math.hypot((100-p.fieldPositionX)*1.05,(50-p.fieldPositionY)*.68));
     const come=[rig?'rigore':'',/header/.test(s)?'di testa':/left foot/.test(s)?'di sinistro':/right foot/.test(s)?'di destro':'',rig?'':/very close/.test(s)?'da due passi':/outside the box|long range|more than/.test(s)?'da fuori area':/difficult angle/.test(s)?'da posizione defilata':/centre of the box/.test(s)?'dal centro dell\'area':/left side of the/.test(s)?'dal lato sinistro dell\'area':/right side of the/.test(s)?'dal lato destro dell\'area':'',rig?'':`circa ${m} m dalla porta`].filter(Boolean).join(', ');
-    return{id:String(p.id),w,es,min:p.clock?.displayValue||'',who:mChi(p.text)||p.participants?.[0]?.athlete?.displayName||'Giocatore non indicato',come,x:mX(w,p.fieldPositionX),y:mY(w,p.fieldPositionY),x2:p.fieldPosition2X==null?null:mX(w,p.fieldPosition2X),y2:mY(w,p.fieldPosition2Y??50)};
+    return{id:String(p.id),w,es,per:p.period?.number||1,min:p.clock?.displayValue||'',who:mChi(p.text)||p.participants?.[0]?.athlete?.displayName||'Giocatore non indicato',come,x:mX(w,p.fieldPositionX),y:mY(w,p.fieldPositionY),x2:p.fieldPosition2X==null?null:mX(w,p.fieldPosition2X),y2:mY(w,p.fieldPosition2Y??50)};
   }).filter(Boolean);
 }
 const mSegno=(es,x,y)=>es==='gol'?`<circle class="pieno" cx="${x}" cy="${y}" r="2.7"></circle><path class="stella" transform="translate(${x} ${y}) scale(1.75)" d="M0-1 .24-.31.95-.31.38.12.59.81 0 .4-.59.81-.38.12-.95-.31-.24-.31Z"></path>`:es==='parato'?`<circle class="pieno" cx="${x}" cy="${y}" r="1.7"></circle>`:es==='respinto'?`<path class="croce" d="M${x-1.3} ${y-1.3}l2.6 2.6m0-2.6l-2.6 2.6"></path>`:es==='palo'?`<path class="palo" d="M${x-1.4} ${y-1.4}h2.8v2.8h-2.8Z"></path>`:`<circle class="vuoto" cx="${x}" cy="${y}" r="1.45"></circle>`;
 let tiriDi=null,tiroSu=null,toccato=null; // partita con la mappa aperta e tiro scelto
-const mTiri=m=>lineups.get(m.id)?.tiri||[];
+const mTiri=m=>{const l=lineups.get(m.id)?.tiri||[],n=teN();return n?l.filter(e=>e.per===n):l}; // con 1° o 2° tempo scelto, solo i tiri di quel tempo
 function toccaTiro(m,id){
   const l=mTiri(m),t=l.find(e=>e.id===id);if(!t)return;
   // Tiri quasi nello stesso punto: toccando ancora lo stesso segno si passa a quello coperto.

@@ -22,7 +22,7 @@ const nbFine=m=>m.per>4?nbQuarto(m.per):'FT';
 const nbTempo=m=>/HALFTIME/.test(m.nome)?'HT':/END_PERIOD/.test(m.nome)||/^0?:?0?0(\.0)?$/.test(m.clock)?'Fine '+nbQuarto(m.per):nbQuarto(m.per)+' '+m.clock;
 function nbRiga(m){
   const f=nbFerma(m),pre=m.state==='pre'||f,t=(x,w)=>`<div class="team${x.win?' win':''}">${crest(x)}<span${x.name.length>10?' class="lungo"':''}>${esc(x.name)}</span></div><div class="score">${pre?(w==='home'?esc(f||hm(m.date)):''):x.score}</div>`;
-  const q=pre?'<span aria-hidden="true">-</span>':m.state==='post'?nbFine(m):/HALFTIME/.test(m.nome)?'HT':`${esc(nbQuarto(m.per))}<small>${/END_PERIOD/.test(m.nome)?'fine':esc(m.clock)}</small>`;
+  const q=pre?'<span aria-hidden="true">-</span>':m.state==='post'?nbFine(m):/HALFTIME/.test(m.nome)?'HT':`<span class="nbq">${esc(nbQuarto(m.per))}</span><small>${/END_PERIOD/.test(m.nome)?'fine':esc(m.clock)}</small>`;
   return`<article class="match nb${m.state==='in'?' live':pre?' pre'+(f?' parola':''):''}" data-sp="${esc(m.id)}" role="button" tabindex="0" aria-haspopup="dialog"><div class="when sigla">${q}</div>${t(m.home,'home')}${t(m.away,'away')}</article>`;
 }
 // ---- Tennis: elenco, una riga per partita con i set ----

@@ -32,7 +32,7 @@ function seCambia(m){
   }
   setTimeout(()=>{R.style.overflowAnchor=''},500);
   if(!seLista().length)seViaTimer=setTimeout(()=>{if(!seLista().length){seVia='';render()}},500);
-  toast(c?`${m.home.name} - ${m.away.name}: tolta dalle seguite`:`${m.home.name} - ${m.away.name}: la trovi in Partite, sotto i menù`);clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('toast').textContent=''},2600);
+  toast(c?`${m.home.name} - ${m.away.name}: tolta dalle seguite`:`${m.home.name} - ${m.away.name}: aggiunta alle Seguite`);clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('toast').textContent=''},2600);
 }
 // Le seguite che non sono nel giorno o nel campionato mostrato si chiedono a parte, solo mentre si guarda Partite.
 async function seAggiorna(){
@@ -76,4 +76,5 @@ setInterval(seAggiorna,LIVE);document.addEventListener('visibilitychange',()=>{i
   $('main').addEventListener('mousedown',e=>{if(e.button||Date.now()-dito<1000)return;parte(e.target.closest('.match,.tn'),e.clientX,e.clientY)});
   addEventListener('mousemove',e=>{if(g&&!e.buttons)return void lascia(false);if(muove(e.clientX,e.clientY))e.preventDefault()});
   addEventListener('mouseup',()=>lascia(true));
+  $('main').addEventListener('dragstart',e=>{if(e.target.closest?.('.match,.tn'))e.preventDefault()}); // col mouse, partendo dallo stemma, il browser trascinava l'immagine
 }

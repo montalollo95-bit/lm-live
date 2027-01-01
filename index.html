@@ -1123,6 +1123,19 @@ html.dentro{height:100%;overflow:hidden}html.dentro body{position:fixed;inset:0;
 #card .plate .orlo img,.fascia .grande .orlo img,#card .golone .orlo img{filter:none}
 /* Telefoni stretti: la classifica in diretta con i nomi lunghi sta tutta dentro */
 @media(max-width:374px){.tab td,.tab th{padding:0 2px}.tab .nm{gap:4px}}
+/* Spazi corti e uguali (8px) tra menù, comandi, Seguite, Live ed elenco (chiesto dall'utente) */
+header{padding-bottom:8px}.comandi{margin-top:0}#live{margin-top:0}#live+.rest>.comandi,.barraSel+.msg{margin-top:8px}
+.rest>.apre.seg:first-child .seguite{margin-top:0}.apre.seg .seguite{margin-bottom:2px}.rest>.apre.seg:first-child:not(.su)+section{margin-top:0}
+.segLive{padding-block:0!important}.segLive .apre.seg .seguite{margin:0}.segLive+#live{transition:margin-top .42s}.segLive:has(.su)+#live{margin-top:8px}
+@media(hover:none){.tools>button:not([aria-pressed=true]):hover{background:var(--vetro)}}
+/* Partita già tra le seguite: puntina nell'angolo della riga, non sposta niente */
+:root{--pin:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 2h8v2l-1 1 .7 5L19 13v2H5v-2l3.300-3L9 5 8 4z'/%3E%3Cpath d='M11 15h2v5l-1 3-1-3z'/%3E%3C/svg%3E")}
+*:not(.seguite)>.grid>.segnata .when{position:relative;padding-top:15px!important}*:not(.seguite)>.grid>.segnata .when::after{content:"";position:absolute;top:4px;left:50%;width:14px;height:14px;margin-left:-7px;background:currentColor;-webkit-mask:var(--pin) 50%/contain no-repeat;mask:var(--pin) 50%/contain no-repeat}
+*:not(.seguite)>.grid>.segnata .when:has(>span[aria-hidden])::after{top:50%;width:17px;height:17px;margin:-8.5px 0 0 -8.5px}*:not(.seguite)>.grid>.segnata .when>span[aria-hidden]{visibility:hidden}
+/* NBA in corso: quarto piccolo sopra e tempo grande sotto, vicini e al centro; con la puntina accanto al quarto */
+.match.nb.live .when:has(small){display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;padding:0!important}
+.match.nb.live .nbq{display:flex;align-items:center;gap:3px;font-size:11.5px;line-height:12px;font-weight:700;opacity:.92}.match.nb.live .when small{font-size:15px;line-height:15px;font-weight:850;font-stretch:84%;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+*:not(.seguite)>.grid>.nb.segnata .when:has(small)::after{content:none}*:not(.seguite)>.grid>.nb.segnata .nbq::before{content:"";width:10px;height:11px;background:currentColor;-webkit-mask:var(--pin) 50%/contain no-repeat;mask:var(--pin) 50%/contain no-repeat}
 </style>
 <header><div class="wrap">
   <div class="top"><img class="marchio" src="stemmi/lmlive.png" width="308" height="400" alt="Diretta Risultati Live"><h1><span>LM <em>LIVE</em></span></h1><p><span id="day"></span><span id="status">Caricamento…</span><span id="clock" aria-hidden="true"></span></p></div>
@@ -1458,12 +1471,12 @@ function readTiri(j){
     if(!es||!w)return null;
     const s=(p.text||'').toLowerCase(),rig=/penalty/.test(t),m=Math.round(Math.hypot((100-p.fieldPositionX)*1.05,(50-p.fieldPositionY)*.68));
     const come=[rig?'rigore':'',/header/.test(s)?'di testa':/left foot/.test(s)?'di sinistro':/right foot/.test(s)?'di destro':'',rig?'':/very close/.test(s)?'da due passi':/outside the box|long range|more than/.test(s)?'da fuori area':/difficult angle/.test(s)?'da posizione defilata':/centre of the box/.test(s)?'dal centro dell\'area':/left side of the/.test(s)?'dal lato sinistro dell\'area':/right side of the/.test(s)?'dal lato destro dell\'area':'',rig?'':`circa ${m} m dalla porta`].filter(Boolean).join(', ');
-    return{id:String(p.id),w,es,min:p.clock?.displayValue||'',who:mChi(p.text)||p.participants?.[0]?.athlete?.displayName||'Giocatore non indicato',come,x:mX(w,p.fieldPositionX),y:mY(w,p.fieldPositionY),x2:p.fieldPosition2X==null?null:mX(w,p.fieldPosition2X),y2:mY(w,p.fieldPosition2Y??50)};
+    return{id:String(p.id),w,es,per:p.period?.number||1,min:p.clock?.displayValue||'',who:mChi(p.text)||p.participants?.[0]?.athlete?.displayName||'Giocatore non indicato',come,x:mX(w,p.fieldPositionX),y:mY(w,p.fieldPositionY),x2:p.fieldPosition2X==null?null:mX(w,p.fieldPosition2X),y2:mY(w,p.fieldPosition2Y??50)};
   }).filter(Boolean);
 }
 const mSegno=(es,x,y)=>es==='gol'?`<circle class="pieno" cx="${x}" cy="${y}" r="2.7"></circle><path class="stella" transform="translate(${x} ${y}) scale(1.75)" d="M0-1 .24-.31.95-.31.38.12.59.81 0 .4-.59.81-.38.12-.95-.31-.24-.31Z"></path>`:es==='parato'?`<circle class="pieno" cx="${x}" cy="${y}" r="1.7"></circle>`:es==='respinto'?`<path class="croce" d="M${x-1.3} ${y-1.3}l2.6 2.6m0-2.6l-2.6 2.6"></path>`:es==='palo'?`<path class="palo" d="M${x-1.4} ${y-1.4}h2.8v2.8h-2.8Z"></path>`:`<circle class="vuoto" cx="${x}" cy="${y}" r="1.45"></circle>`;
 let tiriDi=null,tiroSu=null,toccato=null; // partita con la mappa aperta e tiro scelto
-const mTiri=m=>lineups.get(m.id)?.tiri||[];
+const mTiri=m=>{const l=lineups.get(m.id)?.tiri||[],n=teN();return n?l.filter(e=>e.per===n):l}; // con 1° o 2° tempo scelto, solo i tiri di quel tempo
 function toccaTiro(m,id){
   const l=mTiri(m),t=l.find(e=>e.id===id);if(!t)return;
   // Tiri quasi nello stesso punto: toccando ancora lo stesso segno si passa a quello coperto.
@@ -1559,12 +1572,49 @@ function tinta(t){
 const tinte=m=>`--a:${tinta(m.home)};--b:${tinta(m.away)}`;
 // Fondo della testata: campo scuro diviso in diagonale, angoli accesi con un filo di luce, stadio sopra (stadio-testata.webp, disegnato da noi).
 const fondoTestata=()=>`<svg class="fondo" viewBox="0 0 1600 640" preserveAspectRatio="none" aria-hidden="true"><defs>${[['a',0,1],['b',1,0]].map(([k,x,y])=>`<linearGradient id="f${k}" x1="${x}" x2="${y}" y1="0" y2="0"><stop offset="0" class="s1"></stop><stop offset=".56" class="s2"></stop></linearGradient><linearGradient id="l${k}" x1="${x}" x2="${y}" y1="1" y2="0"><stop offset="0" stop-opacity="0"></stop><stop offset=".5"></stop><stop offset="1" stop-opacity="0"></stop></linearGradient>`).join('')}</defs><g class="ca"><path fill="url(#fa)" d="M0 0H925L690 640H0Z"></path><path class="ang" d="M0 0H300L0 460Z"></path><path class="filo" stroke="url(#la)" d="M299 0L0 459"></path></g><g class="cb"><path fill="url(#fb)" d="M925 0H1600V640H690Z"></path><path class="ang" d="M1600 300V640H1385Z"></path><path class="filo" stroke="url(#lb)" d="M1600 301L1386 640"></path></g></svg>`;
+// ---- Statistiche Totali / 1° tempo / 2° tempo (chiesto dall'utente) ----
+// ESPN dà solo i totali: il 1° tempo si conta azione per azione (le stesse di spinta.js, nessuna chiamata in più), il 2° è totale meno 1°, così la somma torna sempre.
+// Verificato su 18 partite: tiri, angoli, falli, fuorigioco, cartellini uguali ai totali; possesso stimato dai passaggi (scarto medio 0,8 punti). Passaggi riusciti e contrasti non si possono dividere: la riga manca.
+const TEVOCI={totalShots:t=>/^goal(---|$)|^shot-|^penalty---(scored|saved|missed)|^free-kick---/.test(t),shotsOnTarget:t=>/^goal(---|$)|^shot-on-target|^penalty---(scored|saved)/.test(t),blockedShots:t=>t==='shot-blocked',wonCorners:t=>t==='corner-awarded',foulsCommitted:t=>t==='foul'||t==='handball',offsides:t=>t==='offside',yellowCards:t=>t==='yellow-card',redCards:t=>t==='red-card',interceptions:t=>t==='interception',totalPasses:t=>/^(pass|cross|assists-shot|assist)$/.test(t),totalCrosses:t=>t==='cross',effectiveClearance:t=>t==='clear',reti:t=>/^goal(---|$)|^penalty---scored/.test(t)};
+const TEPARTI=['totalPasses','totalCrosses','effectiveClearance'],TEMPI={tot:'Totali',t1:'1° tempo',t2:'2° tempo'},teN=()=>+String(fil.tempo||'').slice(1)||0;
+function teConta(m,items){
+  const o={};
+  for(const x of items||[]){
+    const id=String(x.team?.$ref||'').match(/teams\/(\d+)/)?.[1],w=id===m.home.id?'home':id===m.away.id?'away':'',p=x.period?.number||0,t=x.type?.type||'';
+    if(!p||x.shootout)continue;const q=o[p]??={home:{},away:{}};if(!w)continue;
+    for(const k in TEVOCI)if(TEVOCI[k](t))q[w][k]=(q[w][k]||0)+1;
+    if(TEVOCI.totalShots(t)&&daDentro(t,(x.text||'').toLowerCase().split('assisted by')[0],x))q[w].tiriArea=(q[w].tiriArea||0)+1;
+  }
+  return o;
+}
+// null: questa partita non si può dividere (Serie B, C e minori); false: tempo non ancora giocato
+function teStat(m,tot,n){
+  if(isFl(m.id)||!/^\d+$/.test(m.id))return null;
+  const c=spChiedi(m);if(c.pagine.flat().length<30)return null;
+  const q={},per=new Set;for(const g of c.pagine)for(const p in g.mezzi){per.add(+p);for(const w of['home','away'])for(const k in g.mezzi[p][w]){const y=(q[p]??={home:{},away:{}})[w];y[k]=(y[k]||0)+g.mezzi[p][w][k]}}
+  if(!per.has(1))return null;if(!n)return tot;
+  if(!per.has(2))returnn===1?tot:false;
+  const v=(p,w,k)=>q[p]?.[w]?.[k]||0,sup=per.has(3),altro=w=>w==='home'?'away':'home',o={home:{},away:{}};
+  for(const w of['home','away'])for(const[k]of STATS){
+    const T=tot[w]?.[k];if(T==null)continue;let uno,due;
+    if(k==='possessionPct'){
+      const f=p=>{const a=v(p,w,'totalPasses'),b=v(p,altro(w),'totalPasses');return[a,a+b]},[a,A]=f(1),[b,B]=f(2);if(A<20)continue;
+      const d=sup?0:T-100*(a+b)/(A+B);uno=100*a/A+d;due=B<20?null:100*b/B+d;
+    }else if(k==='saves'){const f=p=>Math.max(0,v(p,altro(w),'shotsOnTarget')-v(p,altro(w),'reti'));uno=Math.min(T,f(1));due=sup?f(2):T-uno}
+    else if(TEPARTI.includes(k)){const s=[...per].reduce((s,p)=>s+v(p,w,k),0),f=p=>s?Math.round(T*v(p,w,k)/s):0;uno=f(1);due=sup?f(2):T-uno}
+    else if(TEVOCI[k]||k==='tiriArea'){uno=Math.min(T,v(1,w,k));due=sup?Math.min(T,v(2,w,k)):T-uno}
+    else continue;
+    const r=n===1?uno:due;if(r!=null)o[w][k]=r;
+  }
+  const H=o.home,A=o.away;if(H.possessionPct!=null&&A.possessionPct!=null){H.possessionPct=Math.max(0,Math.min(100,Math.round(H.possessionPct)));A.possessionPct=100-H.possessionPct}
+  return o;
+}
 // ---- "Chi spinge di più": spinta minuto per minuto, calcolata dalle azioni ESPN (quanto arrivano vicino alla porta, più i tiri) ----
 // Le azioni arrivano a pagine: quelle piene non cambiano più, in diretta si richiede solo l'ultima. Serie B, C e minori non le hanno: niente riquadro.
 const SPPAG=300,SPBASE=[45,45,15,15],SPDA=[0,45,90,105],spinte=new Map();
 const spTiro=/^(goal|own-goal|shot-(on-target|off-target|blocked|hit-woodwork)|penalty---.*)$|^goal---/,spPalla=/^(pass|cross|take-on|ball-touch|corner-awarded|free-kick|dispossessed)$/;
 function spLeggi(m,items){
-  const out=[];
+  const out=[];out.mezzi=teConta(m,items); // per le statistiche divise per tempo (tempi.js)
   // tutti i minuti delle azioni, con inizio (1) e fine (2) delle interruzioni: servono al recupero previsto (recupero.js)
   out.tempi=(items||[]).map(x=>[(x.period?.number||0)-1,((x.clock?.value||0)+(x.addedClock?.value||0))/60,x.type?.type==='start-delay'?1:x.type?.type==='end-delay'?2:0]);
   for(const x of items||[]){
@@ -1586,13 +1636,16 @@ async function spPrendi(m,c){
     const altre=await Promise.all(Array.from({length:Math.max(0,tot-da)},(_,i)=>pag(da+1+i)));altre.forEach((a,i)=>{pagine[da+i]=spLeggi(m,a.items)});
     c.pagine=pagine;c.fine=fine;c.err=false;
   }catch{c.err=true}
-  c.at=Date.now();c.busy=false;ariaGuarda();if(open===m.id&&tab==='partita')showCard(m.id);
+  c.at=Date.now();c.busy=false;ariaGuarda();if(open===m.id&&(tab==='partita'||tab==='stat'))showCard(m.id);
+}
+function spChiedi(m){
+  let c=spinte.get(m.id);if(!c)spinte.set(m.id,c={pagine:[],at:0});
+  if(!c.busy&&!(c.fine&&m.state==='post')&&Date.now()-c.at>(c.err?20000:c.pagine.flat().length<30&&c.at?180000:45000))spPrendi(m,c);
+  return c;
 }
 function spintaHTML(m){
   if(isFl(m.id)||m.state==='pre'||!/^\d+$/.test(m.id))return'';
-  let c=spinte.get(m.id);if(!c)spinte.set(m.id,c={pagine:[],at:0});
-  const az=c.pagine.flat(),poche=az.length<30;
-  if(!c.busy&&!(c.fine&&m.state==='post')&&Date.now()-c.at>(c.err?20000:poche&&c.at?180000:45000))spPrendi(m,c);
+  const az=spChiedi(m).pagine.flat(),poche=az.length<30;
   if(poche)return'';
   const ult=Math.max(...az.map(a=>a[0])),n=Math.max(2,ult+1),val=Array.from({length:n},()=>[]);
   for(const[p,i,v]of az)val[p][i]=(val[p][i]||0)+v;
@@ -2084,7 +2137,7 @@ function lines(t){
 }
 // ---- Ultime partite, testa a testa e classifica: si chiedono solo quando si apre la loro scheda ----
 const TABS={partita:'Partita',cronaca:'Cronaca',forma:'Formazioni',stat:'Statistiche',ultime:'Ultime',testa:'Testa a testa',classifica:'Classifica'};
-let tab='partita',fil={ultime:'tutte',testa:'tutte',cronaca:'tutto'};
+let tab='partita',fil={tempo:'tot',ultime:'tutte',testa:'tutte',cronaca:'tutto'};
 const badge=t=>({name:t.shortDisplayName||t.displayName||'?',abbr:t.abbreviation||'',color:t.color,logo:[t.logo,t.logos?.[0]?.href].find(u=>/^https:\/\/a\.espncdn\.com\//.test(u))||(SAVED.has(String(t.id))?`stemmi/${t.id}.png`:'')});
 const facts=new Map(); // chiave -> {at, val, busy, err}
 async function fact(k,ttl,get){
@@ -2130,7 +2183,7 @@ const wait=t=>`<p class="none">${t}</p>`,LATE='Dati non arrivati. Premi di nuovo
 const result=(g,id)=>{const a=g.home.id===id?g.home:g.away,b=a===g.home?g.away:g.home;return a.score>b.score?'V':a.score<b.score?'P':'N'};
 const WORD={V:'Vinta',N:'Pareggiata',P:'Persa'};
 const pill=x=>`<i class="esito ${x}" role="img" aria-label="${WORD[x]}">${x}</i>`;
-const filters=(k,names)=>`<div class="fil" role="group" aria-label="Filtra le partite">${Object.entries(names).map(([v,n])=>`<button data-set="${k}" data-fil="${v}" aria-pressed="${fil[k]===v}"><span>${esc(n)}</span></button>`).join('')}</div>`;
+const filters=(k,names)=>`<div class="fil" role="group" aria-label="${k==='tempo'?'Parte della partita':'Filtra le partite'}">${Object.entries(names).map(([v,n])=>`<button data-set="${k}" data-fil="${v}" aria-pressed="${fil[k]===v}"><span>${esc(n)}</span></button>`).join('')}</div>`;
 const past=new Map(); // partite vecchie mostrate negli elenchi
 function gameRow(g,id){
   const t=(x,w)=>`<span class="g ${w}${id&&x.id===id?' noi':''}">${crest(x)}<span>${esc(x.name)}</span></span>`,p=g.home.pens!=null&&g.away.pens!=null?`<small>rig. ${esc(g.home.pens)}-${esc(g.away.pens)}</small>`:'';
@@ -2310,7 +2363,7 @@ function showCard(id,byKey){
   const c=$('card'),y=open===id?c.scrollTop:0,had=document.activeElement,d=had?.dataset||{};
   const back=!c.contains(had)?'':had.id==='shut'?'#shut':d.tab?`[data-tab="${d.tab}"]`:d.fil?`[data-set="${d.set}"][data-fil="${d.fil}"]`:d.piu?`[data-piu="${d.piu}"]`:'';
   if(!open)tab='partita';
-  const fermo=open===id?crFermo():null;open=id;morph(c,'<div class="barra" aria-hidden="true"><i></i></div>'+cardHTML(m));requestAnimationFrame(fitNames);
+  const fermo=open===id?crFermo():null;if(open!==id)fil.tempo='tot';open=id;morph(c,'<div class="barra" aria-hidden="true"><i></i></div>'+cardHTML(m));requestAnimationFrame(fitNames);
   for(const a of document.querySelectorAll('.match.sel'))a.classList.remove('sel');
   tile(root())?.classList.add('sel');
   if(!c.open){
@@ -2777,12 +2830,13 @@ function statsHTML(m){
   if(!l||(l.busy&&!l.teams))return none('Carico le statistiche…');
   if(!l.teams)return none('Statistiche non arrivate. Riprovo da solo tra poco.');
   if(!l.stats)return none(m.state==='in'?'Statistiche non ancora arrivate da ESPN. Controllo da solo ogni 10 secondi.':'ESPN non fornisce le statistiche di questa partita.');
-  const {home:h,away:a}=l.stats;
-  const rows=STATS.filter(([k,,hide])=>h?.[k]!=null&&a?.[k]!=null&&!(hide&&!h[k]&&!a[k])).map(([k,n,,u=''])=>{
-    const x=h[k],y=a[k],t=x+y,f=v=>(u?Math.round(v):v)+u;
+  const parte=teStat(m,l.stats,teN()),{home:h,away:a}=parte||l.stats,tasti=parte==null?'':filters('tempo',TEMPI);
+  if(parte===false)return tasti+none('Il secondo tempo non è ancora iniziato.');
+  const rows=STATS.filter(([k,,hide])=>h?.[k]!=null&&a?.[k]!=null&&!(hide&&!l.stats.home[k]&&!l.stats.away[k])).map(([k,n,,u=''])=>{
+    const x=h[k],y=u?100-Math.round(x):a[k],t=x+y,f=v=>(u?Math.round(v):v)+u;
     const mp=k==='totalShots'&&mTiri(m).length>0,su=mp&&tiriDi===m.id;
     return`<li${mp?' class="apriTiri"':''}><b${x>y?' class="piu"':''}>${f(x)}</b><span>${mp?`<button aria-expanded="${su}">${n}</button>`:n}</span><b${y>x?' class="piu"':''}>${f(y)}</b><i aria-hidden="true"><s style="width:${t?x/t*100:50}%"></s></i></li>${su?tiriHTML(m):''}`});
-  return`<div class="lab2">${crest(m.home)}<span>${esc(m.home.name)}</span><span>${esc(m.away.name)}</span>${crest(m.away)}</div><ul class="stat">${rows.join('')}</ul>`;
+  return`${tasti}<div class="lab2">${crest(m.home)}<span>${esc(m.home.name)}</span><span>${esc(m.away.name)}</span>${crest(m.away)}</div><ul class="stat">${rows.join('')}</ul>`;
 }
 // ---- Passare preferiti e schedine a un altro dispositivo: i dati stanno dentro il link, dopo il #, e non vanno a nessun server ----
 const zip=async(d,s)=>new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(s)).arrayBuffer());
@@ -3362,7 +3416,7 @@ function matchHTML(m){
   const g=goals.get(m.id),fresh=g?.until>Date.now();
   const row=(t,w)=>`<div class="team${t.win?' win':''}${fresh&&g[w]?' scorer':''}">${crest(t)}<span${t.name.length>10?` class="${t.name.length>13?'lungo lunghissimo':'lungo'}"`:''}>${esc(t.name)}</span>${dieciHTML(m,w)}${ariaRiga(m,w)}${fresh&&g[w]&&Date.now()<g.until-GOAL_MS+4000?'<b class="lampo" aria-hidden="true">GOAL</b>':''}</div>
     <div class="score${fresh&&g[w]?' scorer':''}">${fresh&&g[w]?BALL:''}${played(m)?t.score+(t.pens!=null?` <span class="pens">(${esc(t.pens)})</span>`:''):daGiocare(m)&&w==='home'?esc(when(m)):''}</div>`;
-  return`<article class="match${m.state==='in'?' live':daGiocare(m)?/^\d/.test(when(m))?' pre':' pre parola':''}${fresh?' rete':''}${m.id===open?' sel':''}" data-id="${esc(m.id)}" role="button" tabindex="0" aria-haspopup="dialog"><div class="when${/^\d/.test(when(m))&&!daGiocare(m)?' big':sigla(m)||daGiocare(m)?' sigla':''}">${daGiocare(m)?'<span aria-hidden="true">-</span>':sigla(m)||esc(when(m)).replace(/\+.*/,'<small>$&</small>')}</div>${row(m.home,'home')}${row(m.away,'away')}</article>`;
+  return`<article class="match${m.state==='in'?' live':daGiocare(m)?/^\d/.test(when(m))?' pre':' pre parola':''}${fresh?' rete':''}${m.id===open?' sel':''}${seVale(m)&&seTrova(m.id)?' segnata':''}" data-id="${esc(m.id)}" role="button" tabindex="0" aria-haspopup="dialog"><div class="when${/^\d/.test(when(m))&&!daGiocare(m)?' big':sigla(m)||daGiocare(m)?' sigla':''}">${daGiocare(m)?'<span aria-hidden="true">-</span>':sigla(m)||esc(when(m)).replace(/\+.*/,'<small>$&</small>')}</div>${row(m.home,'home')}${row(m.away,'away')}</article>`;
 }
 
 // Striscia dei giorni: scorre con il dito (o trascinando con il mouse), si sceglie toccando.
@@ -3421,8 +3475,8 @@ const nbFine=m=>m.per>4?nbQuarto(m.per):'FT';
 const nbTempo=m=>/HALFTIME/.test(m.nome)?'HT':/END_PERIOD/.test(m.nome)||/^0?:?0?0(\.0)?$/.test(m.clock)?'Fine '+nbQuarto(m.per):nbQuarto(m.per)+' '+m.clock;
 function nbRiga(m){
   const f=nbFerma(m),pre=m.state==='pre'||f,t=(x,w)=>`<div class="team${x.win?' win':''}">${crest(x)}<span${x.name.length>10?' class="lungo"':''}>${esc(x.name)}</span></div><div class="score">${pre?(w==='home'?esc(f||hm(m.date)):''):x.score}</div>`;
-  const q=pre?'<span aria-hidden="true">-</span>':m.state==='post'?nbFine(m):/HALFTIME/.test(m.nome)?'HT':`${esc(nbQuarto(m.per))}<small>${/END_PERIOD/.test(m.nome)?'fine':esc(m.clock)}</small>`;
-  return`<article class="match nb${m.state==='in'?' live':pre?' pre'+(f?' parola':''):''}" data-sp="${esc(m.id)}" role="button" tabindex="0" aria-haspopup="dialog"><div class="when sigla">${q}</div>${t(m.home,'home')}${t(m.away,'away')}</article>`;
+  const q=pre?'<span aria-hidden="true">-</span>':m.state==='post'?nbFine(m):/HALFTIME/.test(m.nome)?'HT':`<span class="nbq">${esc(nbQuarto(m.per))}</span><small>${/END_PERIOD/.test(m.nome)?'fine':esc(m.clock)}</small>`;
+  return`<article class="match nb${seVale(m)&&seCe(m.id)?' segnata':''}${m.state==='in'?' live':pre?' pre'+(f?' parola':''):''}" data-sp="${esc(m.id)}" role="button" tabindex="0" aria-haspopup="dialog"><div class="when sigla">${q}</div>${t(m.home,'home')}${t(m.away,'away')}</article>`;
 }
 // ---- Tennis: elenco, una riga per partita con i set ----
 const TNG={'mens-singles':'Singolare maschile','womens-singles':'Singolare femminile','mens-doubles':'Doppio maschile','womens-doubles':'Doppio femminile','mixed-doubles':'Doppio misto'};
@@ -3440,7 +3494,7 @@ function tnRiga(m){
   const fin=m.state==='post',viva=m.state==='in',n=Math.max(...m.g.map(x=>x.set.length)),st=/RETIRED/.test(m.nome)?'Ritiro':/WALKOVER/.test(m.nome)?'W.O.':/POSTPONED/.test(m.nome)?'Rinviata':/CANCEL/.test(m.nome)?'Annullata':/SUSPEND|DELAY/.test(m.nome)?'Sospesa':fin?'FT':viva?m.per+'° set':m.ora?hm(m.date):'-';
   const r=x=>`<div class="tnG${fin&&x.win?' vince':''}"><span class="fl">${x.flag.map(f=>`<img src="${esc(f)}" alt="">`).join('')}</span><b>${esc(x.name&&!/^TBD$/i.test(x.name)?x.name:'Da decidere')}</b>${Array.from({length:n},(_,i)=>{const s=x.set[i];return`<i class="${s?.w?'suo':''}${viva&&i===n-1?' ora':''}">${s?s.v:''}${s?.t!=null?`<sup>${s.t}</sup>`:''}</i>`}).join('')}</div>`;
   const sotto=[m.turno,String(m.campo).replace(/^Court (\d+)/,'Campo $1').replace(/^Show Court (\d+)/,'Campo $1')].filter(Boolean).join(' · ');
-  return`<article class="tn${viva?' live':fin?' fin':''}" data-sp="${esc(m.id)}" role="button" tabindex="0" aria-haspopup="dialog"><div class="when sigla">${esc(st)}</div><div class="tnD">${m.g.map(r).join('')}${sotto?`<small>${esc(sotto)}</small>`:''}</div></article>`;
+  return`<article class="tn${seVale(m)&&seCe(m.id)?' segnata':''}${viva?' live':fin?' fin':''}" data-sp="${esc(m.id)}" role="button" tabindex="0" aria-haspopup="dialog"><div class="when sigla">${esc(st)}</div><div class="tnD">${m.g.map(r).join('')}${sotto?`<small>${esc(sotto)}</small>`:''}</div></article>`;
 }
 // ---- Caricamento e disegno della sezione ----
 async function spGiorno(s,k){
@@ -3718,9 +3772,10 @@ function render(){
   const split=ms=>[...Map.groupBy(ms,m=>m.comp)].sort(([a],[b])=>(view==='tutte'&&league!=='main'?where.get(a)-where.get(b):0)||byPri(a,b));
   const grid=ms=>`<div class="grid">${ms.map(matchHTML).join('')}</div>`;
   const fav=view==='fav',ora=!only?[]:fav?now.filter(m=>!mia(m)):now;if(fav)html+=favSopra(all.filter(m=>mia(m)&&(!only||m.state==='in')),grid);
+  if(only&&view==='tutte')html+=`<div class="wrap rest segLive">${seHTML()}</div>`;
   if(ora.length)html+=`<section id="live"><div class="wrap"><h2><span>Live</span> <small>${ora.length===1?'1 partita':ora.length+' partite'}</small></h2>${split(ora).map(([s,ms])=>`<h3>${logo(s)}${esc(land(s))} › ${esc(NAMES[s])}</h3>${grid(ms)}`).join('')}</div></section>`;
   html+='<div class="wrap rest">'+warn;const ordBtn='<button data-ordina>Ordina i campionati</button>';if(view==='tutte'&&(league==='main'||league==='all')&&data.size)html+=`<div class="barraSel comandi">${ordBtn}${league==='all'?'<!--paesi-->':''}</div>`;
-  if(view==='tutte')html+=seHTML();
+  if(view==='tutte'&&!only)html+=seHTML();
   if(view==='fav')html+=favHTML(rest,grid);else if(league==='all'){
     const lands=[];for(const x of split(rest)){const p=land(x[0]),z=lands.at(-1);if(z?.[0]===p)z[1].push(x);else lands.push([p,[x],lands.some(y=>y[0]===p)?p+'·'+x[0]:p])}const shut=lands.every(([,,q])=>closed.has(q));
     if(lands.length>1)html=html.replace('<!--paesi-->',`<button class="all" data-all="${shut?'open':'shut'}">${shut?'Apri tutti i Paesi':'Chiudi tutti i Paesi'}</button>`);
@@ -4004,7 +4059,7 @@ function seCambia(m){
   }
   setTimeout(()=>{R.style.overflowAnchor=''},500);
   if(!seLista().length)seViaTimer=setTimeout(()=>{if(!seLista().length){seVia='';render()}},500);
-  toast(c?`${m.home.name} - ${m.away.name}: tolta dalle seguite`:`${m.home.name} - ${m.away.name}: la trovi in Partite, sotto i menù`);clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('toast').textContent=''},2600);
+  toast(c?`${m.home.name} - ${m.away.name}: tolta dalle seguite`:`${m.home.name} - ${m.away.name}: aggiunta alle Seguite`);clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('toast').textContent=''},2600);
 }
 // Le seguite che non sono nel giorno o nel campionato mostrato si chiedono a parte, solo mentre si guarda Partite.
 async function seAggiorna(){
@@ -4048,6 +4103,7 @@ setInterval(seAggiorna,LIVE);document.addEventListener('visibilitychange',()=>{i
   $('main').addEventListener('mousedown',e=>{if(e.button||Date.now()-dito<1000)return;parte(e.target.closest('.match,.tn'),e.clientX,e.clientY)});
   addEventListener('mousemove',e=>{if(g&&!e.buttons)return void lascia(false);if(muove(e.clientX,e.clientY))e.preventDefault()});
   addEventListener('mouseup',()=>lascia(true));
+  $('main').addEventListener('dragstart',e=>{if(e.target.closest?.('.match,.tn'))e.preventDefault()}); // col mouse, partendo dallo stemma, il browser trascinava l'immagine
 }
 // Dettagli NBA a partita in corso
 setInterval(()=>{if(!nbId||document.hidden||sport!=='nba')return;const o=nbD.get(nbId),m=nbM();if(!o||Date.now()-o.at>(o.err?8000:m?.state==='in'?nbSch==='crono'?10000:20000:300000))nbDett()},2000);
@@ -4073,7 +4129,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende solo quando l'app va in secondo piano, mai davanti agli occhi (chiesto dall'utente).
-const VERS=1798818984;
+const VERS=1798820388;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Un giorno scelto a mano vale finché si usa l'app: dopo mezz'ora fuori, o se intanto è cambiata la data, si riparte da oggi (chiesto dall'utente).

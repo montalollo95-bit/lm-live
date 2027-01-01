@@ -3,7 +3,7 @@
 const SPPAG=300,SPBASE=[45,45,15,15],SPDA=[0,45,90,105],spinte=new Map();
 const spTiro=/^(goal|own-goal|shot-(on-target|off-target|blocked|hit-woodwork)|penalty---.*)$|^goal---/,spPalla=/^(pass|cross|take-on|ball-touch|corner-awarded|free-kick|dispossessed)$/;
 function spLeggi(m,items){
-  const out=[];
+  const out=[];out.mezzi=teConta(m,items); // per le statistiche divise per tempo (tempi.js)
   // tutti i minuti delle azioni, con inizio (1) e fine (2) delle interruzioni: servono al recupero previsto (recupero.js)
   out.tempi=(items||[]).map(x=>[(x.period?.number||0)-1,((x.clock?.value||0)+(x.addedClock?.value||0))/60,x.type?.type==='start-delay'?1:x.type?.type==='end-delay'?2:0]);
   for(const x of items||[]){
@@ -25,13 +25,16 @@ async function spPrendi(m,c){
     const altre=await Promise.all(Array.from({length:Math.max(0,tot-da)},(_,i)=>pag(da+1+i)));altre.forEach((a,i)=>{pagine[da+i]=spLeggi(m,a.items)});
     c.pagine=pagine;c.fine=fine;c.err=false;
   }catch{c.err=true}
-  c.at=Date.now();c.busy=false;ariaGuarda();if(open===m.id&&tab==='partita')showCard(m.id);
+  c.at=Date.now();c.busy=false;ariaGuarda();if(open===m.id&&(tab==='partita'||tab==='stat'))showCard(m.id);
+}
+function spChiedi(m){
+  let c=spinte.get(m.id);if(!c)spinte.set(m.id,c={pagine:[],at:0});
+  if(!c.busy&&!(c.fine&&m.state==='post')&&Date.now()-c.at>(c.err?20000:c.pagine.flat().length<30&&c.at?180000:45000))spPrendi(m,c);
+  return c;
 }
 function spintaHTML(m){
   if(isFl(m.id)||m.state==='pre'||!/^\d+$/.test(m.id))return'';
-  let c=spinte.get(m.id);if(!c)spinte.set(m.id,c={pagine:[],at:0});
-  const az=c.pagine.flat(),poche=az.length<30;
-  if(!c.busy&&!(c.fine&&m.state==='post')&&Date.now()-c.at>(c.err?20000:poche&&c.at?180000:45000))spPrendi(m,c);
+  const az=spChiedi(m).pagine.flat(),poche=az.length<30;
   if(poche)return'';
   const ult=Math.max(...az.map(a=>a[0])),n=Math.max(2,ult+1),val=Array.from({length:n},()=>[]);
   for(const[p,i,v]of az)val[p][i]=(val[p][i]||0)+v;

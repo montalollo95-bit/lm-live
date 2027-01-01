@@ -277,7 +277,7 @@ r("${crest(t)}<span>${esc(t.name)}</span>${dieciHTML(m,w)}","${crest(t)}<span${t
 r("${fresh&&g[w]?'<b class=\"gol\">GOAL</b>':''}</div>","</div>");
 r("${esc(t.name)}</span>${dieciHTML(m,w)}</div>","${esc(t.name)}</span>${dieciHTML(m,w)}${fresh&&g[w]&&Date.now()<g.until-GOAL_MS+4000?'<b class=\"lampo\" aria-hidden=\"true\">GOAL</b>':''}</div>");
 // Grafico della spinta (spinta.js), classifica in diretta (classdiretta.js), puntata e festa (vincita.js), suono al gol (suono.js).
-r("function cardHTML(m){\n",fs.readFileSync(D+'spinta.js','utf8')+"function cardHTML(m){\n");
+r("function cardHTML(m){\n",fs.readFileSync(D+'tempi.js','utf8')+fs.readFileSync(D+'spinta.js','utf8')+"function cardHTML(m){\n");
 r(":((isFl(m.id)?flCrono(m):cronoHTML(m))||",":spintaHTML(m)+((isFl(m.id)?flCrono(m):cronoHTML(m))||");
 r("function tableHTML(m){\n",fs.readFileSync(D+'classdiretta.js','utf8')+"function tableHTML(m){\n");
 r("mine=f.val.filter(g=>g.rows.some(r=>ours.includes(r.id)));","mine=inDiretta(m,f.val).filter(g=>g.rows.some(r=>ours.includes(r.id)));");
@@ -346,7 +346,9 @@ r("Orari nel fuso del tuo dispositivo.</footer>","Orari nel fuso del tuo disposi
 // Seguite (segui.js): riga trascinata a destra, sezione sotto i menù di Partite.
 r("tick();setInterval(tick,1000);",fs.readFileSync(D+'segui.js','utf8')+"tick();setInterval(tick,1000);");
 r("(view==='sel'?copia(picks().find(p=>p.id===id)):undefined);","(view==='sel'&&copia(picks().find(p=>p.id===id))||seTrova(id));");
-r("  if(view==='fav')html+=favHTML(rest,grid);else if(","  if(view==='tutte')html+=seHTML();\n  if(view==='fav')html+=favHTML(rest,grid);else if(");
+r("  if(view==='fav')html+=favHTML(rest,grid);else if(","  if(view==='tutte'&&!only)html+=seHTML();\n  if(view==='fav')html+=favHTML(rest,grid);else if(");
+// Col LIVE acceso le Seguite stanno sopra il riquadro rosso, come in Partite (chiesto dall'utente)
+r("  if(ora.length)html+=`<section id=\"live\">","  if(only&&view==='tutte')html+=`<div class=\"wrap rest segLive\">${seHTML()}</div>`;\n  if(ora.length)html+=`<section id=\"live\">");
 // Cronaca scritta (cronaca.js): scheda accanto a "Partita", stessi dati del tabellino, nessuna richiesta in più.
 r("function cardHTML(m){\n",fs.readFileSync(D+'cronaca.js','utf8')+"function cardHTML(m){\n");
 r("const TABS={partita:'Partita',","const TABS={partita:'Partita',cronaca:'Cronaca',");
@@ -370,6 +372,13 @@ r("function setView(v){view=v;","function setView(v){if(!v)return;sport='calcio'
 r("if(a)showCard(a.dataset.id)};","if(a?.dataset.id)showCard(a.dataset.id)};");
 r("e.preventDefault();showCard(e.target.dataset.id,true)}};","if(!e.target.dataset.id)return;e.preventDefault();showCard(e.target.dataset.id,true)}};");
 r("tick();setInterval(tick,1000);",'// Dettagli NBA a partita in corso'+fs.readFileSync(D+'sport.js','utf8').match(/\nsetInterval[\s\S]*$/)[0]+"tick();setInterval(tick,1000);");
+// Puntina sulle partite già seguite (segui.js), in tutti gli elenchi
+r("${m.id===open?' sel':''}\" data-id=","${m.id===open?' sel':''}${seVale(m)&&seTrova(m.id)?' segnata':''}\" data-id=");
+for(const c of['<article class="match nb','<article class="tn'])r('return`'+c+'$','return`'+c+"${seVale(m)&&seCe(m.id)?' segnata':''}$");
+// Statistiche per tempo (tempi.js): ogni partita si apre sui totali
+r("fil={ultime:'tutte'","fil={tempo:'tot',ultime:'tutte'");
+r("const fermo=open===id?crFermo():null;open=id;","const fermo=open===id?crFermo():null;if(open!==id)fil.tempo='tot';open=id;");
+r('aria-label="Filtra le partite">${Object',`aria-label="\${k==='tempo'?'Parte della partita':'Filtra le partite'}">\${Object`);
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');
 // Primo disegno il più presto possibile: in testa solo il fondo blu e la schermata di avvio, subito dopo <body> l'immagine, poi tutto lo stile. Senza questo l'iPhone mostra per un attimo la pagina bianca.
 r('<meta charset="utf-8">','<meta charset="utf-8">\n<meta name="color-scheme" content="dark light">\n<meta name="theme-color" content="#0b1b3d">\n<style>'+fs.readFileSync(D+'avvio.css','utf8')+'</style>');

@@ -26,9 +26,10 @@ function statsHTML(m){
   if(!l||(l.busy&&!l.teams))return none('Carico le statistiche…');
   if(!l.teams)return none('Statistiche non arrivate. Riprovo da solo tra poco.');
   if(!l.stats)return none(m.state==='in'?'Statistiche non ancora arrivate da ESPN. Controllo da solo ogni 10 secondi.':'ESPN non fornisce le statistiche di questa partita.');
-  const {home:h,away:a}=l.stats;
-  const rows=STATS.filter(([k,,hide])=>h?.[k]!=null&&a?.[k]!=null&&!(hide&&!h[k]&&!a[k])).map(([k,n,,u=''])=>{
-    const x=h[k],y=a[k],t=x+y,f=v=>(u?Math.round(v):v)+u;
+  const parte=teStat(m,l.stats,teN()),{home:h,away:a}=parte||l.stats,tasti=parte==null?'':filters('tempo',TEMPI);
+  if(parte===false)return tasti+none('Il secondo tempo non è ancora iniziato.');
+  const rows=STATS.filter(([k,,hide])=>h?.[k]!=null&&a?.[k]!=null&&!(hide&&!l.stats.home[k]&&!l.stats.away[k])).map(([k,n,,u=''])=>{
+    const x=h[k],y=u?100-Math.round(x):a[k],t=x+y,f=v=>(u?Math.round(v):v)+u;
     return`<li><b${x>y?' class="piu"':''}>${f(x)}</b><span>${n}</span><b${y>x?' class="piu"':''}>${f(y)}</b><i aria-hidden="true"><s style="width:${t?x/t*100:50}%"></s></i></li>`});
-  return`<div class="lab2">${crest(m.home)}<span>${esc(m.home.name)}</span><span>${esc(m.away.name)}</span>${crest(m.away)}</div><ul class="stat">${rows.join('')}</ul>`;
+  return`${tasti}<div class="lab2">${crest(m.home)}<span>${esc(m.home.name)}</span><span>${esc(m.away.name)}</span>${crest(m.away)}</div><ul class="stat">${rows.join('')}</ul>`;
 }
