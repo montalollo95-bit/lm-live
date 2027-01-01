@@ -50,7 +50,7 @@ setInterval(seAggiorna,LIVE);document.addEventListener('visibilitychange',()=>{i
   const mostra=()=>{const v=Math.max(0,g.x);g.an.currentTime=v;let e=$('trascina');if(!e){e=document.createElement('div');e.id='trascina';document.body.append(e)}
     if(!g.pronta){e.innerHTML=PUNTINA+`<span>${seTrova(g.m.id)?'Togli':'Segui'}</span>`;g.pronta=true}
     e.style.cssText=`left:${g.r.left}px;top:${g.r.top}px;height:${g.r.height}px;width:${LARGO}px;clip-path:${taglio(v)}`;e.className=v>=SOGLIA?'si':''};
-  const parte=(a,x,y)=>{const m=a&&(view==='tutte'||view==='fav')&&!a.closest('#sbircia')&&inList(a.dataset.id);g=sePuo(m)&&x>=22&&!sbId?{a,m,da:[x,y],t:Date.now(),via:null}:null};
+  const parte=(a,x,y)=>{const m=a&&sport==='calcio'&&(view==='tutte'||view==='fav')&&!a.closest('#sbircia')&&inList(a.dataset.id);g=sePuo(m)&&x>=22&&!sbId?{a,m,da:[x,y],t:Date.now(),via:null}:null};
   const muove=(x,y)=>{
     if(!g)return false;const dx=x-g.da[0],dy=y-g.da[1];
     if(g.via===null){

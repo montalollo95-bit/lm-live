@@ -359,6 +359,17 @@ r(":tab==='forma'?lineupHTML(m)",":tab==='cronaca'?cronacaHTML(m):tab==='forma'?
 r("  open=id;morph(c,","  const fermo=open===id?crFermo():null;open=id;morph(c,");
 r("  if(c.scrollTop!==y)c.scrollTop=y;loadLineup(m);","  const yy=y+(fermo?.e.isConnected?fermo.e.offsetTop-fermo.y:0);if(c.scrollTop!==yy)c.scrollTop=yy;loadLineup(m);");
 r("function patch(a,b){\n","function patch(a,b){\n  if(a.className==='cronaca')crSpazio(a,b);\n");
+// Basket e tennis (sport.js): tre palline in alto a destra. Col calcio scelto non cambia nulla.
+r("const current=()=>day??today();","let sport='calcio';try{const v=localStorage.getItem('sport');if(['nba','tennis'].includes(v))sport=v}catch{}\nconst current=()=>sport==='calcio'?day??today():spDay??spOggi();");
+r("const slugs=()=>view==='news'?[]:","const slugs=()=>sport!=='calcio'||view==='news'?[]:");
+r("function render(){\n",fs.readFileSync(D+'sport.js','utf8').replace(/\nsetInterval[\s\S]*$/,'\n')+"function render(){\n  if(sport!=='calcio')return spRender();document.body.classList.remove('v-sport','v-clas');\n");
+r("async function load(fresh){\n","async function load(fresh){\n  if(sport!=='calcio')return spCarica(fresh);\n");
+r("function go(k){","function go(k){if(sport!=='calcio'){spDay=k===spOggi()?null:k;load(true);return centra(true)}");
+r("$('today').onclick=()=>go(today());","$('today').onclick=()=>go(sport==='calcio'?today():spOggi());");
+r("function setView(v){view=v;","function setView(v){if(!v)return;sport='calcio';try{localStorage.setItem('sport',sport)}catch{}view=v;");
+r("if(a)showCard(a.dataset.id)};","if(a)a.dataset.nb?nbApri(a.dataset.nb):showCard(a.dataset.id)};");
+r("e.preventDefault();showCard(e.target.dataset.id,true)}};","e.preventDefault();e.target.dataset.nb?nbApri(e.target.dataset.nb):showCard(e.target.dataset.id,true)}};");
+r("tick();setInterval(tick,1000);",'// Dettagli NBA a partita in corso'+fs.readFileSync(D+'sport.js','utf8').match(/\nsetInterval[\s\S]*$/)[0]+"tick();setInterval(tick,1000);");
 const js=s.match(/<script>([\s\S]*)<\/script>/)[1];new Function(js);console.log('ok');
 // Primo disegno il più presto possibile: in testa solo il fondo blu e la schermata di avvio, subito dopo <body> l'immagine, poi tutto lo stile. Senza questo l'iPhone mostra per un attimo la pagina bianca.
 r('<meta charset="utf-8">','<meta charset="utf-8">\n<meta name="color-scheme" content="dark light">\n<meta name="theme-color" content="#0b1b3d">\n<style>'+fs.readFileSync(D+'avvio.css','utf8')+'</style>');

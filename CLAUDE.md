@@ -1,6 +1,6 @@
 # LM LIVE
 
-Web app personale con i risultati di calcio in diretta (dati pubblici ESPN). Una sola pagina statica, pubblicata da GitHub Pages dal ramo `main`: https://montalollo95-bit.github.io/lm-live/
+Web app personale con i risultati di calcio, NBA e tennis in diretta (dati pubblici ESPN). Una sola pagina statica, pubblicata da GitHub Pages dal ramo `main`: https://montalollo95-bit.github.io/lm-live/
 
 Rispondere in italiano, con parole semplici. Per l'aspetto: mandare prima l'immagine o il video, pubblicare solo dopo il suo ok.
 
@@ -69,3 +69,7 @@ ESPN: gli indirizzi `…/teams` e `…/teams/<id>` di site.api non sono permessi
 - Cronaca scritta (`cronaca.js`, chiesta dall'utente): scheda "Cronaca" accanto a "Partita", con "Tutta la cronaca" e "Momenti chiave". Usa `commentary` del tabellino già scaricato (nessuna richiesta in più), senza `lang=it` (darebbe ogni passaggio, in inglese). `crFrase` riscrive in italiano le frasi inglesi: provata su 19.094 frasi vere di 21 campionati, riconosciute 99,9%; quelle non riconosciute si saltano, mai mostrarle in inglese. Fallo e punizione dello stesso momento stanno in una riga. Le frasi vere hanno `sequence`; dove manca (Serie B, Belgio, quasi sempre Scozia e Turchia) esce un avviso. Le righe nuove entrano in cima senza spostare quella che si sta leggendo (`crFermo`, `crSpazio`). Niente campetto dei gol (mappa dei gol rifiutata). Le classi sono `cr-…` perché `.gol`, `.ris` e `.tempo` esistono già.
 - Curva "Chi spinge di più": morbida (4 punti per minuto) e con il 12% di spazio dal bordo, perché due minuti forti di fila sembravano una punta tagliata (segnalato più volte dall'utente).
 - Lineette scure verticali ai lati del risultato (iPhone dell'utente, 30/12/2026): nessun bordo nel codice; le caselle iniziavano a mezzo punto (222,5). Ora lo spazio attorno al trattino è 3 + 3 px, così sugli schermi di larghezza pari cadono su punti interi. Non riproducibile in Chromium: conferma dell'utente ancora da avere.
+- Basket e tennis (`sport.js`, chiesti dall'utente il 1/1/2027): tre palline in alto a destra (`#sport`), variabile `sport` salvata sul dispositivo. Se non è `calcio`, `load` e `render` passano a `spCarica` e `spRender`: il calcio resta separato e intanto non si aggiorna. In basso due tasti (`data-sv`): Partite e Classifica.
+- NBA: `basketball/nba/scoreboard?dates=` con la data americana; la notte italiana resta insieme (`nbNotte` cambia a mezzogiorno). Casa a sinistra. Partita in `#nba` (quarti, chi è stato avanti, migliori, assenti, statistiche, giocatori, classifica) da `summary`, ogni 20 secondi. Loghi `teamlogos/nba/500` e `500-dark`.
+- Tennis: `tennis/atp` e `tennis/wta` `scoreboard` danno tutto il torneo (le partite doppie tra i due si uniscono per codice); si filtra per giorno italiano. Niente punti del game in corso né statistiche. Classifiche da `rankings`.
+- Classi da non riusare: `.palla`, `.sq`, `.campo`, `.tit` esistono già; qui `pSp`, `nbSq`, `nbIn`, `nbTit`. Anche `spPalla` è già in `spinta.js`.

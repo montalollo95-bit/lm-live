@@ -17,7 +17,7 @@ function sbPosto(){
   sbTop=Math.min(sbTop,Math.max(su,sbSotto-h));b.style.top=sbTop+'px';
 }
 function sbApri(a){
-  const m=inList(a.dataset.id);if(!m||open)return;
+  const m=sport==='calcio'&&inList(a.dataset.id);if(!m||open)return;
   sbId=m.id;let o=$('sbircia');
   if(!o){o=document.createElement('div');o.id='sbircia';o.innerHTML='<div></div>';document.body.append(o)}
   if(!isFl(m.id)&&played(m))loadLineup(m); // FlashScore: nessuna chiamata in più
