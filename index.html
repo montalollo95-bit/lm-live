@@ -3424,7 +3424,7 @@ function spRender(){
   }
   morph($('main'),h+'</div>');
   $('status').textContent=cl?'Classifica '+(nba?'NBA':'ATP e WTA'):lastOk?(now===1?'1 partita in corso':now+' partite in corso'):sp.err?'Dati non disponibili':'Caricamento…';
-  document.title=now?`(${now}) LM LIVE`:'LM LIVE';spPalline();
+  document.title=now?`(${now}) LM LIVE`:'LM LIVE';
 }
 // ---- Classifiche ----
 const spCl={nba:null,tennis:null,at:{}};let spGruppo={nba:'',tennis:'ATP'};
@@ -3596,7 +3596,7 @@ function nbDisegna(){
 }
 // Dettagli a partita in corso: ogni 20 secondi (circa 21 KB l'uno)
 function render(){
-  if(sport!=='calcio')return spRender();document.body.classList.remove('v-sport','v-clas');
+  spPalline();if(sport!=='calcio')return spRender();document.body.classList.remove('v-sport','v-clas');
   const k=current(),order={in:0,pre:1,post:2};
   $('day').textContent=long(view==='sel'||view==='news'?today():k);strip(k);if($('pick').value!==k){$('pick').value=k;$('pick').innerHTML=CAL+'<span>'+esc(short(k))+'</span>';$('pick').setAttribute('aria-label','Scegli una data: '+short(k))}
   $('today').setAttribute('aria-pressed',day===null);$('only').setAttribute('aria-pressed',only);
@@ -3970,7 +3970,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende solo quando l'app va in secondo piano, mai davanti agli occhi (chiesto dall'utente).
-const VERS=1798769935;
+const VERS=1798770475;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Dopo la ricarica si torna allo stesso giorno e allo stesso punto della pagina.

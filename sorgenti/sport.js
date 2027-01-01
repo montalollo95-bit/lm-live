@@ -87,7 +87,7 @@ function spRender(){
   }
   morph($('main'),h+'</div>');
   $('status').textContent=cl?'Classifica '+(nba?'NBA':'ATP e WTA'):lastOk?(now===1?'1 partita in corso':now+' partite in corso'):sp.err?'Dati non disponibili':'Caricamento…';
-  document.title=now?`(${now}) LM LIVE`:'LM LIVE';spPalline();
+  document.title=now?`(${now}) LM LIVE`:'LM LIVE';
 }
 // ---- Classifiche ----
 const spCl={nba:null,tennis:null,at:{}};let spGruppo={nba:'',tennis:'ATP'};
