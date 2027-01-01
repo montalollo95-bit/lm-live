@@ -1121,6 +1121,8 @@ main h2,main h2 *{font-stretch:100%}main h2{font-weight:800}
 html.dentro{height:100%;overflow:hidden}html.dentro body{position:fixed;inset:0;overflow:hidden auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}html.dentro body::-webkit-scrollbar{display:none}html.dentro.hold body{overflow-y:hidden}
 /* Stemmi scuri: il bordo bianco è già nell'immagine (orlo.js) */
 #card .plate .orlo img,.fascia .grande .orlo img,#card .golone .orlo img{filter:none}
+/* Telefoni stretti: la classifica in diretta con i nomi lunghi sta tutta dentro */
+@media(max-width:374px){.tab td,.tab th{padding:0 2px}.tab .nm{gap:4px}}
 </style>
 <header><div class="wrap">
   <div class="top"><img class="marchio" src="stemmi/lmlive.png" width="308" height="400" alt="Diretta Risultati Live"><h1><span>LM <em>LIVE</em></span></h1><p><span id="day"></span><span id="status">Caricamento…</span><span id="clock" aria-hidden="true"></span></p></div>
@@ -4071,7 +4073,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende solo quando l'app va in secondo piano, mai davanti agli occhi (chiesto dall'utente).
-const VERS=1798818368;
+const VERS=1798818984;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Un giorno scelto a mano vale finché si usa l'app: dopo mezz'ora fuori, o se intanto è cambiata la data, si riparte da oggi (chiesto dall'utente).
