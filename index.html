@@ -1103,6 +1103,8 @@ main h2,main h2 *{font-stretch:100%}main h2{font-weight:800}
 /* Cronaca NBA */
 #nba .cronaca li{align-items:center;color:var(--soft)}#nba .cronaca .caSi{color:var(--ink);font-weight:750}.caR{flex:none;color:#1747ff;font-size:14px;font-weight:850;font-variant-numeric:tabular-nums}#nba .cronaca .cr-tempo .fr{color:var(--deep);font-weight:750}
 #nba .tabs button{padding:0 5px}@media(max-width:400px){#nba .tabs button{font-size:12.5px;font-stretch:88%;padding:0 3px}}
+/* Solo le 3 palline più in basso, tutto il resto resta fermo (chiesto dall'utente) */
+@media(max-width:560px) and (orientation:portrait){#sport{translate:0 16px}}
 </style>
 <header><div class="wrap">
   <div class="top"><img class="marchio" src="stemmi/lmlive.png" width="308" height="400" alt="Diretta Risultati Live"><h1><span>LM <em>LIVE</em></span></h1><p><span id="day"></span><span id="status">Caricamento…</span><span id="clock" aria-hidden="true"></span></p></div>
@@ -4015,7 +4017,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende solo quando l'app va in secondo piano, mai davanti agli occhi (chiesto dall'utente).
-const VERS=1798801132;
+const VERS=1798817026;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Un giorno scelto a mano vale finché si usa l'app: dopo mezz'ora fuori, o se intanto è cambiata la data, si riparte da oggi (chiesto dall'utente).

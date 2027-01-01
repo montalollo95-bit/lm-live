@@ -996,3 +996,5 @@ main h2,main h2 *{font-stretch:100%}main h2{font-weight:800}
 /* Cronaca NBA */
 #nba .cronaca li{align-items:center;color:var(--soft)}#nba .cronaca .caSi{color:var(--ink);font-weight:750}.caR{flex:none;color:#1747ff;font-size:14px;font-weight:850;font-variant-numeric:tabular-nums}#nba .cronaca .cr-tempo .fr{color:var(--deep);font-weight:750}
 #nba .tabs button{padding:0 5px}@media(max-width:400px){#nba .tabs button{font-size:12.5px;font-stretch:88%;padding:0 3px}}
+/* Solo le 3 palline più in basso, tutto il resto resta fermo (chiesto dall'utente) */
+@media(max-width:560px) and (orientation:portrait){#sport{translate:0 16px}}
