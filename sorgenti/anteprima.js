@@ -39,6 +39,7 @@ function readCapi(j){const o={};for(const t of j.leaders||[]){const a=t.leaders?
 // Notizie SOLO su questa partita (l'utente: "sono notizie di partite precedenti, non mi servono"): titoli di TuttoMercatoWeb già raccolti, si leggono dentro l'app.
 // Servono tutte e tre: uscita dopo l'ultima partita di entrambe; niente mercato; tutte e due le squadre (anche nel sommario), oppure una sola ma con convocati, formazione, assenti o vigilia. Se non ce n'è, la parte non compare.
 const anSi=/convocat|formazion|infortun|squalific|rientr|recuper|indisponibil|conferenza|le scelte|scelte anti|vigilia|\bout\b|ballottagg|assent|in dubbio|lesione|arbitr|si ferma|\bsalta|problema (al|muscol|fisic)|designa|dove vederla/i,anGara=/contro|sfida|\bmatch\b|\bgara\b|domani|stasera|[\p{L}]-[\p{Lu}]/u,anNo=/primavera|under ?\d|women|femminile|fantacalcio|mercato|milion|riscatto|prestito|in chiusura|tratta|cifra|clausola|offerta|concorrenza|cessione|acquisto|visite mediche|arrivo|formula|contatti|accelerata|accordo|rinnov|cifre|\bliga\b|giugno|\bpista\b|sblocca|rientra dal|rientro alla base|avremmo|sulle tracce|verso il rientro dall|^\d{1,2} \w+ (19|20)\d\d|pagelle|ex /i;
+let anNzDa=0; // quando l'anteprima ha chiesto le notizie (attesa massima in anteprimaHTML)
 function anNotizie(m,H,A){
   if(!nz.n)return[];
   const qh=nzCerca(m.home.name),qa=nzCerca(m.away.name),fine=d=>d.ult?+d.ult.date+2.5*36e5:0,da=Math.max(fine(H),fine(A),+m.date-6*864e5)/1000,visti=new Set,l=[];
