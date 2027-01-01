@@ -67,17 +67,30 @@ function lastHTML(m){
     return head(gs.length?`<span class="forma">${gs.slice(0,FEW).map(g=>pill(result(g,id))).join('')}</span>`:'')+(gs.length?`<ul class="gare">${gs.map(g=>gameRow(g,id)).join('')}</ul>`:wait('Nessuna partita trovata.'))+(note?`<p class="nota">${note}</p>`:'')+btn;
   }).join('');
 }
+// Testa a testa: ultime 10 sfide (chieste dall'utente). ESPN ne dà 5, le altre si cercano nei calendari delle stagioni passate.
+const SFIDE=10;
+async function sfide(h,a,before){
+  const y=before.getFullYear();let l=[],ok=0,no=0;
+  for(const da of[0,6]){
+    const rs=await Promise.allSettled([0,1,2,3,4,5].map(i=>ask(`${API}all/teams/${h}/schedule?season=${y-da-i}`)));
+    for(const x of rs)if(x.status==='fulfilled'){ok++;l=joinGames(l,(x.value.events||[]).map(oldGame))}else no++;
+    l=l.filter(g=>g.date<before&&[g.home.id,g.away.id].includes(a));if(l.length>=SFIDE)break;
+  }
+  if(!ok)throw Error('nessun dato');
+  return{l,tutte:!no};
+}
 function h2hHTML(m){
-  loadPast(m);
+  loadPast(m);const sk='sf|'+m.id,espn=!isFl(m.id)&&m.home.id&&m.away.id;if(espn)fact(sk,36e5,()=>sfide(m.home.id,m.away.id,m.date));const sf=espn?facts.get(sk):null;
+  if(espn&&!sf?.val&&!sf?.err)return wait('Carico i precedenti…'); // compaiono tutte insieme, senza scatti
   const l=lineups.get(m.id),h=m.home.id,a=m.away.id,got=['home','away'].map(w=>facts.get(pastKey(m,w)));
-  const all=joinGames(l?.series||[],...got.map(f=>f?.val||[])).filter(g=>g.id!==m.id&&g.date<m.date&&[g.home.id,g.away.id].includes(h)&&[g.home.id,g.away.id].includes(a));
+  const all=joinGames(sf?.val?.l||[],l?.series||[],...got.map(f=>f?.val||[])).filter(g=>g.id!==m.id&&g.date<m.date&&[g.home.id,g.away.id].includes(h)&&[g.home.id,g.away.id].includes(a)).slice(0,SFIDE);
   // Nei precedenti ESPN scrive i nomi per esteso: qui valgono quelli della partita.
   for(const g of all)for(const w of['home','away'])g[w].name=g[w].id===h?m.home.name:m.away.name;
   if(!all.length){const busy=!l||l.busy||got.some(f=>!f||f.busy);return wait(busy?'Carico i precedenti…':!l.series?LATE:'Nessun precedente trovato tra queste due squadre.')}
   const gs=all.filter(g=>fil.testa==='tutte'||g.home.id===(fil.testa==='casa'?h:a)),n=x=>gs.filter(g=>result(g,h)===x).length;
   return filters('testa',{tutte:'Tutte',casa:'In casa '+m.home.name,fuori:'In casa '+m.away.name})+
     `<div class="bilancio"><div><b>${n('V')}</b>${esc(m.home.name)}</div><div><b>${n('N')}</b>Pareggi</div><div><b>${n('P')}</b>${esc(m.away.name)}</div></div>`+
-    (gs.length?`<ul class="gare">${gs.map(g=>gameRow(g)).join('')}</ul>`:wait('Nessun precedente su questo campo.'));
+    (gs.length?`<ul class="gare">${gs.map(g=>gameRow(g)).join('')}</ul>`:wait('Nessun precedente su questo campo.'))+(sf?.val?.tutte&&all.length<SFIDE?'<p class="nota">ESPN non ha altre sfide tra queste due squadre.</p>':'');
 }
 // Zone della classifica: nome italiano e colore nostro (ESPN usa anche tinte che qui non vogliamo).
 function zone(d){
