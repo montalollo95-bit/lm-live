@@ -1136,6 +1136,10 @@ header{padding-bottom:8px}.comandi{margin-top:0}#live{margin-top:0}#live+.rest>.
 .match.nb.live .when:has(small){display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;padding:0!important}
 .match.nb.live .nbq{display:flex;align-items:center;gap:3px;font-size:11.5px;line-height:12px;font-weight:700;opacity:.92}.match.nb.live .when small{font-size:15px;line-height:15px;font-weight:850;font-stretch:84%;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 *:not(.seguite)>.grid>.nb.segnata .when:has(small)::after{content:none}*:not(.seguite)>.grid>.nb.segnata .nbq::before{content:"";width:10px;height:11px;background:currentColor;-webkit-mask:var(--pin) 50%/contain no-repeat;mask:var(--pin) 50%/contain no-repeat}
+/* Anteprima della partita */
+.ante{margin:8px 8px 10px;padding:12px 14px 14px;border-radius:14px;background:var(--tile);color:var(--ink)}#card .ante h4{margin:0 0 6px;color:#0c2bb3;font-size:13px;font-weight:750;text-align:left}
+.ante p{margin:0;font-size:14.5px;line-height:1.5;text-wrap:pretty}.ante .capo{font-size:16px;line-height:1.4;font-weight:650}.ante .capo b{font-weight:850}
+.ante h5{display:flex;align-items:center;gap:7px;margin:14px 0 3px;font-size:14px;font-weight:800}#card .ante h5 .crest,#card .ante h5 .crest img{flex:none;width:20px;height:20px;margin:0}
 </style>
 <header><div class="wrap">
   <div class="top"><img class="marchio" src="stemmi/lmlive.png" width="308" height="400" alt="Diretta Risultati Live"><h1><span>LM <em>LIVE</em></span></h1><p><span id="day"></span><span id="status">Caricamento…</span><span id="clock" aria-hidden="true"></span></p></div>
@@ -2044,6 +2048,49 @@ function cronacaHTML(m){
 // Le righe nuove entrano in cima: quelle già lette non si muovono sotto il dito.
 const crFermo=nba=>{const c=nba||$('card'),l=(nba||tab==='cronaca')&&c.querySelector('.cronaca');if(!l)return null;const t=c.getBoundingClientRect().top+45;if(l.getBoundingClientRect().top>=t)return null;const e=[...l.children].find(x=>x.getBoundingClientRect().top>=t);return e?{e,y:e.offsetTop}:null};
 const crSpazio=(a,b)=>{const n=b.children.length-a.children.length;if(n>0&&n<12)for(let i=0;i<n;i++){const e=document.createElement('li');a.prepend(e);if(!matchMedia('(prefers-reduced-motion:reduce)').matches)e.animate([{opacity:0},{opacity:1}],{duration:600,easing:'ease-out'})}};
+// ---- Anteprima della partita (chiesta dall'utente): testo scritto qui dai dati ESPN, mai copiato da altri siti. Nessuna chiamata FlashScore ----
+// Niente articoli davanti alle squadre (il/la/l' non si possono indovinare) e una frase c'è solo se i dati la reggono.
+const anVi=n=>n?anPl(n,'vittoria','vittorie'):'nessuna vittoria',anPl=(n,a,b)=>`${n} ${n===1?a:b}`,anOrd=['','prima','seconda','terza','quarta','quinta','sesta','settima','ottava','nona','decima'],anSerie=(l,f)=>{const i=l.findIndex(x=>!f(x));return i<0?l.length:i};
+const anZona={'Retrocessione':'in zona retrocessione','Spareggi salvezza':'in zona spareggi salvezza','Champions League':'in zona Champions League','Europa League':'in zona Europa League','Promozione':'in zona promozione','Spareggi promozione':'in zona spareggi promozione'};
+function anDati(m,w,righe){
+  const id=m[w].id,tutte=(facts.get(pastKey(m,w))?.val||[]).filter(g=>g.id!==m.id&&g.date<m.date&&!/friendly/.test(g.slug)).sort((a,b)=>b.date-a.date);
+  const r=righe.find(x=>x.id===id),n=Number(r?.g)||0,camp=tutte.filter(g=>g.slug===m.comp).slice(0,n),e=l=>l.map(g=>result(g,id));
+  // rendimento in casa o fuori solo se ci sono davvero tutte le partite di questo campionato
+  const qui=n&&camp.length===n?camp.filter(g=>(g.home.id===id)===(w==='home')):[];
+  return{t:m[w],id,r,ult:tutte[0],es:e(tutte),qui:e(qui),camp};
+}
+function anGancio(d,casa){
+  const f=casa?'in casa':'in trasferta',v=anSerie(d.qui,x=>x==='V'),V=anSerie(d.es,x=>x==='V'),P=anSerie(d.es,x=>x==='P'),nv=anSerie(d.es,x=>x!=='V'),np=anSerie(d.es,x=>x!=='P');
+  if(V>=3)return`cerca la ${anOrd[V+1]||V+1+'ª'} vittoria di fila`;
+  if(v>=2)return`cerca la ${anOrd[v+1]||v+1+'ª'} vittoria di fila ${f} in campionato`;
+  if(P>=2)return`vuole fermare una serie di ${P} sconfitte`;
+  if(nv>=3)return`non vince da ${nv} partite`;
+  if(np>=4)return`non perde da ${np} partite`;
+  return{V:'arriva da una vittoria',N:'arriva da un pareggio',P:'vuole rifarsi dopo una sconfitta'}[d.es[0]]||'';
+}
+function anSquadra(d,casa,capo){
+  const o=[],r=d.r,q=d.qui,n=x=>q.filter(y=>y===x).length,f=casa?'In casa':'In trasferta';
+  if(r?.pos&&Number(r.g))o.push(`${r.pos}° posto con ${anPl(Number(r.pt),'punto','punti')}${anZona[r.zone?.[0]]?', '+anZona[r.zone[0]]:''}.`);
+  const u=d.ult;if(u){const c=u.home.id===d.id,a=c?u.home:u.away,b=c?u.away:u.home;o.push(`Ultima partita: ${{V:'vittoria',N:'pareggio',P:'sconfitta'}[d.es[0]]} ${a.score}-${b.score} ${c?'in casa':'in trasferta'} contro ${esc(b.name)}.`)}
+  if(q.length>=3){
+    const V=n('V'),N=n('N'),P=n('P'),el=[V&&anPl(V,'vittoria','vittorie'),N&&anPl(N,'pareggio','pareggi'),P&&anPl(P,'sconfitta','sconfitte')].filter(Boolean),li=el.length>1?el.slice(0,-1).join(', ')+' e '+el.at(-1):el[0];
+    o.push(!P?`${f} non ha ancora perso in campionato: ${li}.`:!V?`${f} non ha ancora vinto in campionato: ${li}.`:`${f} in campionato: ${li}.`);
+  }
+  if(r&&Number(r.g)>=3&&!isNaN(r.f)&&!isNaN(r.s)){const x=v=>(v/r.g).toFixed(1).replace('.',',');o.push(`Segna in media ${x(r.f)} gol a partita e ne subisce ${x(r.s)}.`)}
+  if(capo)o.push(`Miglior marcatore: <b>${esc(capo.n)}</b>, ${capo.g} gol.`);
+  return`<h5>${crest(d.t)}<span>${esc(d.t.name)}</span></h5><p>${o.join(' ')}</p>`;
+}
+function readCapi(j){const o={};for(const t of j.leaders||[]){const a=t.leaders?.find(x=>x.name==='goalsLeaders')?.leaders?.[0],g=Number(String(a?.shortDisplayValue||a?.displayValue||'').match(/(?:G|Goals): (\d+)/)?.[1]);if(g>0&&a.athlete?.displayName)o[t.team.id]={n:a.athlete.displayName,g}}return o}
+function anteprimaHTML(m){
+  if(m.state!=='pre'||isFl(m.id)||!m.home.id||!m.away.id)return'';
+  loadPast(m);const kc='c|'+m.comp;fact(kc,3e5,()=>getTable(m.comp));
+  const l=lineups.get(m.id),att=k=>{const f=facts.get(k);return!f||!f.val&&!f.err};
+  if(att(kc)||att(pastKey(m,'home'))||att(pastKey(m,'away'))||!l||l.busy&&!l.teams)return wait('Preparo l\'anteprima…');
+  const righe=(facts.get(kc)?.val||[]).flatMap(g=>g.rows),H=anDati(m,'home',righe),A=anDati(m,'away',righe);if(!H.es.length||!A.es.length)return'';
+  const g=[anGancio(H,true),anGancio(A,false)],b=t=>`<b>${esc(t.name)}</b>`;
+  const x=joinGames(l.series||[],facts.get(pastKey(m,'home'))?.val||[]).filter(e=>e.id!==m.id&&e.date<m.date&&[e.home.id,e.away.id].includes(H.id)&&[e.home.id,e.away.id].includes(A.id)).slice(0,5),c=k=>x.filter(e=>result(e,H.id)===k).length,u=x[0],no=t=>esc(t.id===H.id?m.home.name:m.away.name);
+  return`<section class="ante"><h4>Anteprima</h4><p class="capo">${b(m.home)} ${g[0]}, ${g[0]===g[1]?`e anche ${b(m.away)}`:`${b(m.away)} ${g[1]}`}.</p>${anSquadra(H,true,l.capi?.[H.id])}${anSquadra(A,false,l.capi?.[A.id])}${u?`<h5><span>Precedenti</span></h5><p>${x.length>1?`Ultime ${x.length} sfide: ${esc(m.home.name)} ${anVi(c('V'))}, ${c('N')?anPl(c('N'),'pareggio','pareggi'):'nessun pareggio'}, ${esc(m.away.name)} ${anVi(c('P'))}. `:''}L'ultima il ${u.date.toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})}: ${no(u.home)} - ${no(u.away)} ${u.home.score}-${u.away.score}.</p>`:''}</section>`;
+}
 // ---- Stemmi con parti scure (MK Dons, Juventus...) sui fondi scuri: bordo bianco disegnato dentro l'immagine (chiesto dall'utente). Il filo fatto con i filtri CSS sul suo iPhone non si vede ----
 // Si guarda solo il contorno del disegno: se almeno un decimo è scuro serve il bordo, gli altri stemmi non cambiano.
 const orli=new Map(); // indirizzo -> '' (in corso o non serve) oppure immagine col bordo
@@ -2075,7 +2122,7 @@ function cardHTML(m){
   const pens=m.home.pens!=null?`<small>rigori ${esc(m.home.pens)} - ${esc(m.away.pens)}</small>`:'';
   const gg=goloneHTML(m),tg=gg&&tinta(m[golone.w]);
   return`<div class="head${gg?' segna':''}" style="${gg?`--a:${tg};--b:${tg}`:tinte(m)}">${fondoTestata()}<button id="shut" aria-label="Chiudi">×</button>${trail.length||m.old?backButton():starGame(m)}<p class="lega">${[...new Set([land(m.comp),NAMES[m.comp]])].map((x,i,l)=>i&&i===l.length-1?`<b>${esc(x)}</b>`:esc(x)).join(' › ')}<span>${esc(m.date.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',...(m.old?{year:'numeric'}:{})}))}, ${hm(m.date)}</span>${meteoHTML(m)}</p><div class="duel">${side(m.home,'home')}<div class="mid">${played(m)?`${m.home.score} - ${m.away.score}${pens}<small${m.state==='in'?` class="on${/^\d/.test(when(m))?' minuto':''}"`:''} aria-label="${esc(when(m))}">${esc(corta(m))}</small>${recuperoHTML(m)}`:esc(when(m))}</div>${side(m.away,'away')}</div>${gg}</div>${tabsHTML(isFl(m.id))}
-    ${isFl(m.id)&&tab!=='partita'?flScheda(m):tab==='cronaca'?cronacaHTML(m):tab==='forma'?lineupHTML(m):tab==='stat'?statsHTML(m):tab==='ultime'?lastHTML(m):tab==='testa'?h2hHTML(m):tab==='classifica'?tableHTML(m):ariaScheda(m)+arrivanoHTML(m)+spintaHTML(m)+((isFl(m.id)?flCrono(m):cronoHTML(m))||`<p class="none">${noEvents(m)}</p>`)+clHTML(m)}`;
+    ${isFl(m.id)&&tab!=='partita'?flScheda(m):tab==='cronaca'?cronacaHTML(m):tab==='forma'?lineupHTML(m):tab==='stat'?statsHTML(m):tab==='ultime'?lastHTML(m):tab==='testa'?h2hHTML(m):tab==='classifica'?tableHTML(m):ariaScheda(m)+arrivanoHTML(m)+spintaHTML(m)+((isFl(m.id)?flCrono(m):cronoHTML(m))||anteprimaHTML(m)||`<p class="none">${noEvents(m)}</p>`)+clHTML(m)}`;
 }
 // Formazioni: si chiedono solo quando si apre una partita, e ogni minuto se è in corso.
 const lineups=new Map(); // id partita -> {at, state, teams} (teams: null se la richiesta non è riuscita)
@@ -2086,7 +2133,7 @@ async function loadLineup(m){
   const old=lineups.get(m.id);
   if(old&&(old.busy||(old.state==='post'&&old.teams)||Date.now()-old.at<(old.teams&&(old.segno===segnoDi(m)||m.old)?(m.state==='in'?9000:55000):5000)))return; // un gol o un cartellino nuovo: si rilegge subito
   lineups.set(m.id,{...old,busy:true});
-  let teams=null,series=old?.series,stats=old?.stats,flow=old?.flow,tiri=old?.tiri,cron=old?.cron;const segno=segnoDi(m);
+  let teams=null,series=old?.series,stats=old?.stats,flow=old?.flow,tiri=old?.tiri,cron=old?.cron,capi=old?.capi;const segno=segnoDi(m);
   try{
     const res=await fetch(`${API}all/summary?event=${m.id}`,{signal:AbortSignal.timeout(12000)});
     if(!res.ok)throw Error('HTTP '+res.status);
@@ -2094,14 +2141,14 @@ async function loadLineup(m){
     series=(j.seasonseries||[]).flatMap(x=>x.events||[]).map(oldGame).filter(Boolean);
     for(const k of j.keyEvents||[])if(k.type?.type==='substitution'){const [a,b]=k.participants||[],t=minuto(k);if(a)into[a.athlete?.id]=t;if(b)off[b.athlete?.id]=t}
     if(m.old)fillOld(m,j);
-    stats=readStats(j,stats);flow=readFlow(j);tiri=readTiri(j);cron=readCronaca(j)||cron;
+    stats=readStats(j,stats);flow=readFlow(j);tiri=readTiri(j);cron=readCronaca(j)||cron;capi=readCapi(j);
     teams={};
     for(const t of j.rosters||[]){
       const ps=(t.roster||[]).map(p=>({id:String(p.athlete?.id||''),pos:p.position?.abbreviation||'',n:p.jersey||'',who:p.athlete?.shortName||p.athlete?.displayName||'?',start:!!p.starter,nome:p.athlete?.displayName||p.athlete?.shortName||'?',ruolo:RUOLO(p.position?.displayName||''),st:p.stats?.length?Object.fromEntries(p.stats.map(x=>[x.name,x.displayValue??x.value])):null,in:sub(p.subbedIn)?into[p.athlete?.id]??'':null,out:sub(p.subbedOut)?off[p.athlete?.id]??'':null}));
       if(ps.some(p=>p.start))teams[t.homeAway]={module:t.formation||'',ps};
     }
   }catch{teams=old?.teams??null}
-  lineups.set(m.id,{at:Date.now(),state:m.state,teams,series,stats,flow,tiri,cron,segno});
+  lineups.set(m.id,{at:Date.now(),state:m.state,teams,series,stats,flow,tiri,cron,capi,segno});
   if(open===m.id)showCard(m.id);if(gioca?.id===m.id)gcDisegna();
 }
 function lineupHTML(m){
@@ -4129,7 +4176,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende solo quando l'app va in secondo piano, mai davanti agli occhi (chiesto dall'utente).
-const VERS=1798820388;
+const VERS=1798825875;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Un giorno scelto a mano vale finché si usa l'app: dopo mezz'ora fuori, o se intanto è cambiata la data, si riparte da oggi (chiesto dall'utente).
