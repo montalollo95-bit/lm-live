@@ -100,7 +100,7 @@ export function leggi(e){
     const x=l(w),d=(c.details||[]).filter(d=>!d.shootout&&String(d.team?.id)===String(x.team.id));
     n[w]=Number(x.score)||0;n.nomi[w]=x.team.shortDisplayName||x.team.displayName||'?';if(x.shootoutScore!=null)n['r'+w]=x.shootoutScore;
     const chi=q=>q.map(d=>({min:d.clock?.displayValue||'',chi:d.athletesInvolved?.[0]?.shortName||'',come:d.ownGoal?' (aut.)':d.penaltyKick?' (rig.)':''}));
-    n['g'+w]=chi(d.filter(d=>d.scoringPlay)).at(-1)||null;const r=chi(d.filter(d=>d.redCard));n['x'+w]=r.length;n['u'+w]=r.at(-1)||null;
+    n['g'+w]=chi(d.filter(d=>d.scoringPlay)).at(-1)||null;const r=chi(d.filter(d=>d.redCard&&d.athletesInvolved?.length));n['x'+w]=r.length;n['u'+w]=r.at(-1)||null;
   }
   return n;
 }

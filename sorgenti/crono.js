@@ -24,8 +24,8 @@ function cronoHTML(m){
   // I risultati arrivano ogni 10 secondi, la cronologia un po' dopo: quello che manca si prende dai risultati.
   for(const w of['home','away'])for(const kind of['goal','yellow','red']){
     const a=f.filter(e=>e.w===w&&e.kind===kind),b=m[w].events.filter(e=>e.kind===kind);let n=b.length-a.length;if(n<=0)continue;
-    for(const e of b){const i=a.findIndex(x=>x.raw===e.min&&(!e.pid||!x.pid||x.pid===e.pid));if(i>=0){a.splice(i,1);continue}
-      if(n-->0){const q=conta(e.min);f.push({kind,w,min:e.min,who:e.who.replace(/ \((aut|rig)\.\)$/,''),di:/\(aut\.\)$/.test(e.who)?'autogol':/\(rig\.\)$/.test(e.who)?'rigore':'',i:1e3,per:q<46?1:q<91?2:q<106?3:4})}}
+    for(const e of b){const i=a.findIndex(x=>x.raw===e.min&&(!e.banco||!x.pid)&&(!e.pid||!x.pid||x.pid===e.pid));if(i>=0){a.splice(i,1);continue}
+      if(n-->0){const q=conta(e.min),mister=e.banco&&bancoMister(m,w,e,1);f.push({kind,w,min:e.min,who:e.banco?mister||bancoNome(m,e):e.who.replace(/ \((aut|rig)\.\)$/,''),di:mister?'allenatore':/\(aut\.\)$/.test(e.who)?'autogol':/\(rig\.\)$/.test(e.who)?'rigore':'',i:1e3,per:q<46?1:q<91?2:q<106?3:4})}}
   }
   const senza=['home','away'].map(w=>golSenza(m,w,f.filter(e=>e.w===w&&e.kind==='goal').length)),dubbio=senza.every(l=>l.length);f.push(...senza.flat());
   if(!f.some(e=>e.kind!=='fine'))return'';

@@ -54,7 +54,7 @@ function spintaHTML(m){
     q.forEach((v,i)=>{const w=q[i-1];if(i&&w*v<0)P+=`L${f(o+((i-1+w/(w-v))/SP+.5)*u)} ${Y}`;P+=`L${f(o+(i/SP+.5)*u)} ${f(Y-(s*v>0?v/max:0)*A)}`});
     return P+`L${f(o+((q.length-1)/SP+1)*u)} ${Y}Z`;
   };
-  const segni=[['home',2,3],['away',H-16,H-14]].flatMap(([w,yg,yr])=>m[w].events.filter(e=>e.kind!=='yellow').map(e=>{
+  const segni=[['home',2,3],['away',H-16,H-14]].flatMap(([w,yg,yr])=>m[w].events.filter(e=>e.kind!=='yellow'&&!e.banco).map(e=>{
     const[a,b]=(String(e.min).match(/\d+/g)||[]).map(Number);if(!a)return'';
     const p=Math.min(n-1,a<=45?0:a<=90?1:a<=105?2:3),x=f(Math.min(W-7,Math.max(7,off[p]+Math.min(lung[p]-.5,a-SPDA[p]-.5+(b||0))*u)));
     return e.kind==='goal'?`<image href="stemmi/pallone.png" x="${f(x-7)}" y="${yg}" width="14" height="14"></image>`:`<rect class="rosso" x="${f(x-3.5)}" y="${yr}" width="7" height="11" rx="1.5"></rect>`;

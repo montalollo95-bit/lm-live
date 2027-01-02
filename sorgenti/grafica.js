@@ -392,6 +392,8 @@ r("  }catch{teams=old?.teams??null}\n","  }catch{teams=old?.teams??null}\n  if(l
 r("  if(o&&(o.busy||Date.now()-o.at","  if(o&&(spAppesa(o,90)||Date.now()-o.at");
 r("  facts.set(k,{...o,busy:true});","  const giro=Date.now();facts.set(k,{...o,busy:true,da:giro});");
 r("  facts.set(k,n);if(open)showCard(open);","  if(facts.get(k)?.busy&&facts.get(k).da!==giro)return;\n  facts.set(k,n);if(open)showCard(open);");
+// Cartellini senza nome nel tabellone di ESPN: sono dell'allenatore o della panchina (dieci.js)
+r("events:ev.filter(d=>d.scoringPlay||d.redCard||d.yellowCard).map(d=>({","events:ev.filter(d=>d.scoringPlay||d.redCard||d.yellowCard).map(d=>({banco:!d.scoringPlay&&!d.athletesInvolved?.length,");
 // Linea lenta (l'utente, 2/1/2027: "se ho la connessione lenta deve funzionare"): stemmi già piccoli da ESPN (160 punti negli elenchi, 324 nella scheda: quelli originali pesano fino a 98 KB l'uno) e richieste che aspettano 20 secondi invece di 9-12
 r("const crest=t=>","const pic=(u,n=160)=>u.replace(/^https:\\/\\/a\\.espncdn\\.com\\/(i\\/teamlogos\\/[\\w/-]+\\.png)$/,`https://a.espncdn.com/combiner/i?img=/$1&w=${n}&h=${n}`);\nconst crest=(t,n)=>");
 r('<span class="crest">${t.logo?`<img src="${esc(flGrande(t.logo))}" alt="">`','<span class="crest">${t.logo?`<img src="${esc(pic(flGrande(t.logo),n))}" alt="">`');

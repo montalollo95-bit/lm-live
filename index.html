@@ -1306,7 +1306,7 @@ async function fetchLeague(slug,k){
     const side=w=>{const x=c.competitors.find(t=>t.homeAway===w)||{},m=x.team||{};
       const ev=(c.details||[]).filter(d=>!d.shootout&&String(d.team?.id)===String(m.id));
       return{id:String(m.id||''),name:m.shortDisplayName||m.displayName||'?',full:m.displayName||'',logo:/^https:\/\/a\.espncdn\.com\//.test(m.logo)?m.logo:SAVED.has(String(m.id))?`stemmi/${m.id}.png`:'',abbr:m.abbreviation||'',color:m.color,alt:m.alternateColor,score:Number(x.score)||0,pens:x.shootoutScore,win:!!x.winner,
-        events:ev.filter(d=>d.scoringPlay||d.redCard||d.yellowCard).map(d=>({kind:d.scoringPlay?'goal':d.redCard?'red':'yellow',at:d.clock?.value||0,min:d.clock?.displayValue||'',pid:d.ownGoal?null:String(d.athletesInvolved?.[0]?.id||''),who:(d.athletesInvolved?.[0]?.shortName||'Giocatore non indicato')+(d.scoringPlay&&d.ownGoal?' (aut.)':d.scoringPlay&&d.penaltyKick?' (rig.)':'')})).sort((a,b)=>a.at-b.at)}};
+        events:ev.filter(d=>d.scoringPlay||d.redCard||d.yellowCard).map(d=>({banco:!d.scoringPlay&&!d.athletesInvolved?.length,kind:d.scoringPlay?'goal':d.redCard?'red':'yellow',at:d.clock?.value||0,min:d.clock?.displayValue||'',pid:d.ownGoal?null:String(d.athletesInvolved?.[0]?.id||''),who:(d.athletesInvolved?.[0]?.shortName||'Giocatore non indicato')+(d.scoringPlay&&d.ownGoal?' (aut.)':d.scoringPlay&&d.penaltyKick?' (rig.)':'')})).sort((a,b)=>a.at-b.at)}};
     const l=e.uid?.match(/l:(\d+)/)?.[1],comp=slug!=='all'?slug:IDS[l]||'?'+l;
     NAMES[comp]??=c.altGameNote?.split(',')[0]||'Altra competizione';
     return{id:e.id,comp,date:new Date(e.date),state:t.state,code:t.name,clock:e.status.displayClock,per:e.status.period,posto:c.venue?.address?.city&&c.venue.address.country?[c.venue.address.city,c.venue.address.country]:null,home:side('home'),away:side('away')};
@@ -1384,8 +1384,8 @@ function cronoHTML(m){
   // I risultati arrivano ogni 10 secondi, la cronologia un po' dopo: quello che manca si prende dai risultati.
   for(const w of['home','away'])for(const kind of['goal','yellow','red']){
     const a=f.filter(e=>e.w===w&&e.kind===kind),b=m[w].events.filter(e=>e.kind===kind);let n=b.length-a.length;if(n<=0)continue;
-    for(const e of b){const i=a.findIndex(x=>x.raw===e.min&&(!e.pid||!x.pid||x.pid===e.pid));if(i>=0){a.splice(i,1);continue}
-      if(n-->0){const q=conta(e.min);f.push({kind,w,min:e.min,who:e.who.replace(/ \((aut|rig)\.\)$/,''),di:/\(aut\.\)$/.test(e.who)?'autogol':/\(rig\.\)$/.test(e.who)?'rigore':'',i:1e3,per:q<46?1:q<91?2:q<106?3:4})}}
+    for(const e of b){const i=a.findIndex(x=>x.raw===e.min&&(!e.banco||!x.pid)&&(!e.pid||!x.pid||x.pid===e.pid));if(i>=0){a.splice(i,1);continue}
+      if(n-->0){const q=conta(e.min),mister=e.banco&&bancoMister(m,w,e,1);f.push({kind,w,min:e.min,who:e.banco?mister||bancoNome(m,e):e.who.replace(/ \((aut|rig)\.\)$/,''),di:mister?'allenatore':/\(aut\.\)$/.test(e.who)?'autogol':/\(rig\.\)$/.test(e.who)?'rigore':'',i:1e3,per:q<46?1:q<91?2:q<106?3:4})}}
   }
   const senza=['home','away'].map(w=>golSenza(m,w,f.filter(e=>e.w===w&&e.kind==='goal').length)),dubbio=senza.every(l=>l.length);f.push(...senza.flat());
   if(!f.some(e=>e.kind!=='fine'))return'';
@@ -1546,10 +1546,29 @@ setInterval(()=>{
 },150);
 // ---- Squadra con uomini in meno: cartellino rosso col numero degli espulsi (scelto dall'utente), accanto al nome ----
 // Contano solo gli espulsi che erano in campo: panchina e già sostituiti si riconoscono quando le formazioni sono state caricate.
+// Cartellino senza nome = allenatore o panchina: la squadra resta in undici (Torino-Venezia 2/1/2027: espulso il tecnico e l'app scriveva "In 10"). In tre mesi e mezzo di 10 campionati, 192 casi:
+// nei 110 confrontati il riepilogo di ESPN non li conta mai tra i giocatori. Nei primi minuti il nome potrebbe ancora arrivare.
+const bancoNome=(m,e)=>m.state==='in'&&!/HALFTIME/.test(m.code)&&minuti(m.clock)-minuti(e.min)<=3?'Nome in arrivo':'Allenatore o panchina';
+// Il nome dell'allenatore espulso (chiesto dall'utente): ESPN non lo manda. Si scrive solo se un titolo di quelle ore dice proprio che l'allenatore di quella squadra è stato espulso
+// e se il rosso senza nome è uno solo; altrimenti resta "Allenatore o panchina". Le notizie si chiedono solo quando la partita aperta ha un rosso così (chiedi).
+const misterRosso=new Map();
+function bancoMister(m,w,e,chiedi){
+  const t=m[w],k=m.id+w;if(e.kind!=='red'||t.events.filter(x=>x.banco&&x.kind==='red').length!==1)return'';
+  if(misterRosso.has(k))return misterRosso.get(k);
+  const nome=facts.get('alle')?.val?.[t.id]||'',da=+m.date/1000,p=nome.split(' ');
+  if(nome&&p.length>1&&nz.n){
+    const re=x=>senza(x).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),N=`(?:${re(p[0])} )?${re(p.slice(1).join(' '))}`,ok=nzCerca(t.name),suo=plain(p.slice(1).join(' '));
+    const r=new RegExp(`\\b${N},? (?:(?:e|viene|stato) ){0,2}espulso\\b|\\b(?:espulso|rosso (?:a|per)) (?:il tecnico |l'allenatore |mister )?${N}\\b`,'i');
+    const omonimo=lineups.get(m.id)?.teams?.[w]?.ps?.some(x=>plain(x.nome||'').split(' ').slice(1).join(' ')===suo);
+    if(!omonimo&&nz.n.some(n=>n.d>da&&n.d<da+86400&&r.test(senza(n.t))&&!/\b(?:non|quasi|rischia|graziato)\b/i.test(n.t)&&(ok(n.t)||ok(n.s)))){const s=p[0][0]+'. '+p.slice(1).join(' ');misterRosso.set(k,s);return s}
+  }
+  if(chiedi&&Date.now()/1000-da<6048e2){raAlle();nzCarica(true)}
+  return'';
+}
 function espulsi(m,w){
   const t=m[w],ps=lineups.get(m.id)?.teams?.[w]?.ps,visti=new Set();
   return t.events.filter(e=>{
-    if(e.kind!=='red'||e.pid&&visti.has(e.pid))return false;
+    if(e.kind!=='red'||e.banco||e.pid&&visti.has(e.pid))return false;
     if(e.pid)visti.add(e.pid);
     const p=e.pid&&ps?.find(p=>p.id===e.pid);
     return!p||(p.start||p.in!=null)&&(p.out==null||minuti(p.out)>=minuti(e.min));
@@ -1678,7 +1697,7 @@ function spintaHTML(m){
     q.forEach((v,i)=>{const w=q[i-1];if(i&&w*v<0)P+=`L${f(o+((i-1+w/(w-v))/SP+.5)*u)} ${Y}`;P+=`L${f(o+(i/SP+.5)*u)} ${f(Y-(s*v>0?v/max:0)*A)}`});
     return P+`L${f(o+((q.length-1)/SP+1)*u)} ${Y}Z`;
   };
-  const segni=[['home',2,3],['away',H-16,H-14]].flatMap(([w,yg,yr])=>m[w].events.filter(e=>e.kind!=='yellow').map(e=>{
+  const segni=[['home',2,3],['away',H-16,H-14]].flatMap(([w,yg,yr])=>m[w].events.filter(e=>e.kind!=='yellow'&&!e.banco).map(e=>{
     const[a,b]=(String(e.min).match(/\d+/g)||[]).map(Number);if(!a)return'';
     const p=Math.min(n-1,a<=45?0:a<=90?1:a<=105?2:3),x=f(Math.min(W-7,Math.max(7,off[p]+Math.min(lung[p]-.5,a-SPDA[p]-.5+(b||0))*u)));
     return e.kind==='goal'?`<image href="stemmi/pallone.png" x="${f(x-7)}" y="${yg}" width="14" height="14"></image>`:`<rect class="rosso" x="${f(x-3.5)}" y="${yr}" width="7" height="11" rx="1.5"></rect>`;
@@ -4307,7 +4326,7 @@ function tick(){
 let sbId=null,sbAtt=0,sbGiro=0,sbFine=0,sbDa=null,sbTop=0,sbSotto=0;
 function sbHTML(m){
   const ev=['home','away'].flatMap(w=>m[w].events.filter(e=>e.kind!=='yellow').map(e=>({...e,w}))).sort((a,b)=>a.at-b.at).concat(['home','away'].flatMap(w=>golSenza(m,w,m[w].events.filter(e=>e.kind==='goal').length))),n={home:0,away:0};
-  const righe=ev.map(e=>{if(e.kind==='goal')n[e.w]++;return`<li><em>${esc(e.min)}</em>${crest(m[e.w])}<span>${esc(e.who)}${e.senza?` <small>${e.di}</small>`:''}</span>${e.kind==='goal'?`<b>${n.home} - ${n.away}</b>`:'<b class="dieci" role="img" aria-label="espulso">1</b>'}</li>`}).join('');
+  const righe=ev.map(e=>{if(e.kind==='goal')n[e.w]++;return`<li><em>${esc(e.min)}</em>${crest(m[e.w])}<span>${esc(e.banco?bancoMister(m,e.w,e)||bancoNome(m,e):e.who)}${e.senza?` <small>${e.di}</small>`:''}</span>${e.kind==='goal'?`<b>${n.home} - ${n.away}</b>`:'<b class="dieci" role="img" aria-label="espulso">1</b>'}</li>`}).join('');
   const s=lineups.get(m.id)?.stats,num=s?.home&&s.away?[['totalShots','Tiri'],['shotsOnTarget','In porta'],['wonCorners','Angoli']].filter(([k])=>s.home[k]!=null&&s.away[k]!=null).map(([k,t])=>`<div><small>${t}</small><b>${s.home[k]} - ${s.away[k]}</b></div>`).join(''):'';
   const poi=!played(m)?arrivanoHTML(m)||`<p>${/^\d/.test(when(m))?esc(m.date.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'}))+', ore '+hm(m.date):esc(when(m))}</p>`:righe?'':'<p>Ancora nessun gol</p>'.replace('Ancora n',m.state==='in'?'Ancora n':'N');
   return matchHTML(m)+(righe?`<ul>${righe}</ul>`:'')+poi+(num?`<div class="num">${num}</div>`:'');
@@ -4485,7 +4504,7 @@ setInterval(()=>{if(Date.now()>=due)load()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 addEventListener('pageshow',e=>{if(e.persisted)load()});addEventListener('online',()=>load());
 // L'app aperta dall'icona non si ricarica mai da sola: controlla se online c'è una versione più nuova e la prende solo quando l'app va in secondo piano, mai davanti agli occhi (chiesto dall'utente).
-const VERS=1798846422;
+const VERS=1798919264;
 {
   let nuova=0,avvio=Date.now(),tocco=avvio,foto=0,visto=0;
   // Un giorno scelto a mano vale finché si usa l'app: dopo mezz'ora fuori, o se intanto è cambiata la data, si riparte da oggi (chiesto dall'utente).
